@@ -349,7 +349,10 @@ h1 em{font-style:normal;color:var(--blue)}
 .step.on{color:var(--blue)}
 .step.on i{background:var(--blue);color:#fff}
 .step.done{color:var(--ink2)}
-.step.done i{background:#e8ecf5;color:var(--ink2)}
+.step.done i{background:#e8ecf5;color:var(--seal-2);font-size:0}
+.step.done i::after{content:"";width:8px;height:8px;display:block;background:#12b98c;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center/8px no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center/8px no-repeat}
 
 .tk{
   border:1px solid #e9edf4;border-radius:11px;padding:12px 13px 11px;
