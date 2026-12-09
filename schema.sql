@@ -66,6 +66,7 @@ create table if not exists ck_draws (
   value_krw     int  not null default 0,
   buyer_name    text,
   shop_order_no text,
+  ticket_no     int,                        -- 뽑은 티켓 번호 (1 ~ 박스 총장수)
   drawn_at      timestamptz not null default now(),
   ship_status   text not null default 'pending' check (ship_status in ('pending','shipped')),
   shipped_at    timestamptz,
@@ -88,6 +89,7 @@ create table if not exists ck_admin_fails (
 
 create index if not exists ck_draws_drawn_idx  on ck_draws (drawn_at desc);
 create index if not exists ck_draws_ship_idx   on ck_draws (ship_status, drawn_at desc);
+create unique index if not exists ck_draws_ticket_uniq on ck_draws (series_id, ticket_no) where ticket_no is not null;
 create index if not exists ck_codes_order_idx  on ck_codes (shop_order_no);
 create index if not exists ck_codes_created_idx on ck_codes (created_at desc);
 
@@ -233,8 +235,8 @@ begin
 end;
 $$;
 
--- 4-4. 뽑기 (잔여 수량 가중 랜덤 · 원자적 차감)
-create or replace function ck_draw(p_code text)
+-- 4-4. 뽑기 (번호 지정 · 잔여 수량 가중 랜덤 · 원자적 차감)
+create or replace function ck_draw(p_code text, p_ticket_no int default null)
 returns jsonb
 language plpgsql security definer set search_path = public
 as $$
@@ -248,6 +250,8 @@ declare
   v_used int;
   v_stock int;
   v_draw_id uuid;
+  v_total int;
+  v_no int := p_ticket_no;
 begin
   if length(v_code) <> 12 or left(v_code,4) <> 'CHII' then
     return jsonb_build_object('ok', false, 'reason', 'format');
@@ -266,10 +270,33 @@ begin
     return jsonb_build_object('ok', false, 'reason', 'exhausted');
   end if;
 
-  -- 시리즈 잠금 (박스 재고 동시성)
+  -- 시리즈 잠금 (박스 재고·번호 동시성 — 같은 박스 뽑기는 이 잠금으로 직렬화)
   select * into s from ck_series where id = c.series_id and is_open for update;
   if not found then
     return jsonb_build_object('ok', false, 'reason', 'closed');
+  end if;
+
+  select coalesce(sum(p.total), 0)::int into v_total
+  from ck_prizes p where p.series_id = s.id and p.grade <> 'last';
+
+  if v_no is not null then
+    if v_no < 1 or v_no > v_total then
+      return jsonb_build_object('ok', false, 'reason', 'bad_ticket');
+    end if;
+    if exists (select 1 from ck_draws d where d.series_id = s.id and d.ticket_no = v_no) then
+      return jsonb_build_object('ok', false, 'reason', 'ticket_taken');
+    end if;
+  else
+    select g.n into v_no
+    from generate_series(1, v_total) g(n)
+    where not exists (
+      select 1 from ck_draws d where d.series_id = s.id and d.ticket_no = g.n
+    )
+    order by random()
+    limit 1;
+    if v_no is null then
+      return jsonb_build_object('ok', false, 'reason', 'sold_out');
+    end if;
   end if;
 
   -- 라스트상 제외, 남은 수량 가중치로 한 등급 선택
@@ -315,8 +342,8 @@ begin
    where code = c.code
   returning used into v_used;
 
-  insert into ck_draws (code, series_id, grade, prize_name, prize_img, value_krw, buyer_name, shop_order_no)
-  values (c.code, s.id, v_prize.grade, v_prize.name, v_prize.img, v_prize.value_krw, c.buyer_name, c.shop_order_no)
+  insert into ck_draws (code, series_id, grade, prize_name, prize_img, value_krw, buyer_name, shop_order_no, ticket_no)
+  values (c.code, s.id, v_prize.grade, v_prize.name, v_prize.img, v_prize.value_krw, c.buyer_name, c.shop_order_no, v_no)
   returning id into v_draw_id;
 
   if v_bonus.id is not null then
@@ -331,6 +358,8 @@ begin
     'series_id', s.id,
     'series_vol', s.vol,
     'series_short', s.short,
+    'ticket_no', v_no,
+    'ticket_total', v_total,
     'grade', v_prize.grade,
     'name', v_prize.name,
     'img', v_prize.img,
@@ -342,6 +371,49 @@ begin
     ) end
   );
 end;
+$$;
+
+-- 4-5. 번호 현황 (공개) — 총 티켓, 이미 뜯긴 번호 목록, 오늘 뜯긴 수
+create or replace function ck_ticket_map(p_series text)
+returns jsonb
+language sql stable security definer set search_path = public
+as $$
+  with s as (
+    select id from ck_series where id = p_series and is_open
+  ),
+  t as (
+    select coalesce(sum(p.total), 0)::int as total
+    from ck_prizes p join s on s.id = p.series_id
+    where p.grade <> 'last'
+  ),
+  d as (
+    select
+      coalesce(jsonb_agg(x.ticket_no order by x.ticket_no), '[]'::jsonb) as taken,
+      count(*) filter (where x.drawn_at::date = current_date)::int as today
+    from ck_draws x join s on s.id = x.series_id
+    where x.ticket_no is not null
+  )
+  select jsonb_build_object(
+    'total', (select total from t),
+    'taken', (select taken from d),
+    'today', (select today from d)
+  );
+$$;
+
+-- 4-6. 최근 당첨 피드 (공개 · 코드·주문정보 없이 등급·번호·시각만)
+create or replace function ck_recent_draws(p_series text, p_limit int default 8)
+returns jsonb
+language sql stable security definer set search_path = public
+as $$
+  select coalesce(jsonb_agg(r order by r.drawn_at desc), '[]'::jsonb)
+  from (
+    select d.grade, d.prize_name, d.ticket_no, d.drawn_at
+    from ck_draws d
+    join ck_series s on s.id = d.series_id
+    where d.series_id = p_series and s.is_open
+    order by d.drawn_at desc
+    limit greatest(1, least(coalesce(p_limit, 8), 20))
+  ) r;
 $$;
 
 -- ---------------------------------------------------------------------
@@ -402,7 +474,7 @@ begin
     from (
       select d.id, d.code, s.vol as series_vol, s.short as series_short, d.grade,
              d.prize_name, d.prize_img, d.value_krw, d.buyer_name, d.shop_order_no,
-             d.drawn_at, d.ship_status, d.shipped_at
+             d.ticket_no, d.drawn_at, d.ship_status, d.shipped_at
       from ck_draws d
       join ck_series s on s.id = d.series_id
       where p_filter = 'all'
@@ -510,7 +582,9 @@ revoke all on function ck_admin_set_stock(text,text,text,int) from public;
 grant execute on function ck_series_list() to anon, authenticated;
 grant execute on function ck_public_lineup(text) to anon, authenticated;
 grant execute on function ck_redeem(text) to anon, authenticated;
-grant execute on function ck_draw(text) to anon, authenticated;
+grant execute on function ck_draw(text,int) to anon, authenticated;
+grant execute on function ck_ticket_map(text) to anon, authenticated;
+grant execute on function ck_recent_draws(text,int) to anon, authenticated;
 
 -- 관리자 RPC: 호출은 anon(비회원 관리자 화면)에서 하지만,
 -- 함수 안에서 패스프레이즈를 서버측 검증하므로 anon 실행만 허용합니다.

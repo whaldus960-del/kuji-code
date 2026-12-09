@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#06050a">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="쿠지코드">
 <title>스튜디오 초연 · 교환코드 뽑기</title>
-<meta name="description" content="스마트스토어에서 구매한 교환코드를 입력하면 바로 티켓이 열립니다. 치이카와·피카츄·포켓몬 카드 시리즈 교환코드 전용 페이지입니다.">
+<meta name="description" content="스마트스토어에서 구매한 교환코드를 입력하면 실물 경품 티켓이 바로 열립니다. 치이카와·피카츄·포켓몬 카드 1~3탄 교환코드 전용 페이지입니다.">
 <meta property="og:title" content="스튜디오 초연 · 교환코드 뽑기">
-<meta property="og:description" content="교환코드를 입력하면 티켓이 바로 열립니다. 치이카와·피카츄·포켓몬 카드 1~3탄.">
+<meta property="og:description" content="교환코드를 입력하면 실물 경품 티켓이 바로 열립니다. 치이카와·피카츄·포켓몬 카드 1~3탄.">
 <meta property="og:url" content="https://whaldus960-del.github.io/kuji-code/">
 <meta property="og:type" content="website">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff4a1e'/%3E%3Cpath d='M14 26v-3a2 2 0 0 1 2-2h32a2 2 0 0 1 2 2v3a6 6 0 0 0 0 12v3a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2v-3a6 6 0 0 0 0-12Z' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M38 21v4M38 31v3M38 40v3' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1524'/%3E%3Cpath d='M14 26v-3a2 2 0 0 1 2-2h32a2 2 0 0 1 2 2v3a6 6 0 0 0 0 12v3a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2v-3a6 6 0 0 0 0-12Z' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M38 21v4M38 31v3M38 40v3' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -20,178 +21,208 @@
 
   <!-- ============================================================ HOME -->
   <section class="screen" id="scHome">
-    <header class="topbar">
+    <header class="top">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true">
+        <span class="mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 9V7.6A1.6 1.6 0 0 1 4.6 6h14.8A1.6 1.6 0 0 1 21 7.6V9a3 3 0 0 0 0 6v1.4a1.6 1.6 0 0 1-1.6 1.6H4.6A1.6 1.6 0 0 1 3 16.4V15a3 3 0 0 0 0-6Z"/>
             <path d="M14 6v2.2M14 11.2v1.6M14 15.8V18"/>
           </svg>
         </span>
-        <span class="brand-text"><b>KUJI CODE</b><i>STUDIO CHOYEON</i></span>
+        <span class="bt"><b>KUJI CODE</b><i>STUDIO CHOYEON</i></span>
       </div>
-      <span class="top-link static">교환코드 전용</span>
+      <button class="seal" id="btnSeal" type="button">
+        <span class="dot"></span><b>SEALED</b><span>봉인 이상없음</span>
+      </button>
     </header>
 
-    <div class="hero">
-      <span class="kicker">EXCHANGE CODE ONLY</span>
-      <h1>코드 한 장으로<br><em>바로 뽑기</em></h1>
-      <p>스마트스토어에서 구매한 교환코드를 입력하면<br>티켓이 바로 열립니다.</p>
+    <div class="livebar">
+      <span class="lb"><span class="pulse"></span>LIVE</span>
+      <div class="ticker" id="ticker">
+        <span class="it on"><span class="tx">아직 뜯긴 티켓이 없어요 · 첫 번째 주인공을 기다리는 중</span></span>
+      </div>
     </div>
 
-    <div class="sect-head">
-      <h2>시리즈 선택</h2>
-      <span class="soon-pill"><i></i>4탄 준비중</span>
-    </div>
-    <div class="series" id="seriesList"></div>
-
-    <div class="codecard">
-      <div class="cc-head">
-        <label for="codeInput">교환코드</label>
-        <span>톡톡·문자로 받은 코드</span>
+    <section class="hero">
+      <span class="kick"><i></i>SMARTSTORE EXCHANGE CODE</span>
+      <h1>교환코드로 여는,<br><em>나만의</em> <span class="serif">Collection</span></h1>
+      <p>스마트스토어 교환코드를 넣으면<br>실물 티켓이 <b>바로 열립니다.</b></p>
+      <div class="hstats">
+        <span><b id="stTaken">0</b>장 뜯김</span><i></i>
+        <span>오늘 <b id="stToday">0</b>장</span><i></i>
+        <span>남은 <b id="stLeft">—</b>장</span>
       </div>
-      <div class="cc-field">
-        <svg class="cc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 9V7.6A1.6 1.6 0 0 1 4.6 6h14.8A1.6 1.6 0 0 1 21 7.6V9a3 3 0 0 0 0 6v1.4a1.6 1.6 0 0 1-1.6 1.6H4.6A1.6 1.6 0 0 1 3 16.4V15a3 3 0 0 0 0-6Z"/>
-        </svg>
-        <input id="codeInput" type="text" inputmode="text" autocomplete="off" autocapitalize="characters"
-               spellcheck="false" maxlength="14" placeholder="CHII-XXXX-XXXX" aria-label="교환코드">
-        <button class="cc-clear" id="codeClear" type="button" aria-label="지우기" hidden>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-        </button>
-      </div>
-      <button class="btn-primary" id="btnVerify" type="button">코드 확인하고 뽑기 시작</button>
-      <div class="cc-msg" id="codeMsg" hidden></div>
-    </div>
-
-    <div class="sect-head">
-      <h2>경품 라인업</h2>
-      <span class="sect-sub" id="stockLeft">—</span>
-    </div>
-    <div class="lineup" id="lineup"></div>
-
-    <section class="stage locked" id="stage">
-      <div class="stage-head">
-        <span class="stage-kicker">TICKET DRAW</span>
-        <span class="stage-count" id="stageCount">코드 확인 전</span>
-      </div>
-
-      <div class="tear-wrap" id="tearWrap" aria-label="티켓 뜯기">
-        <div class="tk-stub" id="tkStub">
-          <span class="tk-stub-word">뜯기</span>
-          <svg class="tk-stub-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M5 12h13M13 6l6 6-6 6"/>
-          </svg>
-          <span class="tk-stub-vol" id="tkStubVol">1탄</span>
-        </div>
-        <div class="tk-under" id="tkUnder" aria-hidden="true"><span>?</span><em>당첨 확인</em></div>
-        <div class="tk-body" id="tkBody">
-          <span class="tk-hole tk-hole-t"></span>
-          <span class="tk-hole tk-hole-b"></span>
-          <div class="tk-line1"><span>KUJI CODE</span><span>교환 티켓</span></div>
-          <div class="tk-title" id="tkTitle">치이카와 레어</div>
-          <div class="tk-mid" aria-hidden="true">
-            <span class="tk-bars"></span>
-            <span class="tk-note">EXCHANGE TICKET</span>
-          </div>
-          <div class="tk-bottom">
-            <span class="tk-no" id="tkNo">01 / 03</span>
-            <span class="tk-brand" id="tkBrand">STUDIO CHOYEON</span>
-          </div>
-        </div>
-        <div class="tk-handle" id="tkHandle" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-        </div>
-      </div>
-
-      <div class="stage-foot">
-        <div class="tear-progress"><i id="tearFill"></i></div>
-        <p class="stage-hint" id="stageHint">코드를 확인하면 티켓이 열립니다</p>
-      </div>
-
-      <div class="stage-lock" id="stageLock">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="4.5" y="10.5" width="15" height="10" rx="2.4"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>
-        </svg>
-        <span id="stageLockText">코드를 먼저 확인해 주세요</span>
+      <div class="heroimg" aria-hidden="true">
+        <span class="tag">LAST 1</span>
+        <img id="heroCut" src="assets/ci-01-honpo-rakko.webp" alt="">
       </div>
     </section>
 
-    <div class="agree-box" id="agreeBox" hidden>
-      <label class="agree">
+    <div class="trust">
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>정품 보장</div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="12" height="10" rx="1.5"/><path d="M15 10h3l3 3v4h-6"/></svg>1~3일 출고</div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/></svg>100% 실물 배송</div>
+    </div>
+
+    <div class="shead">
+      <h2><small>SERIES</small>시리즈 선택</h2>
+      <span class="r">4탄 <b>준비중</b></span>
+    </div>
+    <div class="series" id="seriesList"></div>
+
+    <section class="code">
+      <div class="ch">
+        <label for="codeInput">교환코드 <span>입력</span></label>
+        <span class="hint">톡톡·문자로 받은 코드</span>
+      </div>
+      <div class="field">
+        <input id="codeInput" type="text" inputmode="text" autocomplete="off" autocapitalize="characters"
+               spellcheck="false" maxlength="14" placeholder="CHII-XXXX-XXXX" aria-label="교환코드">
+        <button class="x" id="codeClear" type="button" aria-label="지우기" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <button class="cta" id="btnVerify" type="button">
+        코드 확인하고 뽑기 시작
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg>
+      </button>
+      <div class="code-msg" id="codeMsg" hidden></div>
+      <div class="meta2" id="codeMeta">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>결제·배송은 스마트스토어에서</span>
+        <span id="metaLeft">코드 확인 전</span>
+      </div>
+    </section>
+
+    <div class="shead">
+      <h2><small>TOP PRIZE · <span id="topVol">1탄</span></small>이번 박스 주목할 경품</h2>
+      <span class="r">참고가 기준</span>
+    </div>
+    <div class="grid2" id="prizeTop"></div>
+    <div class="list" id="prizeList"></div>
+
+    <section class="stage" id="stage">
+      <div class="stage-head">
+        <span class="k">REDEEM TICKET <b id="stageSeries">—</b></span>
+        <span class="pill" id="pillSeal" role="button" tabindex="0"><span class="dot"></span>봉인 이상없음</span>
+      </div>
+
+      <div class="steps" id="steps">
+        <span class="step on" data-s="1"><i>1</i>코드 입력<span class="ln"></span></span>
+        <span class="step" data-s="2"><i>2</i>티켓 확인<span class="ln"></span></span>
+        <span class="step" data-s="3"><i>3</i>뽑기</span>
+      </div>
+
+      <div class="tk">
+        <div class="tk-r1"><span class="b">KUJI CODE</span><span class="s" id="tkNo">No. — / —</span></div>
+        <div class="tk-t" id="tkTitle">교환 티켓</div>
+        <div class="tk-sub" id="tkSub">스튜디오 초연 · 실물 배송</div>
+        <div class="dash"></div>
+        <div class="tk-r2">
+          <span class="barcode" aria-hidden="true"></span>
+          <span class="no" id="tkCode">CHII-••••-••••</span>
+        </div>
+      </div>
+
+      <div class="pickhead">
+        <span class="l"><i>☑</i>티켓 번호</span>
+        <span class="sel" id="pickLabel">선택 <b>—</b></span>
+      </div>
+      <div class="numgrid" id="numgrid"></div>
+      <div class="legend">
+        <span><i class="lg-on"></i>선택</span>
+        <span><i class="lg-free"></i>남음</span>
+        <span><i class="lg-taken"></i>뜯김</span>
+      </div>
+
+      <label class="agree" id="agreeBox" hidden>
         <input type="checkbox" id="agreeChk">
         <span class="agree-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
         </span>
         <span class="agree-tx">
           <b>코드를 사용하면 상품이 확정되어 단순 변심 취소·환불이 제한됩니다.</b>
-          <em>동의하고 티켓을 뜯으면 배정된 상품이 그 자리에서 확정됩니다. 확정 전에는 스마트스토어 주문에서 취소할 수 있어요.</em>
+          <em>동의하고 티켓을 뜯으면 배정된 상품이 그 자리에서 확정됩니다.</em>
         </span>
       </label>
+
+      <button class="btn-draw" id="btnDraw" type="button" disabled>
+        <span id="btnDrawTx">티켓 뜯기</span>
+        <span class="ct" id="btnDrawCt"></span>
+      </button>
+      <p class="stage-hint" id="stageHint">코드를 확인하면 티켓 번호가 열립니다</p>
+    </section>
+
+    <div class="trust seal-note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg>
+      <span>모든 티켓은 <b>개봉 전 봉인</b> 상태로 보관되며, 뜯긴 번호와 당첨 기록이 실시간으로 남습니다.</span>
     </div>
 
     <footer class="foot">
-      <p>판매·배송 <b>스튜디오 초연</b> · 대표 조미연 · 사업자등록번호 396-21-01389</p>
-      <p>통신판매업 신고 제2026-서울마포-1412호 · 고객센터 02-716-7778</p>
-      <p>결제·환불은 네이버 스마트스토어 주문 내역에서 처리됩니다.</p>
+      <p>판매·배송 <b>스튜디오 초연</b> · 대표 조미연 · 사업자등록번호 396-21-01389<br>
+      통신판매업 신고 제2026-서울마포-1412호 · 고객센터 02-716-7778<br>
+      결제·환불·배송은 네이버 스마트스토어 주문 내역에서 처리됩니다.</p>
       <p class="foot-links"><a href="#" data-legal="terms">이용약관</a><span>·</span><a href="#" data-legal="privacy">개인정보처리방침</a></p>
       <p class="foot-dim">교환코드 전용 페이지 · <a href="?admin=1">관리자</a></p>
     </footer>
   </section>
 
-  <!-- ========================================================= RESULT -->
-  <section class="screen result" id="scResult" hidden>
-    <header class="res-top">
-      <button class="icon-btn" id="resClose" type="button" aria-label="닫기">
+  <!-- ========================================================== RESULT -->
+  <div class="modal" id="resultModal" hidden>
+    <div class="sheet result-sheet" role="dialog" aria-modal="true" aria-labelledby="resName">
+      <button class="icon-btn x-close" id="resClose" type="button" aria-label="닫기">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
-      <span>당첨 결과</span>
-      <span class="icon-btn ghost"></span>
-    </header>
-
-    <div class="res-body">
-      <div class="fx" id="fx" aria-hidden="true"></div>
-
-      <div class="res-grade-wrap">
-        <span class="res-grade-kicker">YOU GOT</span>
-        <div class="res-grade" id="resGrade">A<span>상</span></div>
-      </div>
-
-      <div class="res-photo"><img id="resImg" alt="당첨 상품"></div>
-
-      <div class="res-info">
-        <h2 id="resName">당첨 상품</h2>
-        <p class="res-meta" id="resMeta">1탄 · 참고가 28,000원</p>
-      </div>
-
-      <div class="res-left" id="resLeft">남은 횟수 <b>2회</b></div>
-      <p class="res-code" id="resCode">CODE</p>
-
-      <div class="res-ship">
-        <div class="res-ship-head">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/>
-          </svg>
+      <div class="rk">YOU GOT <b id="resSeries">1탄</b></div>
+      <div class="rgrade" id="resGrade">A<span>상</span></div>
+      <div class="rimg"><div class="fx" id="fx" aria-hidden="true"></div><img id="resImg" alt="당첨 상품"></div>
+      <h2 id="resName">당첨 상품</h2>
+      <p class="rmeta" id="resMeta">참고가 —</p>
+      <div class="rbonus" id="resBonus" hidden></div>
+      <div class="rleft" id="resLeft">남은 횟수 —</div>
+      <div class="rship">
+        <div class="rship-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/></svg>
           수령 안내
         </div>
         <p>네이버 주문정보로 자동 매칭되어 <b>1~3영업일 내 출고</b>됩니다. 당첨 상품은 주문하신 배송지로 보내 드려요.</p>
-        <p class="res-ship-sub">이 화면을 캡처해 두시면 문의할 때 빠릅니다.</p>
       </div>
-
-      <div class="res-actions">
-        <button class="btn-primary" id="btnAgain" type="button">한 번 더 뽑기</button>
-        <button class="btn-ghost" id="btnHome" type="button">라인업 보기</button>
+      <p class="rno" id="resNo">티켓 번호 —</p>
+      <div class="ractions">
+        <button class="btn-dark" id="btnAgain" type="button">한 번 더 뽑기</button>
+        <button class="btn-ghost" id="btnHome" type="button">확인</button>
       </div>
     </div>
-  </section>
+  </div>
 
-  <!-- ========================================================== ADMIN -->
+  <!-- ============================================================ SEAL -->
+  <div class="modal" id="sealModal" hidden>
+    <div class="sheet seal-sheet" role="dialog" aria-modal="true" aria-labelledby="sealTitle">
+      <div class="seal-top">
+        <span class="seal-badge"><span class="dot"></span><b>SEALED</b></span>
+        <button class="icon-btn" id="sealClose" type="button" aria-label="닫기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <h2 id="sealTitle">봉인 · 공정성 안내</h2>
+      <p class="seal-sub">박스가 열리는 순간까지, 모두가 같은 조건입니다.</p>
+      <ul class="seal-list">
+        <li><div><b>봉인 보관</b><span>사입한 박스는 개봉 전 그대로 봉인해 보관하고, 티켓 번호를 공개합니다.</span></div></li>
+        <li><div><b>번호 공개</b><span>이미 뜯긴 번호는 회색으로 표시되며 다시 뽑을 수 없습니다.</span></div></li>
+        <li><div><b>수량 비례 추첨</b><span>당첨 등급은 박스에 남은 수량을 비례로 정해집니다. 어떤 번호를 골라도 확률은 같습니다.</span></div></li>
+        <li><div><b>기록 즉시 저장</b><span>뽑는 순간 등급·티켓 번호·시각이 서버에 저장되어 나중에 바뀌지 않습니다.</span></div></li>
+        <li><div><b>라스트원상</b><span>박스의 마지막 티켓을 뽑으면 LAST상이 추가로 발송됩니다.</span></div></li>
+      </ul>
+      <p class="seal-foot">문의는 네이버 스마트스토어 톡톡으로 주세요.</p>
+    </div>
+  </div>
+
+  <!-- =========================================================== ADMIN -->
   <section class="screen admin" id="scAdmin" hidden>
-    <header class="admin-top">
+    <header class="top admin-top">
       <a class="icon-btn" href="./" aria-label="처음으로">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
       </a>
-      <span>관리자</span>
+      <span class="admin-title">관리자</span>
       <span class="chip-demo">ADMIN</span>
     </header>
 
@@ -203,10 +234,10 @@
       </div>
       <h2>관리자 비밀번호</h2>
       <p>코드 발급과 발송 관리는 운영자만 사용합니다.</p>
-      <div class="cc-field">
+      <div class="field">
         <input id="adminPw" type="password" inputmode="text" autocomplete="current-password" placeholder="비밀번호" aria-label="관리자 비밀번호">
       </div>
-      <button class="btn-primary" id="btnGate" type="button">들어가기</button>
+      <button class="cta" id="btnGate" type="button">들어가기</button>
       <p class="gate-hint">비밀번호를 잊으면 운영자에게 문의하세요.</p>
     </div>
 
@@ -227,11 +258,11 @@
 
         <div class="field-label">구매자 메모</div>
         <div class="two-col">
-          <div class="cc-field slim"><input id="admBuyer" type="text" autocomplete="off" placeholder="닉네임 (예: 치이러버)"></div>
-          <div class="cc-field slim"><input id="admOrder" type="text" inputmode="numeric" autocomplete="off" placeholder="주문번호"></div>
+          <div class="field slim"><input id="admBuyer" type="text" autocomplete="off" placeholder="닉네임 (예: 치이러버)"></div>
+          <div class="field slim"><input id="admOrder" type="text" inputmode="numeric" autocomplete="off" placeholder="주문번호"></div>
         </div>
 
-        <button class="btn-primary" id="btnIssue" type="button">교환코드 발급</button>
+        <button class="cta" id="btnIssue" type="button">교환코드 발급</button>
 
         <div class="issued" id="issued" hidden>
           <div class="issued-top">
@@ -277,7 +308,7 @@
           <span class="panel-sub">주문번호·닉네임으로 찾기</span>
         </div>
         <div class="two-col">
-          <div class="cc-field slim"><input id="codeQ" type="text" autocomplete="off" placeholder="주문번호 · 닉네임 · 코드"></div>
+          <div class="field slim"><input id="codeQ" type="text" autocomplete="off" placeholder="주문번호 · 닉네임 · 코드"></div>
           <button class="mini-btn wide" id="btnCodeSearch" type="button">검색</button>
         </div>
         <div class="drawlist" id="codeList"></div>
@@ -287,16 +318,16 @@
     </div>
   </section>
 
-  <!-- ========================================================== LEGAL -->
+  <!-- =========================================================== LEGAL -->
   <div class="modal" id="legalModal" hidden>
-    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
-      <div class="modal-top">
+    <div class="sheet legal-sheet" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
+      <div class="legal-top">
         <h2 id="legalTitle">이용약관</h2>
         <button class="icon-btn" id="legalClose" type="button" aria-label="닫기">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
-      <div class="modal-body" id="legalBody"></div>
+      <div class="legal-body" id="legalBody"></div>
     </div>
   </div>
 
