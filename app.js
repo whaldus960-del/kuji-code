@@ -154,6 +154,7 @@ function renderTicker() {
   tickerIdx = 0;
   clearInterval(tickerTimer);
   const items = $$(".it", wrap);
+  items.forEach((it, i) => it.classList.toggle("on", i === 0));
   if (items.length <= 1) return;
   tickerTimer = setInterval(() => {
     const list = $$(".it", wrap);
