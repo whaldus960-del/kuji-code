@@ -766,7 +766,7 @@ h1 em{font-style:normal;color:var(--blue)}
 
 /* ------------------------------------------------------- desktop frame */
 @media (min-width:900px){
-  body{background:radial-gradient(1100px 560px at 50% -80px,#f2f4f8,#e7ebf1 58%,#e0e5ed) fixed}
+  body{background:#e5eaf1 radial-gradient(1100px 600px at 50% 0,#f4f6fa,#e8ecf2 60%,#e5eaf1) no-repeat}
   .app{border-radius:26px;margin:28px auto 44px;min-height:calc(100vh - 72px);
     box-shadow:0 50px 100px -62px rgba(15,23,42,.6),0 0 0 1px rgba(15,23,42,.05)}
   #scHome .top{position:relative;border-radius:26px 26px 0 0}
