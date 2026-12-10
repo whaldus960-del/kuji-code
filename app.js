@@ -215,7 +215,7 @@ function renderPrizes() {
   $("#prizeList").innerHTML = shown.map(g => {
     const rem = Number(g.remaining) || 0;
     return `<div class="li${rem > 0 ? "" : " out"}">
-      <span class="g${g.grade === "last" ? " last" : ""}">${esc(gradeLabel(g.grade))}</span>
+      <span class="g${g.grade === "last" ? " last" : g.grade === "A" ? " a" : g.grade === "B" ? " b" : ""}">${esc(gradeLabel(g.grade))}</span>
       <span class="th"><img src="${esc(g.img)}" alt="" loading="lazy"></span>
       <span class="nm">${esc(g.name)}</span>
       <span class="rt">${rem > 0 ? `<b>${rem}</b> / ${g.total}` : "완판"}</span>
