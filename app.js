@@ -379,7 +379,7 @@ function renderCodeMeta() {
     el.style.color = left > 0 ? "" : "var(--ink3)";
   } else {
     el.textContent = "코드 확인 전";
-    el.style.color = "";
+    el.style.color = "var(--ink3)";
   }
 }
 
