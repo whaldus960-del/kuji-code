@@ -616,7 +616,7 @@ insert into ck_prizes (series_id, grade, name, value_krw, img, total, remaining)
   ('chiikawa','G','치이카와 봉제 얼굴 헤어 집게핀',16000,'assets/ci-17-plush-hair-clip.webp',1,1),
   ('chiikawa','H','모구모구 후시미 방울 키홀더 쿠리만주',15000,'assets/ci-15-honpo-kurimanju-keyring.webp',1,1),
   ('chiikawa','I','치이카와 다라케 피규어 거울',14000,'assets/ci-20-darake-chiikawa-mirror.webp',1,1),
-  ('chiikawa','J','포켓몬 카드 낱장 (랜덤)',1000,'assets/ci-16-pokemon-card-back.webp',90,90),
+  ('chiikawa','J','치이카와 클리어 카드 컬렉션 2 (1팩)',1400,'assets/ci-22-chiikawa-card-pack.webp',90,90),
   ('pokemon','last','시작의 피카츄 인형',45000,'assets/pk-pikachu-plush.webp',1,1),
   ('pokemon','A','시작의 피카츄 인형',45000,'assets/pk-pikachu-plush.webp',1,1),
   ('pokemon','B','시작의 피카츄 마스코트 키링',20000,'assets/pk-keyring.webp',1,1),

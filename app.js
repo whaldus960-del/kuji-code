@@ -1,5 +1,5 @@
 /* ============================================================
-   KUJI CODE — 교환코드 전용 뽑기 (스튜디오 초연 / 네이버 스마트스토어)
+   KUJI CODE — 교환코드 전용 뽑기 (포코코드 / 네이버 스마트스토어)
    v2 · 모던 화이트 컬렉터 + 봉인/실시간 피드 + 번호 선택 뽑기
    · 데이터: Supabase (ck_ 격리 테이블 · RPC 전용)
    · 결제 없음. 결제·환불·배송은 네이버 스마트스토어 주문에서만 처리.
@@ -8,7 +8,7 @@
 const CONFIG = {
   supabaseUrl: "https://upkwqbooknasjqdjmjhb.supabase.co",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
-  operator: "스튜디오 초연",
+  operator: "포코코드",
   appUrl: "https://whaldus960-del.github.io/kuji-code/",
   shipDays: "1~3영업일"
 };
@@ -181,7 +181,7 @@ function renderSeries() {
         <span class="vol">${s.vol}탄</span>
       </span>
       <span class="nm">${esc(s.short)}</span>
-      <span class="rm${left > 0 ? "" : " out"}">${left > 0 ? `<b>${fmt(left)}</b> / ${fmt(total)}매` : "완판"}</span>
+      <span class="rm${left > 0 ? "" : " out"}">${left > 0 ? `<b>${fmt(left)}</b> / ${fmt(total)}장` : "완판"}</span>
       <span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span>
     </button>`;
   }).join("");
@@ -298,8 +298,8 @@ function renderStage() {
   $("#stageSeries").textContent = s ? s.vol + "탄" : "—";
   $("#tkTitle").textContent = s ? s.short + " · 교환 티켓" : "교환 티켓";
   $("#tkSub").textContent = s
-    ? `스튜디오 초연 · ${s.vol}탄 ${fmt(Number(s.total) || 0)}장 한정 · 실물 배송`
-    : "스튜디오 초연 · 실물 배송";
+    ? `포코코드 · ${s.vol}탄 ${fmt(Number(s.total) || 0)}장 한정 · 실물 배송`
+    : "포코코드 · 실물 배송";
   $("#tkCode").textContent = r ? r.code : "CHII-••••-••••";
   $("#tkNo").textContent = r
     ? `No. ${pad2(Math.min(r.used + 1, r.tickets))} / ${pad2(r.tickets)}`
@@ -671,7 +671,7 @@ const LEGAL = {
     title: "이용약관",
     body: `
       <h3>제1조 (목적)</h3>
-      <p>본 약관은 스튜디오 초연(이하 "운영자")이 네이버 스마트스토어에서 판매하는 실물 굿즈 교환권(이하 "교환권")에 부여된 교환코드를 본 교환코드 전용 페이지(이하 "페이지")에서 사용하는 조건을 정합니다.</p>
+      <p>본 약관은 포코코드(사업자 상호 초연, 이하 "운영자")가 네이버 스마트스토어에서 판매하는 실물 굿즈 교환권(이하 "교환권")에 부여된 교환코드를 본 교환코드 전용 페이지(이하 "페이지")에서 사용하는 조건을 정합니다.</p>
 
       <h3>제2조 (서비스의 성격)</h3>
       <p>① 이 페이지는 결제 기능이 없습니다. 교환권의 결제·배송·취소·환불은 모두 네이버 스마트스토어 주문 내역에서 처리됩니다.</p>
@@ -697,7 +697,7 @@ const LEGAL = {
       <p>서비스 이용에 관한 문의는 네이버 스마트스토어 톡톡 또는 아래 고객센터로 연락해 주세요. 분쟁은 관계 법령 및 소비자분쟁해결기준에 따릅니다.</p>
 
       <h3>사업자 정보</h3>
-      <p class="corp-mini">상호 스튜디오 초연(초연) · 대표 조미연 · 사업자등록번호 396-21-01389<br>
+      <p class="corp-mini">상호 초연 · 스토어 포코코드 · 대표 조미연 · 사업자등록번호 396-21-01389<br>
       통신판매업 신고 제2026-서울마포-1412호<br>
       서울특별시 마포구 마포대로 73, 에스케이허브그린 1714호<br>
       고객센터 02-716-7778 · 스마트스토어 톡톡</p>
@@ -706,7 +706,7 @@ const LEGAL = {
   privacy: {
     title: "개인정보처리방침",
     body: `
-      <p>스튜디오 초연(이하 "운영자")은 교환코드 전용 페이지(이하 "페이지")에서 비회원으로 교환코드를 사용하는 과정에서 아래와 같이 최소한의 정보만 처리합니다.</p>
+      <p>포코코드(사업자 상호 초연, 이하 "운영자")는 교환코드 전용 페이지(이하 "페이지")에서 비회원으로 교환코드를 사용하는 과정에서 아래와 같이 최소한의 정보만 처리합니다.</p>
 
       <h3>1. 처리하는 개인정보 항목</h3>
       <p>· 교환코드, 교환코드 사용 일시·횟수·티켓 번호, 당첨 상품 정보<br>
