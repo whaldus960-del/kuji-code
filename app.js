@@ -176,13 +176,10 @@ function renderSeries() {
     const left = Number(s.remaining) || 0;
     const total = Number(s.total) || 0;
     return `<button class="scard${on ? " on" : ""}${left > 0 ? "" : " out"}" data-sid="${esc(s.id)}" type="button" aria-pressed="${on}">
-      <span class="cv">
-        <img src="${esc(s.cover)}" alt="${esc(s.short)}" loading="lazy">
-        <span class="vol">${s.vol}탄</span>
-      </span>
+      <span class="stop"><span class="vol">${s.vol}탄</span><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span></span>
+      <span class="cv"><img src="${esc(s.cover)}" alt="${esc(s.short)}" loading="lazy"></span>
       <span class="nm">${esc(s.short)}</span>
       <span class="rm${left > 0 ? "" : " out"}">${left > 0 ? `<b>${fmt(left)}</b> / ${fmt(total)}장` : "완판"}</span>
-      <span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span>
     </button>`;
   }).join("");
   $$(".scard", wrap).forEach(b => b.addEventListener("click", () => selectSeries(b.dataset.sid)));
@@ -700,7 +697,7 @@ const LEGAL = {
       · 상품 불량·오배송은 수령 후 확인 즉시 알려 주시면 동일 상품으로 교환하거나 환불해 드립니다.</p>
 
       <h3>5. 문의</h3>
-      <p>네이버 스마트스토어 톡톡 또는 고객센터 <b>02-716-7778</b>로 문의해 주세요. 주문 관련 문의는 주문번호를 함께 알려 주시면 더 빠르게 확인할 수 있습니다.</p>
+      <p>네이버 스마트스토어 톡톡, 고객센터 <b>02-716-7778</b>, 전자우편 <b>pokokuji.kr@gmail.com</b>으로 문의해 주세요. 주문 관련 문의는 주문번호를 함께 알려 주시면 더 빠르게 확인할 수 있습니다.</p>
       <p class="legal-foot">시행일 2026년 12월 10일</p>`
   },
   terms: {
@@ -741,7 +738,7 @@ const LEGAL = {
       <p class="corp-mini">상호 초연 · 스토어 포코코드 · 대표 조미연 · 사업자등록번호 396-21-01389<br>
       통신판매업 신고 제2026-서울마포-1412호<br>
       서울특별시 마포구 마포대로 73, 에스케이허브그린 1714호<br>
-      고객센터 02-716-7778 · 스마트스토어 톡톡</p>
+      고객센터 02-716-7778 · 전자우편 pokokuji.kr@gmail.com</p>
       <p class="legal-foot">시행일 2026년 12월 10일</p>`
   },
   privacy: {
@@ -781,7 +778,7 @@ const LEGAL = {
       <p>운영자는 만 14세 미만 아동의 개인정보를 수집하지 않습니다. 교환권은 만 19세 이상만 구매할 수 있습니다.</p>
 
       <h3>10. 개인정보 보호책임자</h3>
-      <p>조미연 · 고객센터 02-716-7778 · 네이버 스마트스토어 톡톡</p>
+      <p>조미연 · 고객센터 02-716-7778 · 전자우편 pokokuji.kr@gmail.com · 네이버 스마트스토어 톡톡</p>
       <p class="legal-foot">공고일 2026년 12월 10일 · 시행일 2026년 12월 10일</p>`
   },
   business: {
@@ -794,12 +791,11 @@ const LEGAL = {
         <div><dt>대표자</dt><dd>조미연</dd></div>
         <div><dt>사업자등록번호</dt><dd>396-21-01389</dd></div>
         <div><dt>통신판매업</dt><dd>제2026-서울마포-1412호</dd></div>
-        <div><dt>사업장 주소</dt><dd>서울특별시 마포구 마포대로 73, 에스케이허브그린 1714호</dd></div>
-        <div><dt>고객센터</dt><dd>02-716-7778 · 네이버 스마트스토어 톡톡</dd></div>
-        <div><dt>호스팅</dt><dd>GitHub Pages (GitHub Inc.)</dd></div>
-        <div><dt>데이터 보관</dt><dd>Supabase Inc. (서울 리전)</dd></div>
+        <div><dt>사업장 주소</dt><dd>서울특별시 마포구 마포대로 73, 에스케이허브그린&nbsp;1714호</dd></div>
+        <div><dt>고객센터</dt><dd><a href="tel:027167778">02-716-7778</a> · 네이버 스마트스토어 톡톡</dd></div>
+        <div><dt>전자우편</dt><dd><a href="mailto:pokokuji.kr@gmail.com">pokokuji.kr@gmail.com</a></dd></div>
       </dl>
-      <p>사업자 정보는 스마트스토어 판매자 정보와 동일하게 표시하고 있습니다. 정보가 다르거나 문의가 있으시면 스마트스토어 톡톡 또는 고객센터로 알려 주세요.</p>
+      <p>사업자 정보는 스마트스토어 판매자 정보와 동일하게 표시하고 있습니다. 정보가 다르거나 문의가 있으시면 스마트스토어 톡톡, 고객센터 또는 전자우편으로 알려 주세요.</p>
       <p class="legal-foot">최종 확인 2026년 12월 10일</p>`
   }
 };
@@ -810,7 +806,8 @@ function openLegal(kind) {
   $("#legalTitle").textContent = d.title;
   $("#legalBody").innerHTML = d.body;
   openModal($("#legalModal"));
-  $("#legalBody").scrollTop = 0;
+  const sheet = $("#legalModal .legal-sheet");
+  if (sheet) sheet.scrollTop = 0;
 }
 function closeLegal() {
   closeModal($("#legalModal"));

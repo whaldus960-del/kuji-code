@@ -192,16 +192,19 @@ h1 em{font-style:normal;color:var(--blue)}
 .scard{
   flex:1;min-width:0;position:relative;text-align:left;
   background:#fff;border:1px solid var(--line);border-radius:13px;
-  padding:7px 7px 9px;transition:border-color .18s,box-shadow .18s,transform .12s;
+  padding:6px 7px 9px;transition:border-color .18s,box-shadow .18s,transform .12s;
 }
 .scard:active{transform:scale(.985)}
-.scard .cv{display:block;height:72px;border-radius:8px;overflow:hidden;background:#f1f3f7;position:relative}
-.scard .cv img{width:100%;height:100%;object-fit:cover;object-position:50% 62%;-webkit-user-drag:none}
+.scard .stop{display:flex;align-items:center;justify-content:space-between;height:20px;padding:0 1px;margin-bottom:4px}
 .scard .vol{
-  position:absolute;left:4px;top:4px;z-index:2;
-  font-size:7.5px;font-weight:900;letter-spacing:.02em;color:var(--ink);
-  background:rgba(255,255,255,.9);border-radius:3px;padding:2px 4px;
+  font-size:8.5px;font-weight:900;letter-spacing:.01em;color:var(--ink2);line-height:1;
+  background:#eff2f7;border-radius:4px;padding:3px 5.5px;
 }
+.scard .cv{display:block;height:97px;border-radius:8px;overflow:hidden;background:#f1f3f7;position:relative}
+@supports (aspect-ratio:1/1){
+  .scard .cv{height:auto;aspect-ratio:1/1}
+}
+.scard .cv img{width:100%;height:100%;object-fit:cover;object-position:50% 0%;-webkit-user-drag:none}
 .scard .nm{
   display:block;font-size:10.5px;font-weight:800;letter-spacing:-.04em;margin-top:7px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
@@ -212,13 +215,13 @@ h1 em{font-style:normal;color:var(--blue)}
 .scard.on{border-color:var(--blue);box-shadow:0 10px 22px -16px rgba(36,71,240,.65)}
 .scard.on .vol{background:var(--blue);color:#fff}
 .scard .ck{
-  position:absolute;right:5px;top:5px;width:14px;height:14px;border-radius:50%;
-  background:var(--blue);display:none;place-items:center;z-index:3;
+  width:14px;height:14px;border-radius:50%;
+  background:var(--blue);display:none;place-items:center;flex:0 0 auto;
 }
 .scard.on .ck{display:grid}
 .scard .ck svg{width:8px;height:8px;color:#fff}
 .series-skel{display:flex;gap:8px}
-.series-skel i{flex:1;height:112px;border-radius:13px;background:#fff;border:1px solid var(--line);animation:skel 1.4s ease-in-out infinite}
+.series-skel i{flex:1;height:177px;border-radius:13px;background:#fff;border:1px solid var(--line);animation:skel 1.4s ease-in-out infinite}
 
 /* -------------------------------------------------------------- code */
 .code{
@@ -762,7 +765,8 @@ h1 em{font-style:normal;color:var(--blue)}
 .legal-body .biz div{display:flex;gap:10px;padding:8px 10px;font-size:10.5px;line-height:1.55;border-bottom:1px solid var(--line-2)}
 .legal-body .biz div:last-child{border-bottom:0}
 .legal-body .biz dt{flex:0 0 78px;color:var(--ink3);font-weight:700;margin:0}
-.legal-body .biz dd{flex:1;min-width:0;margin:0;color:var(--ink2)}
+.legal-body .biz dd{flex:1;min-width:0;margin:0;color:var(--ink2);word-break:keep-all}
+.legal-body .biz dd a{color:var(--blue);font-weight:700}
 
 /* ------------------------------------------------------- desktop frame */
 @media (min-width:900px){
