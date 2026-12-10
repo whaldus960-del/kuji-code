@@ -33,6 +33,7 @@
       </div>
       <button class="seal" id="btnSeal" type="button">
         <span class="dot"></span><b>SEALED</b><span>봉인 이상없음</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </button>
     </header>
 
@@ -60,7 +61,7 @@
 
     <div class="trust">
       <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>정품 보장</div>
-      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="12" height="10" rx="1.5"/><path d="M15 10h3l3 3v4h-6"/></svg>1~3일 출고</div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="12" height="10" rx="1.5"/><path d="M15 10h3l3 3v4h-6"/></svg>1~3영업일 출고</div>
       <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/></svg>100% 실물 배송</div>
     </div>
 
@@ -86,7 +87,8 @@
         코드 확인하고 뽑기 시작
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg>
       </button>
-      <div class="code-msg" id="codeMsg" hidden></div>
+      <p class="code-help"><b>주문 확인 후</b> 보내드린 코드예요. 주문번호 없이 코드만 넣으면 됩니다. <a href="#" data-legal="guide">이용안내</a></p>
+      <div class="code-msg" id="codeMsg" role="status" hidden></div>
       <div class="meta2" id="codeMeta">
         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>결제·배송은 스마트스토어에서</span>
         <span id="metaLeft">코드 확인 전</span>
@@ -157,11 +159,37 @@
       <span>모든 티켓은 <b>개봉 전 봉인</b> 상태로 보관되며, 뜯긴 번호와 당첨 기록이 실시간으로 남습니다.</span>
     </div>
 
+    <section class="guide" id="guideHome">
+      <div class="shead">
+        <h2><small>GUIDE</small>이용 안내</h2>
+        <span class="r"><a href="#" data-legal="guide">전체 보기</a></span>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>배송비는 얼마인가요?<i aria-hidden="true"></i></summary>
+          <p>스마트스토어 주문 화면 기준으로 <b>기본 3,000원</b>, <b>30,000원 이상 구매 시 무료</b>입니다. 제주·도서산간은 3,000원이 추가됩니다. 한 주문에서 여러 장을 뽑아도 <b>합배송</b>으로 한 번만 발송되고, 확정된 상품은 <b>1~3영업일 내</b> 출고됩니다.</p>
+        </details>
+        <details>
+          <summary>교환코드와 제 주문은 어떻게 연결되나요?<i aria-hidden="true"></i></summary>
+          <p>주문을 확인한 뒤 <b>주문 수량만큼 티켓이 담긴 교환코드</b>를 톡톡 또는 문자로 보내드립니다. 코드를 받았다면 이미 주문과 연결된 상태라, 이 페이지에는 <b>코드만 입력</b>하면 됩니다. 주문번호나 수령인을 따로 입력하지 않습니다.</p>
+        </details>
+        <details>
+          <summary>배송지는 어디로 오나요?<i aria-hidden="true"></i></summary>
+          <p>스마트스토어 주문서에 입력한 <b>수령인·배송지</b>로 보내드립니다. 선물하기로 주문해도 주문서의 수령인 기준이며, 주소 변경은 출고 전까지 스마트스토어 톡톡으로 알려 주세요.</p>
+        </details>
+        <details>
+          <summary>취소·환불은 어떻게 하나요?<i aria-hidden="true"></i></summary>
+          <p>코드를 쓰기 전에는 스마트스토어 주문에서 취소할 수 있습니다. 티켓을 열어 상품이 확정된 뒤에는 단순 변심 취소·환불이 제한되며(전자상거래법 제17조 제2항), 불량·오배송은 확인 즉시 교환 또는 환불해 드립니다.</p>
+        </details>
+      </div>
+    </section>
+
     <footer class="foot">
-      <p>판매·배송 <b>포코코드</b>(사업자 상호 초연) · 대표 조미연 · 사업자등록번호 396-21-01389<br>
+      <p>스토어 <b>포코코드</b> · 사업자 상호 초연 · 대표 조미연 · 사업자등록번호 396-21-01389<br>
       통신판매업 신고 제2026-서울마포-1412호 · 고객센터 02-716-7778<br>
-      결제·환불·배송은 네이버 스마트스토어 주문 내역에서 처리됩니다.</p>
-      <p class="foot-links"><a href="#" data-legal="terms">이용약관</a><span>·</span><a href="#" data-legal="privacy">개인정보처리방침</a></p>
+      서울특별시 마포구 마포대로 73, 에스케이허브그린 1714호<br>
+      결제·배송·환불은 네이버 스마트스토어 주문 내역에서 처리됩니다.</p>
+      <p class="foot-links"><a href="#" data-legal="guide">이용안내</a><span>·</span><a href="#" data-legal="terms">이용약관</a><span>·</span><a href="#" data-legal="privacy">개인정보처리방침</a><span>·</span><a href="#" data-legal="business">사업자정보</a></p>
       <p class="foot-dim">교환코드 전용 페이지 · <a href="?admin=1">관리자</a></p>
     </footer>
   </section>
@@ -184,7 +212,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/></svg>
           수령 안내
         </div>
-        <p>네이버 주문정보로 자동 매칭되어 <b>1~3영업일 내 출고</b>됩니다. 당첨 상품은 주문하신 배송지로 보내 드려요.</p>
+        <p>운영자가 주문번호로 확인한 뒤 <b>1~3영업일 내 출고</b>됩니다. 당첨 상품은 <b>주문서에 입력한 수령인·배송지</b>로 보내드립니다.</p>
       </div>
       <p class="rno" id="resNo">티켓 번호 —</p>
       <div class="ractions">
