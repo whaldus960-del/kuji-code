@@ -421,14 +421,14 @@ h1 em{font-style:normal;color:var(--blue)}
   font-weight:400;
 }
 .numgrid .n.taken{
-  color:#aeb8c6;background:#e6eaf1;border-color:#d5dce7;pointer-events:none;
+  color:#5d6878;background:#dfe5ed;border-color:#cfd8e3;pointer-events:none;
+  text-shadow:0 0 1.5px #dfe5ed,0 0 1.5px #dfe5ed,0 0 1.5px #dfe5ed,0 0 1.5px #dfe5ed;
 }
-/* 이미 뜯긴 티켓: 굵은 X 표시 */
+/* 이미 뜯긴 티켓: 굵은 X 표시 (숫자는 X 뒤에 흐리게) */
 .numgrid .n.taken::before,
 .numgrid .n.taken::after{
   content:"";position:absolute;left:50%;top:50%;
-  width:15px;height:2px;border-radius:2px;background:#93a0b3;
-  box-shadow:0 0 0 .6px rgba(255,255,255,.85);
+  width:17px;height:2.2px;border-radius:2px;background:#7b889c;
 }
 .numgrid .n.taken::before{transform:translate(-50%,-50%) rotate(45deg)}
 .numgrid .n.taken::after{transform:translate(-50%,-50%) rotate(-45deg)}
@@ -440,16 +440,18 @@ h1 em{font-style:normal;color:var(--blue)}
   pointer-events:none;color:#5f6d7f;border-color:#d7dfea;background:#f5f8fc;
 }
 /* 잠금 상태에서도 뜯긴 번호는 X로 구분되게 */
-.stage.locked .numgrid .n.taken{color:#aeb8c6;border-color:#d5dce7;background:#e6eaf1}
+.stage.locked .numgrid .n.taken{color:#5d6878;border-color:#cfd8e3;background:#dfe5ed}
+.stage.locked .numgrid .n.taken::before,
+.stage.locked .numgrid .n.taken::after{background:#6e7c91}
 .legend{display:flex;align-items:center;gap:11px;margin-top:9px;font-size:8.5px;color:var(--ink3)}
 .legend span{display:flex;align-items:center;gap:4px}
 .legend i{width:7px;height:7px;border-radius:2px;display:block}
 .lg-on{background:var(--blue)}
 .lg-free{background:#fff;border:1px solid #c9d4e6}
-.lg-taken{background:#e6eaf1;border:1px solid #d5dce7;position:relative}
+.lg-taken{background:#dfe5ed;border:1px solid #cfd8e3;position:relative}
 .lg-taken::before,.lg-taken::after{
   content:"";position:absolute;left:50%;top:50%;width:5px;height:1.2px;border-radius:1px;
-  background:#93a0b3;
+  background:#7b889c;
 }
 .lg-taken::before{transform:translate(-50%,-50%) rotate(45deg)}
 .lg-taken::after{transform:translate(-50%,-50%) rotate(-45deg)}
