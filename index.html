@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://whaldus960-del.github.io/kuji-code/">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1524'/%3E%3Cpath d='M14 26v-3a2 2 0 0 1 2-2h32a2 2 0 0 1 2 2v3a6 6 0 0 0 0 12v3a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2v-3a6 6 0 0 0 0-12Z' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M38 21v4M38 31v3M38 40v3' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261210-3">
+<link rel="stylesheet" href="styles.css?v=20261212-1">
 </head>
 <body>
 <div class="app" id="app">
@@ -282,8 +282,21 @@
         <div class="field-label">시리즈</div>
         <div class="pick-row" id="admSeries"></div>
 
-        <div class="field-label">횟수</div>
+        <div class="field-label">발급 방식</div>
+        <div class="mode-row" id="admMode">
+          <button class="mode on" data-mode="one" type="button" aria-pressed="true">
+            <b>1장 = 1코드</b><span>수량만큼 코드를 만들어 URL로 하나씩</span>
+          </button>
+          <button class="mode" data-mode="multi" type="button" aria-pressed="false">
+            <b>코드 1개</b><span>한 코드에 여러 장을 담아 코드 하나로</span>
+          </button>
+        </div>
+
+        <div class="field-label" id="admCountLabel">장수</div>
         <div class="pick-row" id="admCount"></div>
+        <div class="field qty" id="admQtyRow">
+          <input id="admQty" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="직접 입력 (최대 50)" aria-label="발급할 코드 수량">
+        </div>
 
         <div class="field-label">구매자 메모</div>
         <div class="two-col">
@@ -295,18 +308,23 @@
 
         <div class="issued" id="issued" hidden>
           <div class="issued-top">
-            <span>발급 완료</span>
+            <span id="issuedTitle">발급 완료</span>
             <span class="issued-meta" id="issuedMeta">1탄 · 3회</span>
           </div>
           <div class="issued-code" id="issuedCode">CHII-0000-0000</div>
+          <div class="issued-list" id="issuedList" hidden></div>
+          <button class="issued-all" id="btnCopyUrls" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 14.5 14.5 9.5"/><path d="M11 6.5 12.8 4.7a3.6 3.6 0 0 1 5.1 5.1L16 11.6"/><path d="M13 17.5 11.2 19.3a3.6 3.6 0 0 1-5.1-5.1L8 12.4"/></svg>
+            <span id="btnCopyUrlsTx">URL 링크 한 번에 복사</span>
+          </button>
           <div class="issued-actions">
             <button class="mini-btn" id="btnCopyCode" type="button">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5A1.5 1.5 0 0 0 13.5 4H6a2 2 0 0 0-2 2v7.5A1.5 1.5 0 0 0 5.5 15"/></svg>
-              코드 복사
+              <span id="btnCopyCodeTx">코드 복사</span>
             </button>
             <button class="mini-btn" id="btnCopyMsg" type="button">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.3 7.6L3 21l1.9-5.7A8.5 8.5 0 1 1 21 11.5Z"/></svg>
-              톡톡 문구 복사
+              <span id="btnCopyMsgTx">톡톡 문구 복사</span>
             </button>
           </div>
           <pre class="issued-msg" id="issuedMsg"></pre>
@@ -362,6 +380,6 @@
 
   <div class="toast" id="toast" hidden></div>
 </div>
-<script src="app.js?v=20261210-3"></script>
+<script src="app.js?v=20261212-1"></script>
 </body>
 </html>

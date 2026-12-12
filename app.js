@@ -817,8 +817,14 @@ function closeLegal() {
 const ADMIN_KEY = "kujicode.admin.pin";
 let adminPin = null;
 let adminTab = "draws";
-let admSid = null, admCount = 3, drawFilter = "all", codeQuery = "";
-let lastIssued = null;
+let admSid = null, drawFilter = "all", codeQuery = "";
+const ADM_MULTI_COUNTS = [1, 3, 5, 10];     // 코드 1개에 담는 횟수 (DB 허용값)
+const ADM_QTY_COUNTS = [1, 2, 3, 5, 10];    // 1장 = 1코드로 한 번에 발급할 장수
+const ADM_QTY_MAX = 50;
+let admMode = "one";                        // one: 1장 = 1코드 · multi: 코드 1개에 여러 회
+let admCount = 3;                           // multi 모드 횟수
+let admQty = 1;                             // one 모드 장수
+let lastIssued = null;                      // { mode, codes[], sid, tickets, buyer, order }
 let adminBusy = false;
 
 function adminPinLoad() { try { return sessionStorage.getItem(ADMIN_KEY) || null; } catch (e) { return null; } }
@@ -857,8 +863,39 @@ async function bootAdmin() {
   $("#adminPw").addEventListener("keydown", e => { if (e.key === "Enter") enter(); });
 
   $("#btnIssue").addEventListener("click", issueCode);
-  $("#btnCopyCode").addEventListener("click", () => lastIssued && copyText(lastIssued.code, "코드를 복사했어요"));
-  $("#btnCopyMsg").addEventListener("click", () => lastIssued && copyText(msgText(lastIssued), "톡톡 문구를 복사했어요"));
+  $("#admMode").addEventListener("click", e => {
+    const b = e.target.closest(".mode");
+    if (!b) return;
+    admMode = b.dataset.mode;
+    renderAdmPickers();
+  });
+  $("#admQty").addEventListener("input", e => {
+    const raw = e.target.value.replace(/[^0-9]/g, "").slice(0, 2);
+    e.target.value = raw;
+    const n = Number(raw);
+    admQty = n >= 1 ? Math.min(ADM_QTY_MAX, n) : 1;
+    $$("#admCount .pick").forEach(b => b.classList.toggle("on", Number(b.dataset.n) === (n >= 1 ? admQty : -1)));
+    $("#btnIssue").textContent = issuePlanText();
+  });
+  $("#admQty").addEventListener("blur", () => {
+    if (!$("#admQty").value) { admQty = 1; renderAdmPickers(); }
+  });
+  $("#btnCopyCode").addEventListener("click", () => {
+    if (!lastIssued) return;
+    const codes = lastIssued.codes || [];
+    if (lastIssued.mode === "one" && codes.length > 1) copyText(codes.join("\n"), `코드 ${codes.length}개를 복사했어요`);
+    else copyText(codes[0] || "", "코드를 복사했어요");
+  });
+  $("#btnCopyUrls").addEventListener("click", () => {
+    if (!lastIssued) return;
+    const n = (lastIssued.codes || []).length;
+    copyText(urlListText(lastIssued), n > 1 ? `URL 링크 ${n}개를 복사했어요` : "URL 링크를 복사했어요");
+  });
+  $("#btnCopyMsg").addEventListener("click", () => {
+    if (!lastIssued) return;
+    const n = (lastIssued.codes || []).length;
+    copyText(msgText(lastIssued), n > 1 ? `톡톡 문구(링크 ${n}개)를 복사했어요` : "톡톡 문구를 복사했어요");
+  });
 
   $("#drawFilters").addEventListener("click", e => {
     const b = e.target.closest(".filter");
@@ -921,11 +958,37 @@ function renderAdmPickers() {
     </button>`).join("") || `<div class="empty">시리즈를 불러오지 못했어요.</div>`;
   $$("#admSeries .pick").forEach(b => b.addEventListener("click", () => { admSid = b.dataset.sid; renderAdmPickers(); }));
 
-  $("#admCount").innerHTML = [1, 3, 5, 10].map(n => `
-    <button class="pick odd${n === admCount ? " on" : ""}" data-n="${n}" type="button"><b>${n}</b>회</button>`).join("");
-  $$("#admCount .pick").forEach(b => b.addEventListener("click", () => { admCount = Number(b.dataset.n); renderAdmPickers(); }));
+  const one = admMode === "one";
+  $$("#admMode .mode").forEach(b => {
+    const on = b.dataset.mode === admMode;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+
+  $("#admCountLabel").textContent = one ? "장수" : "횟수";
+  const nums = one ? ADM_QTY_COUNTS : ADM_MULTI_COUNTS;
+  const cur = one ? admQty : admCount;
+  $("#admCount").innerHTML = nums.map(n => `
+    <button class="pick odd${n === cur ? " on" : ""}" data-n="${n}" type="button"><b>${n}</b>${one ? "장" : "회"}</button>`).join("");
+  $$("#admCount .pick").forEach(b => b.addEventListener("click", () => {
+    const n = Number(b.dataset.n);
+    if (one) { admQty = n; $("#admQty").value = ""; }
+    else admCount = n;
+    renderAdmPickers();
+  }));
+
+  $("#admQtyRow").hidden = !one;
+  const qtyEl = $("#admQty");
+  if (document.activeElement !== qtyEl) qtyEl.value = one && !nums.includes(admQty) ? String(admQty) : "";
+
+  $("#btnIssue").textContent = issuePlanText();
 
   if (lastIssued) renderIssued();
+}
+
+function issuePlanText() {
+  if (admMode === "one") return admQty > 1 ? `${admQty}장 → 코드 ${admQty}개 발급` : "1장 교환코드 발급";
+  return `교환코드 발급 · ${admCount}회`;
 }
 
 async function renderDraws() {
@@ -986,54 +1049,109 @@ async function issueCode() {
   if (!admSid) { toast("시리즈를 선택해 주세요"); return; }
   const btn = $("#btnIssue");
   if (btn.disabled) return;
-  btn.disabled = true;
-  btn.textContent = "발급 중…";
+
+  const one = admMode === "one";
+  const qty = one ? Math.max(1, Math.min(ADM_QTY_MAX, admQty)) : 1;
+  const tickets = one ? 1 : admCount;
   const buyer = $("#admBuyer").value.trim();
   const order = $("#admOrder").value.trim();
+  const codes = [];
+
+  btn.disabled = true;
+  btn.textContent = "발급 중…";
   try {
-    const res = await adminCall("ck_admin_issue", {
-      p_series: admSid, p_tickets: admCount, p_buyer: buyer, p_order: order
-    });
-    if (!res || !res.ok) throw new Error("issue_failed");
-    lastIssued = { code: res.code, sid: res.series_id, tickets: res.tickets, buyer, order };
+    for (let i = 0; i < qty; i++) {
+      if (qty > 1) btn.textContent = `발급 중… ${i + 1}/${qty}`;
+      const res = await adminCall("ck_admin_issue", {
+        p_series: admSid, p_tickets: tickets, p_buyer: buyer, p_order: order
+      });
+      if (!res || !res.ok) throw new Error("issue_failed");
+      codes.push(res.code);
+    }
+    lastIssued = { mode: one ? "one" : "multi", codes, sid: admSid, tickets, buyer, order };
     $("#admBuyer").value = "";
     $("#admOrder").value = "";
     renderIssued();
     $("#issued").scrollIntoView({ behavior: "smooth", block: "nearest" });
-    toast("교환코드를 발급했어요");
+    toast(codes.length > 1 ? `1장짜리 코드 ${codes.length}개를 발급했어요` : "교환코드를 발급했어요");
     renderStats();
   } catch (e) {
-    if (String(e.message) === "bad_pin") onBadPin();
-    else toast(errText(e));
+    if (String(e.message) === "bad_pin") { onBadPin(); }
+    else if (codes.length) {
+      // 일부만 발급된 경우에도 이미 받은 코드는 그대로 보여 줍니다.
+      lastIssued = { mode: one ? "one" : "multi", codes, sid: admSid, tickets, buyer, order };
+      renderIssued();
+      toast(`${codes.length}개는 발급됐고 나머지는 실패했어요. 다시 시도해 주세요`);
+      renderStats();
+    } else {
+      toast(errText(e));
+    }
   } finally {
     btn.disabled = false;
-    btn.textContent = "교환코드 발급";
+    btn.textContent = issuePlanText();
   }
+}
+
+function urlFor(code) { return CONFIG.appUrl + "?code=" + encodeURIComponent(code); }
+
+function urlListText(rec) {
+  const codes = rec.codes || [];
+  if (codes.length === 1) return urlFor(codes[0]);
+  return codes.map((c, i) => `${i + 1}. ${urlFor(c)}`).join("\n");
 }
 
 function msgText(rec) {
   const s = seriesOf(rec.sid);
   const vol = s ? s.vol : "";
   const short = s ? s.short : "";
-  return `[${CONFIG.operator}] 교환코드가 도착했어요
+  const codes = rec.codes || [];
+  const tail = `\n\n번호를 골라 티켓을 뜯으면 당첨 상품이 바로 확정되고,\n뽑은 상품은 네이버 주문정보로 ${CONFIG.shipDays} 내 출고됩니다.`;
 
-${vol}탄 ${short} · ${rec.tickets}회
-코드  ${rec.code}
+  if (rec.mode === "one") {
+    const many = codes.length > 1;
+    const head = `[${CONFIG.operator}] 교환코드${many ? " " + codes.length + "개" : ""}가 도착했어요\n\n`
+      + `${vol}탄 ${short} · 1장 = 1코드${many ? ` (${codes.length}개)` : ""}\n`
+      + `아래 주소를 열면 코드가 자동으로 입력됩니다.\n\n`
+      + (many ? urlListText(rec) : "▶ " + urlFor(codes[0] || ""));
+    return head + tail;
+  }
 
-아래 주소를 열면 코드가 자동으로 입력됩니다.
-▶ ${CONFIG.appUrl}?code=${rec.code}
-
-번호를 골라 티켓을 뜯으면 당첨 상품이 바로 확정되고,
-뽑은 상품은 네이버 주문정보로 ${CONFIG.shipDays} 내 출고됩니다.`;
+  const code = codes[0] || "";
+  return `[${CONFIG.operator}] 교환코드가 도착했어요\n\n${vol}탄 ${short} · ${rec.tickets}회\n코드  ${code}\n\n`
+    + `아래 주소를 열면 코드가 자동으로 입력됩니다.\n▶ ${urlFor(code)}` + tail;
 }
 
 function renderIssued() {
   const el = $("#issued");
   if (!lastIssued) { el.hidden = true; return; }
   el.hidden = false;
+
   const s = seriesOf(lastIssued.sid);
-  $("#issuedMeta").textContent = s ? `${s.vol}탄 ${s.short} · ${lastIssued.tickets}회` : `${lastIssued.tickets}회`;
-  $("#issuedCode").textContent = lastIssued.code;
+  const codes = lastIssued.codes || [];
+  const one = lastIssued.mode === "one";
+  const many = one && codes.length > 1;
+
+  $("#issuedTitle").textContent = many ? `발급 완료 · ${codes.length}장` : "발급 완료";
+  $("#issuedMeta").textContent = (s ? `${s.vol}탄 ${s.short} · ` : "") + (one ? "1장 = 1코드" : `${lastIssued.tickets}회`);
+
+  const codeEl = $("#issuedCode");
+  codeEl.hidden = many;
+  codeEl.textContent = codes[0] || "—";
+
+  const list = $("#issuedList");
+  list.hidden = !many;
+  if (many) {
+    list.innerHTML = codes.map((c, i) => `
+      <div class="issued-row">
+        <span class="ix">${i + 1}</span>
+        <code>${esc(c)}</code>
+        <button class="mini-btn" data-copyurl="${esc(c)}" type="button">복사</button>
+      </div>`).join("");
+    $$("#issuedList [data-copyurl]").forEach(b => b.addEventListener("click", () => copyText(urlFor(b.dataset.copyurl), "링크를 복사했어요")));
+  }
+
+  $("#btnCopyUrlsTx").textContent = codes.length > 1 ? `URL 링크 ${codes.length}개 한 번에 복사` : "URL 링크 복사";
+  $("#btnCopyCodeTx").textContent = many ? "코드만 복사" : "코드 복사";
   $("#issuedMsg").textContent = msgText(lastIssued);
 }
 
@@ -1054,10 +1172,14 @@ async function loadCodes() {
           <div class="d-top"><code class="ccode">${esc(c.code)}</code><b class="cuse${done ? " done" : ""}">${c.used}/${c.tickets}회</b></div>
           <div class="d-sub"><span>${c.series_vol}탄 ${esc(c.series_short)} · ${esc(c.buyer_name || "메모 없음")}</span><span>${esc(c.shop_order_no || "주문번호 없음")} · ${timeLabel(c.created_at)}</span></div>
         </div>
-        <button class="mini-btn tiny" data-copy="${esc(c.code)}" type="button">복사</button>
+        <div class="rowbtns">
+          <button class="mini-btn tiny" data-copy="${esc(c.code)}" type="button">코드</button>
+          <button class="mini-btn tiny" data-copyurl="${esc(c.code)}" type="button">URL</button>
+        </div>
       </div>`;
     }).join("");
-    $$("#codeList [data-copy]").forEach(b => b.addEventListener("click", () => copyText(b.dataset.copy + `\n▶ ${CONFIG.appUrl}?code=` + b.dataset.copy, "코드와 링크를 복사했어요")));
+    $$("#codeList [data-copy]").forEach(b => b.addEventListener("click", () => copyText(b.dataset.copy, "코드를 복사했어요")));
+    $$("#codeList [data-copyurl]").forEach(b => b.addEventListener("click", () => copyText(urlFor(b.dataset.copyurl), "URL 링크를 복사했어요")));
   } catch (e) {
     if (String(e.message) === "bad_pin") onBadPin();
     else wrap.innerHTML = `<div class="empty">${esc(errText(e))}</div>`;
