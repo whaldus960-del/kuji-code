@@ -113,7 +113,6 @@ const state = {
   redeemed: null,
   agree: false,
   pick: null,
-  listOpen: false,
   busy: false,
   loading: {}
 };
