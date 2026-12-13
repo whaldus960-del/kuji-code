@@ -34,7 +34,7 @@ const pad2 = n => String(n).padStart(2, "0");
 const gradeLabel = g => (g === "last" ? "LAST" : isSpGrade(g) ? g : g + "상");
 const gradeCls = g => (g === "last" ? "last" : isSpGrade(g) ? "sp" : g === "A" ? "a" : g === "B" ? "b" : "");
 /* 상품 이미지: 사방 10% 안전 여백을 둔 정사각 썸네일(assets/th)을 먼저 쓰고, 없으면 원본으로 */
-const IMG_V = "20261213-7";
+const IMG_V = "20261213-9";
 const thumbSrc = src => (src ? String(src).replace(/(^|\/)assets\//, "$1assets/th/") + "?v=" + IMG_V : "");
 const scrollToEl = (el, block) => { if (el) el.scrollIntoView({ behavior: "smooth", block: block || "start" }); };
 
@@ -280,29 +280,29 @@ function renderPrizes() {
 /* 여러 종류 중 랜덤 발송 상품의 갤러리 매핑 (기준 이미지 → 실제 구성 이미지들) */
 const GALLERY = {
   "assets/en-15-n-blanket.webp": {
-    note: "아래 A·B 2종 중 1종 랜덤 배송",
-    imgs: ["assets/en-15-n-blanket.webp", "assets/gallery/en-15-blanket-a.webp", "assets/gallery/en-15-blanket-b.webp"],
-    caps: ["2종 세트", "A형", "B형"]
+    note: "A·B 2종 중 1종 랜덤 배송",
+    imgs: ["assets/gallery/en-15-blanket-set.webp"],
+    caps: ["2종 구성"]
   },
   "assets/en-16-o-pouch-chiikawa.webp": {
-    note: "아래 디자인 8종 중 1종 랜덤 배송",
-    imgs: ["assets/en-16-o-pouch-chiikawa.webp", "assets/en-17-p-pouch-hachiware.webp", "assets/en-18-q-pouch-usagi.webp", "assets/en-19-r-pouch-momonga.webp", "assets/en-20-s-pouch-kurimanju.webp", "assets/en-21-t-pouch-rakko.webp", "assets/en-22-u-pouch-shisa.webp", "assets/en-23-v-pouch-kani.webp"],
-    caps: ["치이카와", "하치와레", "우사기", "모몽가", "쿠리만쥬", "랏코", "시사", "카니(후루혼야)"]
+    note: "8종 중 1종 랜덤 배송",
+    imgs: ["assets/gallery/en-pouch-8.webp"],
+    caps: ["8종 구성"]
   },
   "assets/en-24-w-canister.webp": {
-    note: "아래 디자인 4종 중 1종 랜덤 배송",
-    imgs: ["assets/en-24-w-canister.webp", "assets/gallery/en-24-canister-1.webp", "assets/gallery/en-24-canister-2.webp", "assets/gallery/en-24-canister-3.webp", "assets/gallery/en-24-canister-4.webp"],
-    caps: ["4종 세트", "치이카와·우사기", "하치와레·랏코", "모몽가·카니", "쿠리만쥬·시사"]
+    note: "4종 중 1종 랜덤 배송",
+    imgs: ["assets/gallery/en-24-canister-set.webp"],
+    caps: ["4종 구성"]
   },
   "assets/ky-12-k-acrylic-stand.webp": {
-    note: "아래 디자인 12종 중 1종 랜덤 배송",
-    imgs: ["assets/ky-12-k-acrylic-stand.webp", "assets/gallery/ky-stand-01.webp", "assets/gallery/ky-stand-02.webp", "assets/gallery/ky-stand-03.webp", "assets/gallery/ky-stand-04.webp", "assets/gallery/ky-stand-05.webp", "assets/gallery/ky-stand-06.webp", "assets/gallery/ky-stand-07.webp", "assets/gallery/ky-stand-08.webp", "assets/gallery/ky-stand-09.webp", "assets/gallery/ky-stand-10.webp", "assets/gallery/ky-stand-11.webp", "assets/gallery/ky-stand-12.webp"],
-    caps: ["패키지", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
+    note: "12종 중 1종 랜덤 배송",
+    imgs: ["assets/ky-12-k-acrylic-stand.webp", "assets/gallery/ky-stand-lineup.webp"],
+    caps: ["패키지", "12종 전체"]
   },
   "assets/ky-13-l-acrylic-keychain.webp": {
-    note: "아래 디자인 12종 중 1종 랜덤 배송",
-    imgs: ["assets/ky-13-l-acrylic-keychain.webp", "assets/gallery/ky-key-01.webp", "assets/gallery/ky-key-02.webp", "assets/gallery/ky-key-03.webp", "assets/gallery/ky-key-04.webp", "assets/gallery/ky-key-05.webp", "assets/gallery/ky-key-06.webp", "assets/gallery/ky-key-07.webp", "assets/gallery/ky-key-08.webp", "assets/gallery/ky-key-09.webp", "assets/gallery/ky-key-10.webp", "assets/gallery/ky-key-11.webp", "assets/gallery/ky-key-12.webp"],
-    caps: ["패키지", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
+    note: "12종 중 1종 랜덤 배송",
+    imgs: ["assets/ky-13-l-acrylic-keychain.webp", "assets/gallery/ky-key-lineup.webp"],
+    caps: ["패키지", "12종 전체"]
   },
   "assets/ky-14-m-sticker-collection.webp": {
     note: "50종 디자인 중 5매 랜덤 배송",

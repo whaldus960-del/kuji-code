@@ -1018,7 +1018,7 @@ h1 em{font-style:normal;color:var(--blue)}
 .pz-top b{letter-spacing:.2em}
 .pz-top i{font-style:normal;color:rgba(255,255,255,.55);font-size:9px}
 
-.pz-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px 0}
+.pz-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px 0}
 .pz-badge{
   font-size:9.5px;font-weight:900;letter-spacing:.05em;padding:4px 7px 3px;border-radius:5px;
   color:#fff;background:#7d8798;
