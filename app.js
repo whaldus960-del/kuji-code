@@ -14,10 +14,16 @@ const CONFIG = {
 };
 
 const GRADE_COLOR = {
-  last: "#a97c22", A: "#2447f0", B: "#6d7ef5", C: "#3f9ad6", D: "#2f9e7f",
+  last: "#a97c22",
+  SP1: "#c2942c", SP2: "#d9534f", SP3: "#2f9e7f", SP4: "#3f9ad6", SP5: "#8f6fe0",
+  SP6: "#d9629a", SP7: "#d97a35",
+  A: "#2447f0", B: "#6d7ef5", C: "#3f9ad6", D: "#2f9e7f",
   E: "#c1842a", F: "#c9679a", G: "#7d8798", H: "#8aa23a", I: "#3aa6ad", J: "#8f96a3",
-  K: "#5b8fb9", L: "#6f8fbf", M: "#8b93b5"
+  K: "#5b8fb9", L: "#6f8fbf", M: "#8b93b5", N: "#a06fb0", O: "#5f9a86", P: "#7b8fbf",
+  Q: "#c08552", R: "#7fa06b", S: "#a48b6a", T: "#6f8fb9", U: "#8b93b5", V: "#b07b8f",
+  W: "#8a7b6b", X: "#5b8fb9", Y: "#6f8fbf", Z: "#8b93b5"
 };
+const isSpGrade = g => /^SP\d+$/.test(String(g));
 
 /* ---------------- helpers ---------------- */
 const $ = (sel, root) => (root || document).querySelector(sel);
@@ -25,7 +31,8 @@ const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 const fmt = n => Number(n).toLocaleString("ko-KR");
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const pad2 = n => String(n).padStart(2, "0");
-const gradeLabel = g => (g === "last" ? "LAST" : g + "상");
+const gradeLabel = g => (g === "last" ? "LAST" : isSpGrade(g) ? g : g + "상");
+const gradeCls = g => (g === "last" ? "last" : isSpGrade(g) ? "sp" : g === "A" ? "a" : g === "B" ? "b" : "");
 
 function normalize(raw) {
   const alnum = String(raw).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
@@ -203,7 +210,7 @@ function renderPrizes() {
   $("#prizeTop").innerHTML = top.map(g => {
     const rem = Number(g.remaining) || 0, tot = Number(g.total) || 0;
     const pct = tot > 0 ? Math.max(0, Math.min(100, Math.round(rem / tot * 100))) : 0;
-    const cls = g.grade === "last" ? "g-last" : g.grade === "A" ? "g-a" : "g-b";
+    const cls = g.grade === "last" ? "g-last" : isSpGrade(g.grade) ? "g-sp" : g.grade === "A" ? "g-a" : "g-b";
     return `<div class="pc${rem > 0 ? "" : " out"}">
       <div class="im"><span class="g ${cls}">${esc(gradeLabel(g.grade))}</span><img src="${esc(g.img)}" alt="" loading="lazy"></div>
       <div class="c">
@@ -217,7 +224,7 @@ function renderPrizes() {
   $("#prizeList").innerHTML = shown.map(g => {
     const rem = Number(g.remaining) || 0;
     return `<div class="li${rem > 0 ? "" : " out"}">
-      <span class="g${g.grade === "last" ? " last" : g.grade === "A" ? " a" : g.grade === "B" ? " b" : ""}">${esc(gradeLabel(g.grade))}</span>
+      <span class="g${gradeCls(g.grade) ? " " + gradeCls(g.grade) : ""}">${esc(gradeLabel(g.grade))}</span>
       <span class="th"><img src="${esc(g.img)}" alt="" loading="lazy"></span>
       <span class="nm">${esc(g.name)}</span>
       <span class="rt">${rem > 0 ? `<b>${rem}</b> / ${g.total}` : "완판"}</span>
@@ -555,7 +562,10 @@ function showResult(res) {
   const isLast = res.grade === "last";
   const gradeEl = $("#resGrade");
   gradeEl.classList.toggle("last", isLast);
-  gradeEl.innerHTML = isLast ? `LAST<span>상</span>` : `${esc(res.grade)}<span>상</span>`;
+  gradeEl.classList.toggle("sp", isSpGrade(res.grade));
+  gradeEl.innerHTML = isLast ? `LAST<span>상</span>`
+    : isSpGrade(res.grade) ? `${esc(res.grade)}<span>등급</span>`
+    : `${esc(res.grade)}<span>상</span>`;
   $("#resSeries").textContent = res.series_vol + "탄";
   const img = $("#resImg");
   img.src = res.img;

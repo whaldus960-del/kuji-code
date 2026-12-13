@@ -188,7 +188,7 @@ h1 em{font-style:normal;color:var(--blue)}
 .shead .r a{color:var(--blue);font-weight:800}
 
 /* ------------------------------------------------------------ series */
-.series{display:flex;gap:8px;padding:0 18px}
+.series{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 18px}
 .scard{
   flex:1;min-width:0;position:relative;text-align:left;
   background:#fff;border:1px solid var(--line);border-radius:13px;
@@ -298,6 +298,13 @@ h1 em{font-style:normal;color:var(--blue)}
   text-shadow:0 1px 0 rgba(85,55,2,.35);
 }
 .g-b{background:#5566e8}
+/* SP상 = 4번 프리미엄 등급: 딥 퍼플 + 골드 링 (A상 골드보다 위) */
+.g-sp{
+  color:#fff;background:linear-gradient(158deg,#6b58e0 0%,#4a37b8 52%,#2c1f7e 100%);
+  border:1px solid rgba(255,236,186,.55);
+  box-shadow:0 0 0 1px rgba(74,55,184,.4),0 3px 8px -4px rgba(28,18,86,.7);
+  text-shadow:0 1px 0 rgba(18,10,60,.45);
+}
 .pc .c{padding:9px 10px 10px}
 .pc .n{
   font-size:10.5px;font-weight:700;letter-spacing:-.035em;line-height:1.35;word-break:keep-all;
@@ -329,6 +336,8 @@ h1 em{font-style:normal;color:var(--blue)}
 }
 .li .g.b{background:#e9ecff;color:#2438b8;box-shadow:inset 0 0 0 1px rgba(85,102,232,.28)}
 .li .g.last{background:var(--ink);color:#fff;font-size:7.5px;letter-spacing:.04em}
+.li .g.sp{background:#ece9ff;color:#3f2fae;font-size:8.5px;letter-spacing:0;box-shadow:inset 0 0 0 1px rgba(74,55,184,.32)}
+.li .g.last,.li .g.sp{font-variant-numeric:tabular-nums}
 .li .th{width:32px;height:32px;border-radius:7px;background:#f6f8fb;display:grid;place-items:center;flex:0 0 auto;overflow:hidden}
 .li .th img{max-width:26px;max-height:26px;width:auto;height:auto;object-fit:contain}
 .li .nm{flex:1;min-width:0;font-size:10px;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -563,6 +572,7 @@ h1 em{font-style:normal;color:var(--blue)}
 }
 .result-sheet .rgrade span{font-size:14px;font-weight:800;letter-spacing:-.02em;color:var(--ink3)}
 .result-sheet .rgrade.last{font-size:34px;letter-spacing:-.03em;color:var(--gold)}
+.result-sheet .rgrade.sp{color:#4a37b8}
 .result-sheet .rgrade.last span{margin-left:6px}
 .rimg{
   position:relative;margin:14px auto 0;height:196px;border-radius:16px;
