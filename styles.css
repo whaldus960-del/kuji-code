@@ -903,10 +903,10 @@ h1 em{font-style:normal;color:var(--blue)}
 .seal-foot{font-size:8.5px;color:var(--ink3);margin:16px 0 0;text-align:center}
 
 /* legal — 아코디언 카드 · 큰 글씨(가독성) */
-.sheet.legal-sheet{max-height:88vh;padding:14px 16px 16px}
-.legal-top{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-14px;background:#fff;padding:4px 0 10px;z-index:3}
+.sheet.legal-sheet{max-height:88vh;padding:0;display:flex;flex-direction:column;overflow:hidden}
+.legal-top{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;background:#fff;padding:18px 16px 10px;z-index:3;border-bottom:1px solid #f1f4f9}
 .legal-top h2{font-size:19px;font-weight:900;letter-spacing:-.045em;margin:0;color:#111827}
-.legal-body{font-size:14px;line-height:1.72;color:#1f2937;letter-spacing:-.015em;padding-bottom:6px;word-break:keep-all;overflow-wrap:anywhere}
+.legal-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;font-size:14px;line-height:1.72;color:#1f2937;letter-spacing:-.015em;padding:12px 16px 18px;word-break:keep-all;overflow-wrap:anywhere}
 .legal-body p{margin:0 0 10px}
 .legal-body p:last-child{margin-bottom:0}
 .legal-body b{color:#111827;font-weight:800}

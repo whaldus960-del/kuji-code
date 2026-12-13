@@ -1814,6 +1814,7 @@ function openLegal(kind) {
   body.innerHTML = "";
   body.appendChild(renderLegalAccordion(d.body));
   openModal($("#legalModal"));
+  body.scrollTop = 0;
   const sheet = $("#legalModal .legal-sheet");
   if (sheet) sheet.scrollTop = 0;
 }
