@@ -33,8 +33,9 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&am
 const pad2 = n => String(n).padStart(2, "0");
 const gradeLabel = g => (g === "last" ? "LAST" : isSpGrade(g) ? g : g + "상");
 const gradeCls = g => (g === "last" ? "last" : isSpGrade(g) ? "sp" : g === "A" ? "a" : g === "B" ? "b" : "");
-/* 상품 이미지: 인형이 칸에 꽉 차도록 잘라 둔 정사각 썸네일(assets/th)을 먼저 쓰고, 없으면 원본으로 */
-const thumbSrc = src => String(src || "").replace(/(^|\/)assets\//, "$1assets/th/");
+/* 상품 이미지: 사방 10% 안전 여백을 둔 정사각 썸네일(assets/th)을 먼저 쓰고, 없으면 원본으로 */
+const IMG_V = "20261213-7";
+const thumbSrc = src => (src ? String(src).replace(/(^|\/)assets\//, "$1assets/th/") + "?v=" + IMG_V : "");
 const scrollToEl = (el, block) => { if (el) el.scrollIntoView({ behavior: "smooth", block: block || "start" }); };
 
 function normalize(raw) {
@@ -188,8 +189,8 @@ function renderSeries() {
     const total = Number(s.total) || 0;
     return `<button class="scard${left > 0 ? "" : " out"}" data-sid="${esc(s.id)}" type="button">
       <span class="stop"><span class="vol">${s.vol}탄</span><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5" /></svg></span></span>
-      <span class="cv"><img src="${esc(s.cover)}" alt="${esc(s.short)}" loading="lazy"></span>
-      <span class="nm">${esc(s.short)}</span>
+      <span class="cv"><img src="${esc(s.cover)}" alt="${esc(s.name || s.short)}" loading="lazy"></span>
+      <span class="nm">${esc(s.name || s.short)}</span>
       <span class="pr">${Number(s.price_krw) > 0 ? `<b>${fmt(s.price_krw)}원</b> / 회` : ""}</span>
       <span class="rm${left > 0 ? "" : " out"}">${left > 0 ? `<b>${fmt(left)}</b> / ${fmt(total)}장` : "완판"}</span>
     </button>`;
@@ -199,6 +200,7 @@ function renderSeries() {
 
 /* ---------------- prizes (detail view) ---------------- */
 function prizeBar(rem, tot) {
+  if (tot <= 1) return "";            // 1장짜리(단품·LAST)는 진행바가 의미 없어 표시하지 않음
   const pct = tot > 0 ? Math.max(0, Math.min(100, Math.round(rem / tot * 100))) : 0;
   return `<div class="bar"><span class="tr"><i style="width:${pct}%"></i></span><span class="tx">${rem > 0 ? `${rem} / ${tot}` : "완판"}</span></div>`;
 }
@@ -209,7 +211,7 @@ function renderPrizes() {
   // 상세 화면 상단 시리즈 정보
   if (s) {
     $("#dVol").textContent = s.vol + "탄";
-    $("#dName").textContent = s.short;
+    $("#dName").textContent = s.name || s.short;
     $("#dPrice").textContent = Number(s.price_krw) > 0 ? fmt(s.price_krw) : "—";
     $("#dLeft").textContent = fmt(Number(s.remaining) || 0);
     const cover = $("#dCover");
@@ -220,7 +222,12 @@ function renderPrizes() {
     }
   }
   $("#topVol").textContent = s ? s.vol + "탄" : "—";
-  $("#lineupCount").textContent = rows.length ? `${rows.length}종 · 남은 수량 기준` : "—";
+  const sumTot = rows.filter(r => r.grade !== "last").reduce((a, r) => a + (Number(r.total) || 0), 0);
+  const hasLast = rows.some(r => r.grade === "last");
+  $("#lineupCount").textContent = rows.length ? `${rows.length}종` : "—";
+  $("#lineupNote").innerHTML = rows.length
+    ? `총 <b>${fmt(sumTot)}</b>장${hasLast ? ` + <b>LAST 1</b>장 = <b>${fmt(sumTot + 1)}</b>장` : ""} · 남은 수량 기준`
+    : "";
 
   const last = rows.find(r => r.grade === "last");
   const top = [];
@@ -274,6 +281,8 @@ function renderHeroStats() {
   $("#stTaken").textContent = fmt(taken);
   $("#stToday").textContent = fmt(m ? m.today : 0);
   $("#stLeft").textContent = s ? fmt(Number(s.remaining) || 0) : "—";
+  const ref = $("#stSeries");
+  if (ref) ref.textContent = s ? `${s.vol}탄 · ${s.name || s.short} 기준` : "";
 }
 
 /* ---------------- ticket grid ---------------- */
@@ -571,14 +580,15 @@ function navUrl(sid) {
   else u.searchParams.delete("series");
   return u.pathname + (u.search || "") + (u.hash || "");
 }
-function placeCodeSection(where) {
+/* 교환코드·티켓 스테이지는 시리즈 상세 화면 전용 (홈에는 노출하지 않음) */
+function placeCodeSection() {
   const sec = $("#codeSection");
-  const host = where === "detail" ? $("#codeHostDetail") : $("#codeHostHome");
+  const host = $("#codeHostDetail");
   if (sec && host && sec.parentElement !== host) host.appendChild(sec);
 }
-function placeStage(where) {
+function placeStage() {
   const st = $("#stage");
-  const host = where === "detail" ? $("#stageHostDetail") : $("#stageHostHome");
+  const host = $("#stageHostDetail");
   if (st && host && st.parentElement !== host) host.appendChild(st);
 }
 
@@ -596,8 +606,8 @@ async function openSeries(sid, opts) {
     toast("시리즈를 바꿔 코드를 다시 확인해 주세요");
   }
   state.view = "detail";
-  placeCodeSection("detail");
-  placeStage("detail");
+  placeCodeSection();
+  placeStage();
   showScreen("detail");
   renderAll();
   renderTicker();
@@ -612,8 +622,6 @@ async function openSeries(sid, opts) {
 function goHome(opts) {
   const o = opts || {};
   state.view = "home";
-  placeCodeSection("home");
-  placeStage("home");
   showScreen("home");
   renderAll();
   renderTicker();
@@ -789,7 +797,7 @@ const LEGAL = {
       <h3>4. 취소 · 환불</h3>
       <p>· 교환코드를 사용하기 전에는 스마트스토어 주문에서 취소할 수 있습니다.<br>
       · 일부만 사용한 경우 사용하지 않은 티켓 수량만큼 취소할 수 있습니다.<br>
-      · <b>티켓을 열어 상품의 종류·등급이 확정된 뒤에는 단순 변심에 따른 취소·환불이 제한됩니다</b>(전자상거래법 제17조 제2항).<br>
+      · <b>티켓을 열어 상품의 종류·등급이 확정된 뒤에는 단순 변심에 따른 취소·환불이 제한됩니다.</b><br>
       · 상품 불량·오배송은 수령 후 확인 즉시 알려 주시면 동일 상품으로 교환하거나 환불해 드립니다.</p>
 
       <h3>5. 문의</h3>
@@ -811,7 +819,7 @@ const LEGAL = {
 
       <h3>제3조 (교환코드의 사용과 확정)</h3>
       <p>① 교환코드는 코드에 표시된 시리즈에서만 사용할 수 있으며, 코드에 적힌 횟수를 모두 사용하면 종료됩니다.</p>
-      <p>② <b>티켓을 열어 상품의 종류·등급이 확정된 뒤에는 단순 변심에 따른 취소·환불이 제한됩니다</b>(전자상거래법 제17조 제2항). 확정 전(티켓을 열기 전)에는 스마트스토어 주문에서 취소할 수 있습니다.</p>
+      <p>② <b>티켓을 열어 상품의 종류·등급이 확정된 뒤에는 단순 변심에 따른 취소·환불이 제한됩니다.</b> 확정 전(티켓을 열기 전)에는 스마트스토어 주문에서 취소할 수 있습니다.</p>
       <p>③ 상품 불량·오배송은 수령 후 확인 즉시 알려 주시면 동일 상품으로 교환하거나 환불해 드립니다.</p>
       <p>④ 시리즈의 준비 수량이 모두 소진되면 남은 코드는 사용할 수 없으며, 이 경우 사용하지 않은 티켓 수량만큼 스마트스토어 주문에서 환불해 드립니다.</p>
 
@@ -1342,6 +1350,21 @@ async function bootCustomer() {
   });
   $("#btnVerify").addEventListener("click", () => verifyCode(false));
 
+  // TOP PRIZE 아래 「교환코드 입력하기」 → 입력칸으로 이동 + 포커스
+  const jump = $("#btnCodeJump");
+  if (jump) {
+    jump.addEventListener("click", () => {
+      const sec = $("#codeSection");
+      if (!sec) return;
+      const top = sec.getBoundingClientRect().top + window.scrollY - 70;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+      setTimeout(() => {
+        const i = $("#codeInput");
+        if (i) i.focus({ preventScroll: true });
+      }, 420);
+    });
+  }
+
   $("#numgrid").addEventListener("click", e => {
     const b = e.target.closest(".n");
     if (!b || b.classList.contains("taken")) return;
@@ -1427,7 +1450,10 @@ async function bootCustomer() {
   if (c) {
     input.value = normalize(c);
     $("#codeClear").hidden = false;
+    // 교환코드 칸은 시리즈 상세 화면에 있으므로, 딥링크로 들어오면 확인 결과(성공·실패)를
+    // 눈으로 볼 수 있게 먼저 상세 화면으로 들어간 뒤 코드를 확인한다
     setTimeout(async () => {
+      if (state.sid) await openSeries(state.sid, { push: false });
       const ok = await verifyCode(true);
       if (ok) toast("코드가 확인되었습니다");
     }, 120);
