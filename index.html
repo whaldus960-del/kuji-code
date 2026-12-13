@@ -23,7 +23,7 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
-<link rel="stylesheet" href="styles.css?v=20261214-23">
+<link rel="stylesheet" href="styles.css?v=20261214-24">
 </head>
 <body>
 <div class="app" id="app">
@@ -45,6 +45,15 @@
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </button>
     </header>
+
+    <!-- 상단 안내 메뉴 — 모바일 390px에서도 한 줄로 들어가는 3개 -->
+    <nav class="tnav" aria-label="안내 메뉴">
+      <button class="tn" type="button" data-legal="guide">이용안내</button>
+      <span class="tn-div" aria-hidden="true"></span>
+      <button class="tn" type="button" data-legal="faq">자주 묻는 질문</button>
+      <span class="tn-div" aria-hidden="true"></span>
+      <button class="tn" type="button" data-legal="terms">이용약관</button>
+    </nav>
 
     <section class="hero">
       <h1>교환코드로 여는,<br><em>나만의</em> <span class="serif">Collection</span></h1>
@@ -97,7 +106,7 @@
       <div class="faq">
         <details>
           <summary>배송비는 얼마인가요?<i aria-hidden="true"></i></summary>
-          <p>스마트스토어 주문 화면 기준으로 <b>기본 3,000원</b>, <b>30,000원 이상 구매 시 무료</b>입니다. 제주·도서산간은 3,000원이 추가됩니다. 한 주문에서 여러 장을 뽑아도 <b>합배송</b>으로 한 번만 발송되고, 확정된 상품은 <b>국내 보유분 기준 영업일 1~3일 내</b>, <b>일본 직수입 품목 최대 3주(통관 포함)</b> 안에 출고됩니다.</p>
+          <p>스마트스토어 주문 화면 기준으로 <b>기본 4,000원</b>, <b>50,000원 이상 구매 시 무료</b>입니다. 제주·도서산간은 3,000원이 추가됩니다. 한 주문에서 여러 장을 뽑아도 <b>합배송</b>으로 한 번만 발송되고, 확정된 상품은 <b>국내 보유분 기준 영업일 1~3일 내</b>, <b>일본 직수입 품목 최대 3주(통관 포함)</b> 안에 출고됩니다.</p>
         </details>
         <details>
           <summary>교환코드와 제 주문은 어떻게 연결되나요?<i aria-hidden="true"></i></summary>
@@ -111,7 +120,20 @@
           <summary>취소·환불은 어떻게 하나요?<i aria-hidden="true"></i></summary>
           <p>코드를 쓰기 전에는 스마트스토어 주문에서 취소할 수 있습니다. 티켓을 열어 상품이 확정된 뒤에는 단순 변심 취소·환불이 제한됩니다. 단, 상품 하자·오배송·표시·광고와 다른 경우는 관련 법령(공급받은 날부터 3개월 이내 또는 그 사실을 안 날·알 수 있었던 날부터 30일 이내)에 따라 교환·환불이 가능합니다.</p>
         </details>
+        <details>
+          <summary>라스트상(LAST)은 누가 받나요?<i aria-hidden="true"></i></summary>
+          <p>스마트스토어 구매 순서나 코드 수령 순서가 아니라, <b>포코코드 사이트에서 실제 마지막 티켓을 완료한 고객</b>에게 증정됩니다.</p>
+        </details>
+        <details>
+          <summary>티켓이 먼저 소진되면 어떻게 되나요?<i aria-hidden="true"></i></summary>
+          <p>판매 마지막 구간에서 구매와 코드 입력 사이 시차로 실제 티켓이 먼저 소진되면, <b>사용하지 못한 코드는 스마트스토어를 통해 환불</b> 처리됩니다. 모든 구성이 소진되어 판이 종료된 후 사용되지 않은 코드도 <b>판매 채널을 통해 전액 환불</b>됩니다.</p>
+        </details>
+        <details>
+          <summary>오배송·파손이면 어떻게 하나요?<i aria-hidden="true"></i></summary>
+          <p>택배 상자를 <b>개봉하기 전부터 끊김 없는 개봉 영상</b>이 필수입니다. 영상과 함께 스마트스토어 톡톡으로 알려 주시면 확인 후 교환·환불해 드립니다.</p>
+        </details>
       </div>
+      <p class="guide-note">본 사이트는 교환코드 확인에만 사용되며, 별도 개인정보 수집이나 현금 결제 유도를 하지 않습니다.</p>
     </section>
 
     <footer class="foot">
@@ -157,13 +179,18 @@
       </div>
     </div>
 
-    <div class="shead d-shead">
-      <h2><small>TOP PRIZE · <span id="topVol">1탄</span></small>이번 박스 주목할 경품</h2>
-      <span class="r">참고가 기준</span>
+    <!-- 교환코드 입력 모달 -->
+    <div class="modal code-modal" id="codeModal" hidden>
+    <div class="sheet code-sheet" role="dialog" aria-modal="true" aria-labelledby="codeTitle">
+    <div class="code-top">
+      <div>
+        <h2 id="codeTitle">교환코드 입력</h2>
+        <p class="code-sub">톡톡·문자로 받은 코드를 넣으면 티켓 번호가 열립니다</p>
+      </div>
+      <button class="icon-btn" id="codeClose" type="button" aria-label="닫기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
     </div>
-    <div class="grid2" id="prizeTop"></div>
-
-    <div id="codeHostDetail" class="code-host">
     <section class="code" id="codeSection">
       <div class="ch">
         <label for="codeInput">교환코드 <span>입력</span></label>
@@ -194,8 +221,16 @@
         <span id="metaLeft">코드 확인 전</span>
       </div>
     </section>
-
     </div>
+    </div>
+
+    <div class="shead d-shead">
+      <h2><small>LINEUP</small>전체 경품 라인업</h2>
+      <span class="r" id="lineupCount">—</span>
+    </div>
+    <p class="lnote" id="lineupNote"></p>
+    <div class="pgrid" id="prizeGrid"></div>
+
     <div id="stageHostDetail">
     <section class="stage" id="stage" hidden>
       <div class="stage-head">
@@ -271,16 +306,21 @@
 
     </div>
 
-    <div class="shead d-shead">
-      <h2><small>LINEUP</small>전체 경품 라인업</h2>
-      <span class="r" id="lineupCount">—</span>
-    </div>
-    <p class="lnote" id="lineupNote"></p>
-    <div class="pgrid" id="prizeGrid"></div>
-
     <div class="trust seal-note">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg>
       <span>모든 상품은 <b>개별 정품 검수 · 구성품 확인</b>을 마쳤으며, 뜯긴 번호와 당첨 기록이 실시간으로 남습니다.</span>
+    </div>
+
+    <!-- 상세 하단 고정 바: 스마트스토어 구매 · 코드 입력하고 뽑기 -->
+    <div class="dbar" id="dbar" hidden>
+      <button class="db-store" id="btnStore" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16l-1.2 11.2a2 2 0 0 1-2 1.8H7.2a2 2 0 0 1-2-1.8Z"/><path d="M8.6 8V6.4a3.4 3.4 0 0 1 6.8 0V8"/></svg>
+        <span>스마트스토어 구매</span>
+      </button>
+      <button class="db-code" id="btnOpenCode" type="button">
+        <span>코드 입력하고 뽑기</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg>
+      </button>
     </div>
 
     <footer class="foot">
@@ -530,6 +570,31 @@
     </div>
   </div>
 
+  <!-- ================================================== ENTRY NOTICE -->
+  <div class="modal notice-modal" id="noticeModal" hidden>
+    <div class="notice-sheet" role="dialog" aria-modal="true" aria-labelledby="noticeTitle" aria-describedby="noticeBody">
+      <span class="nt-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.4"/><path d="M12 7.9v.2"/></svg>
+        <b>안내</b>
+      </span>
+      <h2 id="noticeTitle">포코코드 이용 전 필독 안내</h2>
+      <div class="nt-body" id="noticeBody">
+        <ul class="nt-list">
+          <li><i>1</i><span>포코코드는 남은 구성 수량 비율(확률)에 따라 실물 굿즈가 배정되는 <b>랜덤 상품</b>입니다.</span></li>
+          <li><i>2</i><span>단 <b>1장</b>만 확인해도 <b>최상위 구성(LAST·A상)</b>이 나올 수 있지만, 반대로 <b>10장</b>을 확인하더라도 <b>모두 하위 구성</b>이 나올 수 있습니다.</span></li>
+          <li><i>3</i><span>교환코드 사용은 고객님의 자발적인 선택에 따라 진행되며, <b class="nt-key">수량과 관계없이 상위 구성 배정은 보장되지 않습니다.</b> 단순히 원하는 상품이 나오지 않았다는 이유로는 교환·환불이 어렵습니다. (상품 하자·오배송 등 법정 환불 사유 제외)</span></li>
+          <li><i>4</i><span>이용 전 반드시 각 시리즈의 전체 구성과 남은 수량을 충분히 확인하신 뒤 신중하게 이용해 주세요.</span></li>
+          <li><i>5</i><span>잔여 <b>10장 이하</b> 구간은 <b>2분 대기열</b>로 진행되며, <b>라스트상(LAST)</b>은 스마트스토어 구매 순서가 아니라 <b>사이트에서 실제 마지막 티켓을 완료한 고객</b>에게 증정됩니다.</span></li>
+        </ul>
+        <p class="nt-age">만 19세 이상 이용 가능</p>
+      </div>
+      <div class="nt-actions">
+        <button class="nt-ghost" id="noticeSkip" type="button">오늘 하루 보지 않기</button>
+        <button class="nt-main" id="noticeOk" type="button">확인</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 번호 선택 후 화면 하단 고정 바 (동의·뽑기 영역이 보이면 숨김) -->
   <div class="pickbar" id="pickBar" hidden>
     <div class="pb-info">
@@ -544,6 +609,6 @@
 
   <div class="toast" id="toast" hidden></div>
 </div>
-<script src="app.js?v=20261214-23"></script>
+<script src="app.js?v=20261214-24"></script>
 </body>
 </html>
