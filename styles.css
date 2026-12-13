@@ -406,6 +406,8 @@ h1 em{font-style:normal;color:var(--blue)}
 }
 .code-msg svg{width:13px;height:13px;flex:0 0 auto;margin-top:1px}
 .code-msg b{font-weight:800}
+/* 오류·안내 박스는 위 입력칸에 속한 알림 — 아래 `+ 코드 추가`와 한 덩어리로 보이지 않게 아래 여백을 넓힌다 */
+.code-msg:not([hidden]) + .addcode{margin-top:14px}
 .code-msg.ok{background:#eef8f4;color:#20705a;border:1px solid #d9f0e8}
 .code-msg.err{background:#fff2f3;color:#b03a48;border:1px solid #fbe0e3}
 .meta2{
@@ -749,6 +751,8 @@ h1 em{font-style:normal;color:var(--blue)}
 }
 .code-safe svg{width:11px;height:11px;color:var(--seal);flex:0 0 auto}
 .code-safe span{min-width:0;word-break:keep-all}
+/* 만 19세 고지 — 홈 카드(#hcAge)와 같은 10.5px·700·#6b7889로 통일 */
+.code-safe .age{font-size:10.5px;font-weight:700;color:#6b7889;letter-spacing:-.02em;white-space:nowrap}
 .code-age{margin:6px 0 0;text-align:center;font-size:8.5px;font-weight:700;color:var(--ink3);letter-spacing:-.01em}
 .code-help{
   margin:9px 0 0;font-size:8.5px;line-height:1.6;color:var(--ink3);word-break:keep-all;
