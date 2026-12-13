@@ -330,7 +330,7 @@ h1 em{font-style:normal;color:var(--blue)}
 .li .g.b{background:#e9ecff;color:#2438b8;box-shadow:inset 0 0 0 1px rgba(85,102,232,.28)}
 .li .g.last{background:var(--ink);color:#fff;font-size:7.5px;letter-spacing:.04em}
 .li .th{width:32px;height:32px;border-radius:7px;background:#f6f8fb;display:grid;place-items:center;flex:0 0 auto;overflow:hidden}
-.li .th img{max-width:86%;max-height:86%;object-fit:contain}
+.li .th img{max-width:26px;max-height:26px;width:auto;height:auto;object-fit:contain}
 .li .nm{flex:1;min-width:0;font-size:10px;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .li .rt{font-size:8.5px;color:var(--ink3);flex:0 0 auto;font-variant-numeric:tabular-nums}
 .li .rt b{color:var(--ink);font-weight:800}
