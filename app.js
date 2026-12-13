@@ -34,11 +34,11 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&am
 const pad2 = n => String(n).padStart(2, "0");
 const gradeLabel = g => (g === "last" ? "LAST" : isSpGrade(g) ? g : g + "상");
 const gradeCls = g => (g === "last" ? "last" : isSpGrade(g) ? "sp" : g === "A" ? "a" : g === "B" ? "b" : "");
-/* 상품 이미지: 사방 10% 안전 여백을 둔 정사각 썸네일(assets/th)을 먼저 쓰고, 없으면 원본으로 */
-const IMG_V = "20261213-9";
+/* 상품 이미지: 볼체인을 잘라낸 크롭을 사방 4.5% 여백의 정사각 썸네일(assets/th)로 먼저 쓰고, 없으면 원본으로 */
+const IMG_V = "20261213-17";
 const thumbSrc = src => (src ? String(src).replace(/(^|\/)assets\//, "$1assets/th/") + "?v=" + IMG_V : "");
 /* 홈 히어로 네모칸: 볼체인·고리 줄을 잘라낸 전용 크롭(assets/hero) */
-const HERO_V = "20261213-15";
+const HERO_V = "20261213-17";
 const heroSrc = src => (src ? String(src).replace(/(^|\/)assets\//, "$1assets/hero/") + "?v=" + HERO_V : "");
 const scrollToEl = (el, block) => { if (el) el.scrollIntoView({ behavior: "smooth", block: block || "start" }); };
 
@@ -122,6 +122,7 @@ const state = {
   qSeen: false,          // 이 탭이 줄을 선 적이 있는지 (만료 안내 문구 분기)
   qDeadline: 0,          // 내 차례 2분 타이머 종료 시각 (로컬 ms)
   qExpiring: false,
+  qWarn: null,           // 대기열 참여가 거절된 이유 (예: 같은 코드 중복)
   agree: false,
   pick: null,
   busy: false,
@@ -147,14 +148,53 @@ function showScreen(name) {
   $("#scAdmin").hidden = name !== "admin";
   window.scrollTo(0, 0);
 }
+/* 모달 뒤 배경 잠금 — iOS 사파리는 body 만으로는 뒤 배경이 따라 스크롤되므로
+   html 까지 잠그고 body 를 fixed 로 고정한 뒤, 닫을 때 스크롤 위치를 되돌린다. */
+const lockScroll = (() => {
+  let y = 0, on = false;
+  return {
+    apply() {
+      const html = document.documentElement, b = document.body;
+      if (!on) {
+        y = window.scrollY || window.pageYOffset || 0;
+        html.style.overflow = "hidden";
+        html.style.overscrollBehavior = "none";
+        b.style.position = "fixed";
+        b.style.top = -y + "px";
+        b.style.left = "0";
+        b.style.right = "0";
+        b.style.width = "100%";
+        b.style.overflow = "hidden";
+        b.style.overscrollBehavior = "none";
+        on = true;
+      }
+    },
+    release() {
+      const html = document.documentElement, b = document.body;
+      if (!on) return;
+      html.style.overflow = "";
+      html.style.overscrollBehavior = "";
+      b.style.position = "";
+      b.style.top = "";
+      b.style.left = "";
+      b.style.right = "";
+      b.style.width = "";
+      b.style.overflow = "";
+      b.style.overscrollBehavior = "";
+      on = false;
+      window.scrollTo(0, y);
+    }
+  };
+})();
+
 function openModal(el) {
   el.hidden = false;
-  document.body.style.overflow = "hidden";
+  lockScroll.apply();
 }
 function closeModal(el) {
   el.hidden = true;
   if ($("#resultModal").hidden && $("#sealModal").hidden && $("#legalModal").hidden && $("#prizeModal").hidden) {
-    document.body.style.overflow = "";
+    lockScroll.release();
   }
 }
 
@@ -191,7 +231,10 @@ function renderTicker() {
 function renderSeries() {
   const wrap = $("#seriesList");
   if (!state.series.length) {
-    wrap.innerHTML = `<div class="series-skel"><i></i><i></i><i></i></div>`;
+    wrap.innerHTML = `<div class="series-skel" role="status" aria-live="polite">
+      <p class="skel-tx">상품 정보를 불러오는 중…</p>
+      <div class="skel-row"><i></i><i></i><i></i></div>
+    </div>`;
     return;
   }
   wrap.innerHTML = state.series.map(s => {
@@ -254,7 +297,7 @@ function renderPrizes() {
   const hasLast = rows.some(r => r.grade === "last");
   $("#lineupCount").textContent = rows.length ? `${rows.length}종` : "—";
   $("#lineupNote").innerHTML = rows.length
-    ? `총 <b>${fmt(sumTot)}</b>장${hasLast ? ` + <b>LAST 1</b>장 = <b>${fmt(sumTot + 1)}</b>장` : ""} · 남은 수량 기준`
+    ? `총 <b>${fmt(sumTot)}</b>장${hasLast ? " (LAST상 별도 1장)" : ""} · 남은 수량 기준`
     : "";
 
   const last = rows.find(r => r.grade === "last");
@@ -429,7 +472,7 @@ function openPrize(i) {
   const badge = $("#pzGrade");
   badge.className = "pz-badge " + (g.grade === "last" ? "g-last" : isSpGrade(g.grade) ? "g-sp" : g.grade === "A" ? "g-a" : g.grade === "B" ? "g-b" : "");
   badge.textContent = gradeLabel(g.grade);
-  $("#pzCount").textContent = (i + 1) + " / " + rows.length;
+  $("#pzCount").textContent = (i + 1) + "번째 · " + rows.length + "종";
   $("#pzName").textContent = g.name;
 
   const s = seriesOf(state.sid);
@@ -669,7 +712,9 @@ function renderCodeMeta() {
 function renderCodeMsg() {
   const el = $("#codeMsg");
   const r = state.redeemed;
-  if (!r) { el.hidden = true; return; }
+  /* 확인된 코드가 없을 때도 방금 띄운 오류 문구는 화면 갱신에 지워지지 않게 둔다
+     (시리즈 이동·입력 변경·코드 지우기는 각자 문구를 직접 닫는다) */
+  if (!r) { if (!el.classList.contains("err")) el.hidden = true; return; }
   const left = Number(r.left) || 0;
   el.hidden = false;
   if (left > 0) {
@@ -745,6 +790,17 @@ function clearExtraRows() {
   syncAddBtn();
 }
 
+/* 교환코드 입력칸을 처음 상태로 — 확인하지 않은 입력값·추가 칸·오류 문구를 함께 정리 */
+function resetCodeInputs() {
+  const first = $("#codeInput");
+  if (first) first.value = "";
+  const clr = $("#codeClear");
+  if (clr) clr.hidden = true;
+  clearExtraRows();
+  const msg = $("#codeMsg");
+  if (msg) { msg.hidden = true; msg.innerHTML = ""; }
+}
+
 /* 문제가 있는 입력칸을 흔들어 표시 */
 function markRow(k) {
   const inputs = codeInputs();
@@ -786,6 +842,7 @@ function resetRedeem() {
   state.queue = [];
   state.pick = null;
   state.qinfo = null;
+  state.qWarn = null;
   state.qSeen = false;
   state.qDeadline = 0;
   const msg = $("#codeMsg");
@@ -890,15 +947,28 @@ async function verifyCode(auto) {
         series_vol: res.series_vol, series_short: res.series_short,
         tickets: Number(res.tickets) || 0, used: Number(res.used) || 0, left,
         series_remaining: Number(res.series_remaining) || 0,
-        queue: res.queue || null
+        queue: res.queue || null,
+        queue_reason: res.queue_reason || null
       });
     }
 
     const first = rows[0];
+    /* 라스트 10장 구간인데 대기열 자리를 못 얻은 경우 (다른 기기가 같은 코드로 이미 대기 중 등)
+       — 티켓을 열어도 서버가 뽑기를 막으므로, 여기서 이유를 먼저 알려 준다 */
+    const needQueue = Number(first.series_remaining) >= 1 && Number(first.series_remaining) <= 10;
+    const qres = rows.map(c => c.queue).find(q => q && q.active) || null;
+    if (needQueue && !qres) {
+      const why = first.queue_reason;
+      const html = why === "code_in_use"
+        ? "이 교환코드는 <b>이미 다른 기기·탭에서 대기 중</b>이에요. 그 화면에서 이어서 진행해 주세요. 같은 코드로는 한 자리만 설 수 있어요."
+        : "라스트 10장 구간이라 <b>대기열 참여</b>가 필요해요. 잠시 뒤 다시 시도해 주세요.";
+      state.qWarn = why || "queue";
+      return fail(filled[0].k, html);
+    }
     state.queue = rows;
     state.redeemed = aggregateQueue(rows);
     state.pick = null;
-    const qres = rows.map(c => c.queue).find(q => q && q.active) || null;
+    state.qWarn = null;
     if (!qres) state.qSeen = false;
     state.qinfo = qres;
     if (qres) state.qDeadline = qres.turn ? Date.now() + (Number(qres.expires_in) || 120) * 1000 : 0;
@@ -1043,19 +1113,22 @@ async function openSeries(sid, opts) {
   const o = opts || {};
   if (!seriesOf(sid) || state.busy) return;
   const first = state.view !== "detail";
+  const prevSid = state.sid;
   state.sid = sid;
   state.pick = null;
+  /* 시리즈를 옮기면 이전 탄에서 확인하지 않은 입력값·추가 칸은 남기지 않는다
+     (방금 코드를 확인해 그 코드의 탄으로 넘어온 경우에는 입력값을 그대로 둔다) */
+  const switched = !!prevSid && prevSid !== sid;
   if (state.redeemed && state.redeemed.series_id !== sid) {
     state.redeemed = null;
     state.queue = [];
     state.qinfo = null;
     state.qSeen = false;
     state.qDeadline = 0;
-    $("#codeInput").value = "";
-    $("#codeClear").hidden = true;
-    $("#codeMsg").hidden = true;
-    clearExtraRows();
+    resetCodeInputs();
     toast("시리즈를 바꿔 코드를 다시 확인해 주세요");
+  } else if (switched) {
+    resetCodeInputs();
   }
   state.view = "detail";
   placeCodeSection();
@@ -1132,9 +1205,11 @@ function renderQueueCard() {
   $("#qcRem").textContent = String(rem);
   $("#qcSub").innerHTML = joined
     ? `내 앞 대기 <b>${ahead}</b>명 · 남은 차례 자동 안내`
-    : (state.qSeen
-        ? `순서가 끝났어요 · 다시 줄을 서면 맨 뒤에서 시작`
-        : `아직 줄을 서지 않았어요 · 번호판을 열려면 대기열 참여`);
+    : (state.qWarn === "code_in_use"
+        ? `이 교환코드는 <b>다른 기기</b>에서 대기 중`
+        : (state.qSeen
+            ? `순서가 끝났어요 · 다시 줄을 서면 맨 뒤에서 시작`
+            : `아직 줄을 서지 않았어요 · 번호판을 열려면 대기열 참여`));
   $("#qcFill").parentElement.hidden = !joined;
   $("#qcFill").style.width = joined ? Math.max(4, Math.round((1 - ahead / wait) * 100)) + "%" : "0%";
   const expired = !joined && state.qSeen;
@@ -1143,9 +1218,11 @@ function renderQueueCard() {
   btn.textContent = expired ? "다시 줄 서기" : "대기열 참여";
   $("#qcNote").textContent = joined
     ? "차례가 되면 번호판이 자동으로 열립니다. 2분 안에 티켓을 골라 주세요."
-    : expired
-      ? "2분이 지나 순서가 넘어갔어요. 교환코드는 그대로 남아 있으니 다시 줄을 서면 맨 뒤에서 시작합니다."
-      : "라스트 10장 구간이라 대기열로 진행해요. 줄을 서면 순서대로 번호판이 열립니다.";
+    : state.qWarn === "code_in_use"
+      ? "이미 이 코드로 줄을 선 화면이 있어요. 그 화면에서 이어서 진행해 주세요. 같은 코드로는 한 자리만 설 수 있어요."
+      : expired
+        ? "2분이 지나 순서가 넘어갔어요. 교환코드는 그대로 남아 있으니 다시 줄을 서면 맨 뒤에서 시작합니다."
+        : "라스트 10장 구간이라 대기열로 진행해요. 줄을 서면 순서대로 번호판이 열립니다.";
   $("#qcWait").hidden = !joined;
 }
 
@@ -1189,9 +1266,14 @@ async function joinQueue() {
   const first = (state.queue || []).find(c => (Number(c.left) || 0) > 0) || (state.queue || [])[0];
   try {
     const r = await rpc("ck_queue_join", { p_series: sid, p_session: state.session, p_code: first ? first.code : null });
-    if (r && r.ok) { state.qSeen = true; setQueue(r.queue); toast("대기열에 등록했어요"); }
+    if (r && r.ok) { state.qWarn = null; state.qSeen = true; setQueue(r.queue); toast("대기열에 등록했어요"); }
     else if (r && r.reason === "closed") toast("이 시리즈는 현재 운영이 종료되었어요");
     else if (r && r.reason === "no_code") toast("교환코드를 먼저 확인해 주세요");
+    else if (r && r.reason === "code_in_use") {
+      state.qWarn = "code_in_use";
+      renderStage();
+      toast("이 교환코드는 이미 다른 기기에서 대기 중이에요");
+    }
   } catch (e) { toast(errText(e)); }
 }
 
@@ -1382,7 +1464,7 @@ const LEGAL = {
         <li>이 페이지에 교환코드를 입력하고, 남은 번호 중 원하는 티켓을 골라 뜯습니다. 회원가입은 없습니다.</li>
         <li>확정된 상품은 국내 보유분 기준 <b>1~3영업일 내</b>, 일본 직수입 품목은 <b>최대 3주(통관 포함)</b> 안에 주문하신 배송지로 보내드립니다.</li>
       </ol>
-      <p>· 미성년자는 법정대리인(부모님)의 동의를 얻어 구매·이용해 주세요.</p>
+      <p>· 본 서비스의 교환권은 만 19세 이상 성인만 구매·이용할 수 있습니다.</p>
 
       <h3>2. 주문과 교환코드 연결</h3>
       <p>교환코드는 <b>주문을 확인한 뒤 그 주문에 맞춰 발급</b>됩니다. 코드를 받으셨다면 이미 주문과 연결된 상태이므로, 페이지에는 <b>코드만 입력</b>하시면 됩니다. 주문번호·수령인·연락처를 따로 입력하지 않습니다.</p>
@@ -1406,7 +1488,7 @@ const LEGAL = {
 
       <h3>5. 문의</h3>
       <p>네이버 스마트스토어 톡톡, 고객센터 <b>02-716-7778</b>, 전자우편 <b>pokokuji.kr@gmail.com</b>으로 문의해 주세요. 주문 관련 문의는 주문번호를 함께 알려 주시면 더 빠르게 확인할 수 있습니다.</p>
-      <p class="legal-foot">시행일 2026년 12월 10일</p>`
+      <p class="legal-foot">시행일 2026년 12월 13일</p>`
   },
   terms: {
     title: "이용약관",
@@ -1447,7 +1529,7 @@ const LEGAL = {
       통신판매업 신고 제2026-서울마포-1412호<br>
       서울특별시 마포구 마포대로 73, 에스케이허브그린 1714호<br>
       고객센터 02-716-7778 · 전자우편 pokokuji.kr@gmail.com</p>
-      <p class="legal-foot">시행일 2026년 12월 10일</p>`
+      <p class="legal-foot">시행일 2026년 12월 13일</p>`
   },
   privacy: {
     title: "개인정보처리방침",
@@ -1487,7 +1569,7 @@ const LEGAL = {
 
       <h3>10. 개인정보 보호책임자</h3>
       <p>조미연 · 고객센터 02-716-7778 · 전자우편 pokokuji.kr@gmail.com · 네이버 스마트스토어 톡톡</p>
-      <p class="legal-foot">공고일 2026년 12월 10일 · 시행일 2026년 12월 10일</p>`
+      <p class="legal-foot">공고일 2026년 12월 13일 · 시행일 2026년 12월 13일</p>`
   },
   business: {
     title: "사업자 정보",
@@ -1504,7 +1586,7 @@ const LEGAL = {
         <div><dt>전자우편</dt><dd><a href="mailto:pokokuji.kr@gmail.com">pokokuji.kr@gmail.com</a></dd></div>
       </dl>
       <p>사업자 정보는 스마트스토어 판매자 정보와 동일하게 표시하고 있습니다. 정보가 다르거나 문의가 있으시면 스마트스토어 톡톡, 고객센터 또는 전자우편으로 알려 주세요.</p>
-      <p class="legal-foot">최종 확인 2026년 12월 10일</p>`
+      <p class="legal-foot">최종 확인 2026년 12월 13일</p>`
   }
 };
 

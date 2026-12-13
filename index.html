@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://whaldus960-del.github.io/kuji-code/">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1524'/%3E%3Cpath d='M14 26v-3a2 2 0 0 1 2-2h32a2 2 0 0 1 2 2v3a6 6 0 0 0 0 12v3a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2v-3a6 6 0 0 0 0-12Z' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M38 21v4M38 31v3M38 40v3' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261213-16">
+<link rel="stylesheet" href="styles.css?v=20261213-17">
 </head>
 <body>
 <div class="app" id="app">
@@ -82,6 +82,7 @@
         </div>
         <p class="hc-msg" id="homeCodeMsg" role="status" hidden></p>
         <p class="hc-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg>코드 확인만으로는 상품이 확정되지 않아요.</p>
+        <p class="hc-age">만 19세 이상 이용 가능</p>
       </div>
     </div>
 
@@ -134,7 +135,7 @@
       </dl>
       <p class="fnote">결제·배송·환불은 네이버 스마트스토어 주문 내역에서 처리됩니다.</p>
       <p class="foot-links"><a href="#" data-legal="guide">이용안내</a><span>·</span><a href="#" data-legal="terms">이용약관</a><span>·</span><a href="#" data-legal="privacy">개인정보처리방침</a><span>·</span><a href="#" data-legal="business">사업자정보</a></p>
-      <p class="foot-dim">교환코드 전용 페이지 · <a href="?admin=1">관리자</a></p>
+      <p class="foot-dim">교환코드 전용 페이지</p>
     </footer>
   </section>
 
@@ -194,6 +195,7 @@
         <svg class="vdown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/></svg>
       </button>
       <p class="code-safe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg>코드 확인만으로는 상품이 확정되지 않아요.</p>
+      <p class="code-age">만 19세 이상 이용 가능</p>
       <p class="code-help"><b>주문 확인 후</b> 보내드린 코드예요. 주문번호 없이 코드만 넣으면 됩니다. <a href="#" data-legal="guide">이용안내</a></p>
       <div class="code-msg" id="codeMsg" role="status" hidden></div>
       <div class="meta2" id="codeMeta">
@@ -496,7 +498,7 @@
       <div class="pz-head">
         <span class="pz-badge" id="pzGrade">A상</span>
         <div class="pz-head-r">
-          <span class="pz-count" id="pzCount">1 / 14</span>
+          <span class="pz-count" id="pzCount">1번째 · 14종</span>
           <button class="pz-x" id="pzClose" type="button" aria-label="닫기">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
@@ -524,7 +526,7 @@
         <div class="pz-info">
           <div class="h"><i></i>INFO<i></i></div>
           <dl>
-            <div class="pz-row"><dt>브랜드</dt><dd id="pzBrand">—</dd></div>
+            <div class="pz-row"><dt>시리즈</dt><dd id="pzBrand">—</dd></div>
             <div class="pz-row"><dt>1회 가격</dt><dd id="pzPrice">—</dd></div>
             <div class="pz-row"><dt>참고가</dt><dd id="pzValue">—</dd></div>
             <div class="pz-row"><dt>당첨 확률</dt><dd id="pzProb">—</dd></div>
@@ -539,6 +541,6 @@
 
   <div class="toast" id="toast" hidden></div>
 </div>
-<script src="app.js?v=20261213-16"></script>
+<script src="app.js?v=20261213-17"></script>
 </body>
 </html>
