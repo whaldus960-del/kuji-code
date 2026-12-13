@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://whaldus960-del.github.io/kuji-code/">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1524'/%3E%3Cpath d='M14 26v-3a2 2 0 0 1 2-2h32a2 2 0 0 1 2 2v3a6 6 0 0 0 0 12v3a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2v-3a6 6 0 0 0 0-12Z' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M38 21v4M38 31v3M38 40v3' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261213-15">
+<link rel="stylesheet" href="styles.css?v=20261213-16">
 </head>
 <body>
 <div class="app" id="app">
@@ -64,6 +64,25 @@
       <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>정품 보장</div>
       <div class="ship"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="12" height="10" rx="1.5"/><path d="M15 10h3l3 3v4h-6"/></svg>국내 1~3일 · 직수입 최대 3주</div>
       <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/></svg>100% 실물 배송</div>
+    </div>
+
+    <div class="homecode" id="homeCode">
+      <button class="hc-open" id="btnHomeCode" type="button" aria-expanded="false" aria-controls="hcPanel">
+        <span class="hc-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9.5" width="18" height="11.5" rx="2.6"/><path d="M7.6 9.5V6.8a4.4 4.4 0 0 1 8.8 0v2.7"/><path d="M12 14v3"/></svg>
+        </span>
+        <span class="hc-tx">교환코드가 있으신가요?<em>톡톡·문자로 받은 코드로 바로 시작</em></span>
+        <span class="hc-go">코드 입력하기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>
+      </button>
+      <div class="hc-panel" id="hcPanel" hidden>
+        <div class="hc-field">
+          <input id="homeCodeInput" type="text" inputmode="text" autocomplete="off" autocapitalize="characters"
+                 spellcheck="false" maxlength="14" placeholder="CHII-XXXX-XXXX" aria-label="교환코드">
+          <button class="hc-btn" id="btnHomeCodeGo" type="button">코드 확인</button>
+        </div>
+        <p class="hc-msg" id="homeCodeMsg" role="status" hidden></p>
+        <p class="hc-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg>코드 확인만으로는 상품이 확정되지 않아요.</p>
+      </div>
     </div>
 
     <div class="shead" id="seriesSection">
@@ -170,9 +189,11 @@
         <span class="pc" aria-hidden="true">+</span><b>코드 추가</b><em id="addCodeCt">1 / 10</em>
       </button>
       <button class="cta" id="btnVerify" type="button">
-        코드 확인하고 뽑기 시작
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg>
+        <span id="btnVerifyTx">코드 확인하고 뽑기 시작</span>
+        <svg class="vgo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg>
+        <svg class="vdown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/></svg>
       </button>
+      <p class="code-safe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg>코드 확인만으로는 상품이 확정되지 않아요.</p>
       <p class="code-help"><b>주문 확인 후</b> 보내드린 코드예요. 주문번호 없이 코드만 넣으면 됩니다. <a href="#" data-legal="guide">이용안내</a></p>
       <div class="code-msg" id="codeMsg" role="status" hidden></div>
       <div class="meta2" id="codeMeta">
@@ -229,6 +250,7 @@
         <span class="l"><i>☑</i>티켓 번호</span>
         <span class="sel" id="pickLabel">선택 <b>—</b></span>
       </div>
+      <p class="board-note"><i aria-hidden="true">i</i><span><b>번호는 자리 선택용</b>이며, 상품은 남은 수량에 따라 배정돼요.</span></p>
       <div class="numgrid" id="numgrid"></div>
       <div class="legend">
         <span><i class="lg-on"></i>선택</span>
@@ -517,6 +539,6 @@
 
   <div class="toast" id="toast" hidden></div>
 </div>
-<script src="app.js?v=20261213-15"></script>
+<script src="app.js?v=20261213-16"></script>
 </body>
 </html>

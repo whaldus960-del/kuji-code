@@ -577,7 +577,9 @@ function renderStage() {
   // 라스트 10장 대기열: 번호판·동의·뽑기 버튼은 내 차례에만
   const board = $("#stage .pickhead");
   const legend = $("#stage .legend");
+  const bnote = $("#stage .board-note");
   if (board) board.hidden = queued;
+  if (bnote) bnote.hidden = queued;
   $("#numgrid").hidden = queued;
   if (legend) legend.hidden = queued;
   btn.hidden = queued;
@@ -791,6 +793,35 @@ function resetRedeem() {
   renderAll();
 }
 
+/* ---------------- 코드 확인 버튼 상태 (확인 완료 → 티켓 번호 선택하기) ---------------- */
+function codesConfirmed() {
+  const r = state.redeemed;
+  if (!r || (Number(r.left) || 0) <= 0) return false;
+  const now = codeInputs().map(i => normalize(i.value)).filter(Boolean).sort();
+  const was = (r.codes || []).map(normalize).filter(Boolean).sort();
+  if (!now.length || now.length !== was.length) return false;
+  return now.every((v, k) => v === was[k]);
+}
+
+function renderVerifyBtn() {
+  const btn = $("#btnVerify");
+  if (!btn) return;
+  const done = codesConfirmed();
+  btn.classList.toggle("is-verified", done);
+  const tx = $("#btnVerifyTx");
+  if (tx) tx.textContent = done ? "티켓 번호 선택하기" : "코드 확인하고 뽑기 시작";
+  btn.setAttribute("aria-label", done ? "티켓 번호 선택하기 — 번호판으로 이동" : "코드 확인하고 뽑기 시작");
+}
+
+/* 번호판(티켓 선택 영역)으로 부드럽게 이동 — 상단 고정 바를 고려한 오프셋 */
+function scrollToBoard() {
+  const head = $("#stage .pickhead");
+  const target = (head && !head.hidden) ? head : $("#stage");
+  if (!target) return;
+  const top = target.getBoundingClientRect().top + window.scrollY - 64;
+  window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+}
+
 async function verifyCode(auto) {
   const inputs = codeInputs();
   const btn = $("#btnVerify");
@@ -823,7 +854,9 @@ async function verifyCode(auto) {
   }
 
   btn.disabled = true;
-  btn.textContent = "확인 중…";
+  const vtx = $("#btnVerifyTx");
+  if (vtx) vtx.textContent = "확인 중…";
+  else btn.textContent = "확인 중…";
   const rows = [];
   const fail = (k, html) => { setMsg("err", ICON_ERR + `<span>${html}</span>`); markRow(k); return false; };
   try {
@@ -893,7 +926,7 @@ async function verifyCode(auto) {
     return false;
   } finally {
     btn.disabled = false;
-    btn.textContent = "코드 확인하고 뽑기 시작";
+    renderVerifyBtn();
   }
 }
 
@@ -983,6 +1016,7 @@ function renderAll() {
   renderStage();
   renderCodeMeta();
   renderCodeMsg();
+  renderVerifyBtn();
 }
 
 /* ---------------- view navigation (홈 ↔ 시리즈 상세) ---------------- */
@@ -1886,6 +1920,48 @@ async function copyText(text, okMsg) {
 }
 
 /* ---------------- customer boot ---------------- */
+/* 홈 바로가기에서 코드 확인 → 성공하면 시리즈 상세로 들어가며 코드칸이 채워진 확인 완료 상태가 된다 */
+function homeMsg(type, html) {
+  const el = $("#homeCodeMsg");
+  if (!el) return;
+  el.hidden = false;
+  el.className = "hc-msg " + type;
+  el.innerHTML = html;
+}
+
+async function homeVerify() {
+  const inp = $("#homeCodeInput");
+  const go = $("#btnHomeCodeGo");
+  if (!inp || !go || go.disabled) return;
+  const v = normalize(inp.value);
+  if (inp.value !== v) inp.value = v;
+  if (!v) { homeMsg("err", "교환코드를 입력해 주세요."); inp.focus(); return; }
+  if (!CODE_RE.test(v)) {
+    homeMsg("err", "형식이 올바르지 않아요. <b>CHII-XXXX-XXXX</b> 형태로 입력해 주세요.");
+    inp.focus();
+    return;
+  }
+  go.disabled = true;
+  go.textContent = "확인 중…";
+  // 상세 화면 입력칸에 같은 코드를 넣고 기존 확인 절차를 그대로 태운다
+  clearExtraRows();
+  $("#codeInput").value = v;
+  $("#codeClear").hidden = true;
+  toggleRowClear();
+  const ok = await verifyCode(false);
+  go.disabled = false;
+  go.textContent = "코드 확인";
+  if (ok) {
+    inp.value = "";
+    $("#homeCodeMsg").hidden = true;
+    const panel = $("#hcPanel");
+    if (panel) { panel.hidden = true; $("#btnHomeCode").setAttribute("aria-expanded", "false"); }
+    return;
+  }
+  const m = $("#codeMsg");
+  homeMsg("err", (m && m.innerHTML) ? m.innerHTML : "코드를 확인하지 못했어요. 다시 시도해 주세요.");
+}
+
 async function bootCustomer() {
   try { state.agree = localStorage.getItem("kujicode.agree.v2") === "1"; } catch (e) { state.agree = false; }
   state.session = sessionId();
@@ -1923,7 +1999,33 @@ async function bootCustomer() {
     resetRedeem();
     input.focus();
   });
-  $("#btnVerify").addEventListener("click", () => verifyCode(false));
+  $("#btnVerify").addEventListener("click", () => {
+    if (codesConfirmed()) { scrollToBoard(); return; }   // 이미 확인된 코드 → 번호판으로 안내
+    verifyCode(false);
+  });
+
+  /* ---------------- 홈 교환코드 바로가기 ---------------- */
+  const hInp = $("#homeCodeInput");
+  const hPanel = $("#hcPanel");
+  const hOpen = $("#btnHomeCode");
+  const hGo = $("#btnHomeCodeGo");
+  if (hOpen && hPanel) {
+    hOpen.addEventListener("click", () => {
+      const open = hPanel.hidden;
+      hPanel.hidden = !open;
+      hOpen.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) setTimeout(() => { try { hInp.focus(); } catch (err) {} }, 60);
+    });
+    hInp.addEventListener("input", () => {
+      hInp.value = normalize(hInp.value);
+      try { hInp.setSelectionRange(hInp.value.length, hInp.value.length); } catch (err) {}
+      $("#homeCodeMsg").hidden = true;
+    });
+    hInp.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); homeVerify(); }
+    });
+    hGo.addEventListener("click", homeVerify);
+  }
 
   // 경품 카드 탭 → PRIZE INFO 상세 모달
   bindPrizeCards();
