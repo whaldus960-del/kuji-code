@@ -37,9 +37,6 @@ const gradeCls = g => (g === "last" ? "last" : isSpGrade(g) ? "sp" : g === "A" ?
 /* 상품 이미지: 볼체인을 잘라낸 크롭을 사방 4.5% 여백의 정사각 썸네일(assets/th)로 먼저 쓰고, 없으면 원본으로 */
 const IMG_V = "20261213-17";
 const thumbSrc = src => (src ? String(src).replace(/(^|\/)assets\//, "$1assets/th/") + "?v=" + IMG_V : "");
-/* 홈 히어로 네모칸: 볼체인·고리 줄을 잘라낸 전용 크롭(assets/hero) */
-const HERO_V = "20261213-17";
-const heroSrc = src => (src ? String(src).replace(/(^|\/)assets\//, "$1assets/hero/") + "?v=" + HERO_V : "");
 const scrollToEl = (el, block) => { if (el) el.scrollIntoView({ behavior: "smooth", block: block || "start" }); };
 
 function normalize(raw) {
@@ -201,10 +198,11 @@ function closeModal(el) {
   updatePickBar();
 }
 
-/* ---------------- live ticker ---------------- */
+/* ---------------- live ticker (지금은 홈에서 내려 둠 — 살아 있는 #ticker 가 있을 때만 그린다) ---------------- */
 let tickerTimer = null, tickerIdx = 0;
 function renderTicker() {
   const wrap = $("#ticker");
+  if (!wrap) return;
   const rows = (state.recent[state.sid] || []).slice(0, 6);
   let html;
   if (!rows.length) {
@@ -336,54 +334,6 @@ function renderPrizes() {
       </div>
     </div>`;
   }).join("") || `<div class="empty">라인업을 불러오는 중…</div>`;
-
-  const hs = heroSeries();
-  const heroRows = hs ? (state.lineup[hs.id] || []) : rows;
-  const lastPrize = heroRows.find(r => r.grade === "last");
-  if (lastPrize) setHeroShowcase(heroRows, hs ? hs.id : state.sid);
-}
-
-/* ---------------- 홈 히어로 네모칸 (상위상 자동 회전) ---------------- */
-const heroShow = { key: "", items: [], i: 0, timer: null };
-
-function heroLabel(g) { return g.grade === "last" ? "LAST 1" : gradeLabel(g.grade); }
-
-function paintHero(animate) {
-  const img = $("#heroCut"), tag = $("#heroTag");
-  const g = heroShow.items[heroShow.i];
-  if (!img || !g) return;
-  const apply = () => {
-    img.onerror = () => { img.onerror = null; img.src = g.img; };
-    img.src = heroSrc(g.img);
-    img.classList.remove("swap");
-    if (tag) tag.textContent = heroLabel(g);
-  };
-  if (animate) {
-    img.classList.add("swap");
-    setTimeout(apply, 200);
-  } else apply();
-}
-
-/* LAST → SP1~ → A~ 순서(라인업 정렬)대로 앞 4종을 3.4초 간격으로 돌린다 */
-function setHeroShowcase(rows, sid) {
-  const img = $("#heroCut");
-  if (!img) return;
-  const items = rows.slice(0, 4);
-  const key = (sid || state.sid) + "|" + items.map(g => g.img).join(",");
-  if (heroShow.key === key) return;
-  heroShow.key = key;
-  heroShow.items = items;
-  heroShow.i = 0;
-  clearInterval(heroShow.timer);
-  items.forEach(g => { const pre = new Image(); pre.src = heroSrc(g.img); });
-  paintHero(false);
-  if (items.length > 1) {
-    heroShow.timer = setInterval(() => {
-      if (document.visibilityState !== "visible") return;
-      heroShow.i = (heroShow.i + 1) % heroShow.items.length;
-      paintHero(true);
-    }, 3400);
-  }
 }
 
 /* ---------------- PRIZE INFO 상세 모달 ---------------- */
@@ -529,28 +479,6 @@ function bindPrizeCards() {
       open(card);
     });
   });
-}
-
-/* ---------------- hero stats ---------------- */
-/* 홈 히어로는 방문 이력과 상관없이 기본 1탄(교토 컬렉션) 기준으로 고정한다
-   (상세에서 마지막으로 본 탄에 따라 첫 화면 인형·수치가 바뀌지 않도록) */
-function heroSeries() {
-  const list = state.series || [];
-  return list.find(s => Number(s.vol) === 1) || list[0] || null;
-}
-function heroSeriesId() {
-  const s = heroSeries();
-  return s ? s.id : (state.sid || null);
-}
-function renderHeroStats() {
-  const s = heroSeries() || seriesOf(state.sid);
-  const m = state.maps[s ? s.id : state.sid];
-  const taken = m ? m.taken.size : 0;
-  $("#stTaken").textContent = fmt(taken);
-  $("#stToday").textContent = fmt(m ? m.today : 0);
-  $("#stLeft").textContent = s ? fmt(Number(s.remaining) || 0) : "—";
-  const ref = $("#stSeries");
-  if (ref) ref.textContent = s ? `${s.vol}탄 · ${s.name || s.short} 기준` : "";
 }
 
 /* ---------------- ticket grid ---------------- */
@@ -1079,7 +1007,6 @@ async function loadSeries() {
     }
     if (!state.sid || !seriesOf(state.sid)) state.sid = state.series[0].id;
     renderSeries();
-    renderHeroStats();
   } catch (e) {
     $("#seriesList").innerHTML = `<div class="empty">${esc(errText(e))}</div>`;
   }
@@ -1127,7 +1054,6 @@ async function refreshBoard() {
       toast("방금 다른 분이 뜯은 번호예요. 다른 번호를 골라 주세요");
     }
     renderGrid();
-    renderHeroStats();
     renderStage();
     renderCodeMeta();
     Promise.all([loadRecent(sid), loadSeries()]).then(() => { renderAll(); renderTicker(); }).catch(() => {});
@@ -1147,7 +1073,6 @@ async function loadRecent(sid) {
 function renderAll() {
   renderSeries();
   renderPrizes();
-  renderHeroStats();
   renderGrid();
   renderStage();
   renderCodeMeta();
@@ -1218,13 +1143,6 @@ function goHome(opts) {
   showScreen("home");
   renderAll();
   renderTicker();
-  /* 홈 히어로는 1탄 기준 — 아직 1탄 라인업·번호판을 안 읽었으면 읽어서 채운다 */
-  const hs = heroSeries();
-  if (hs && (!state.lineup[hs.id] || !state.maps[hs.id])) {
-    Promise.all([ensureLineup(hs.id), state.maps[hs.id] ? null : loadMap(hs.id)])
-      .then(() => { if (state.view === "home") { renderAll(); renderTicker(); } })
-      .catch(() => {});
-  }
   if (o.push) history.pushState({ view: "home" }, "", navUrl(null));
   const target = $("#seriesSection");
   if (target) {
@@ -2301,11 +2219,7 @@ async function bootCustomer() {
   if (state.sid) {
     await Promise.all([ensureLineup(state.sid), loadMap(state.sid), loadRecent(state.sid)]);
   }
-  /* 홈 히어로용 1탄 라인업·번호판(홈에 처음부터 1탄 인형이 보이도록) */
-  const hsId = heroSeriesId();
-  if (hsId && hsId !== state.sid) {
-    await Promise.all([ensureLineup(hsId), state.maps[hsId] ? null : loadMap(hsId)]);
-  }
+  /* 홈 첫 화면 데이터(시리즈·라인업·번호판)를 채운 뒤 그린다 */
   renderAll();
   renderTicker();
 
