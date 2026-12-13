@@ -209,6 +209,9 @@ h1 em{font-style:normal;color:var(--blue)}
   display:block;font-size:10.5px;font-weight:800;letter-spacing:-.04em;margin-top:7px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
+.scard .pr{display:block;font-size:9px;font-weight:700;letter-spacing:-.02em;color:#8b93a4;margin-top:4px}
+.scard .pr b{color:var(--ink2);font-weight:900}
+.scard.on .pr b{color:var(--blue)}
 .scard .rm{display:block;font-size:8.5px;color:var(--ink3);margin-top:3px}
 /* 미선택 카드의 남은 수량은 차분한 진회색, 선택된 카드만 파랑 */
 .scard .rm b{color:#4f5c6e;font-weight:700}

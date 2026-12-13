@@ -15,7 +15,8 @@ const CONFIG = {
 
 const GRADE_COLOR = {
   last: "#a97c22", A: "#2447f0", B: "#6d7ef5", C: "#3f9ad6", D: "#2f9e7f",
-  E: "#c1842a", F: "#c9679a", G: "#7d8798", H: "#8aa23a", I: "#3aa6ad", J: "#8f96a3"
+  E: "#c1842a", F: "#c9679a", G: "#7d8798", H: "#8aa23a", I: "#3aa6ad", J: "#8f96a3",
+  K: "#5b8fb9", L: "#6f8fbf", M: "#8b93b5"
 };
 
 /* ---------------- helpers ---------------- */
@@ -179,6 +180,7 @@ function renderSeries() {
       <span class="stop"><span class="vol">${s.vol}탄</span><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span></span>
       <span class="cv"><img src="${esc(s.cover)}" alt="${esc(s.short)}" loading="lazy"></span>
       <span class="nm">${esc(s.short)}</span>
+      <span class="pr">${Number(s.price_krw) > 0 ? `<b>${fmt(s.price_krw)}원</b> / 회` : ""}</span>
       <span class="rm${left > 0 ? "" : " out"}">${left > 0 ? `<b>${fmt(left)}</b> / ${fmt(total)}장` : "완판"}</span>
     </button>`;
   }).join("");
