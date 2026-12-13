@@ -35,7 +35,7 @@ const pad2 = n => String(n).padStart(2, "0");
 const gradeLabel = g => (g === "last" ? "LAST" : isSpGrade(g) ? g : g + "상");
 const gradeCls = g => (g === "last" ? "last" : isSpGrade(g) ? "sp" : g === "A" ? "a" : g === "B" ? "b" : "");
 /* 상품 이미지: 볼체인을 잘라낸 크롭을 사방 4.5% 여백의 정사각 썸네일(assets/th)로 먼저 쓰고, 없으면 원본으로 */
-const IMG_V = "20261213-17";
+const IMG_V = "20261214-25";
 const thumbSrc = src => (src ? String(src).replace(/(^|\/)assets\//, "$1assets/th/") + "?v=" + IMG_V : "");
 const scrollToEl = (el, block) => { if (el) el.scrollIntoView({ behavior: "smooth", block: block || "start" }); };
 
@@ -358,14 +358,14 @@ function renderPrizes() {
     const barPct = tot > 0 ? Math.max(0, Math.min(100, Math.round(rem / tot * 100))) : 0;
     return `<div class="pline${rem > 0 ? "" : " out"}" data-i="${i}" role="button" tabindex="0" aria-label="${esc(gradeLabel(g.grade))} ${esc(g.name)} 상세 보기">
       <div class="pli">
-        <span class="g ${cls}">${esc(gradeLabel(g.grade))}</span>
-        <img src="${esc(thumbSrc(g.img))}" alt="${esc(g.name)}" loading="lazy" onerror="this.onerror=null;this.src='${esc(g.img)}'">
+        <img src="${esc(thumbSrc(g.img))}" alt="${esc(g.name)}" width="92" height="92" decoding="async" loading="eager" onerror="this.onerror=null;this.src='${esc(g.img)}'">
       </div>
       <div class="plc">
         <div class="pl-r1">
-          <b class="nm">${esc(g.name)}</b>
+          <span class="g ${cls}">${esc(gradeLabel(g.grade))}</span>
           <span class="st${rem > 0 ? "" : " out"}"><i></i>${rem > 0 ? "재고 있음" : "소진 완료"}</span>
         </div>
+        <b class="nm">${esc(g.name)}</b>
         <div class="pl-r2">
           <span>참고가 <b>${fmt(g.value_krw)}원</b></span>
           <span class="sep" aria-hidden="true"></span>
@@ -1553,6 +1553,7 @@ const LEGAL = {
       <p><b>잔여 티켓이 10장 이하</b>가 되면 그 시리즈는 순번 대기열로 진행됩니다. 11장 이상일 때는 대기 없이 바로 뽑을 수 있습니다.<br>
       · 코드를 확인한 순서대로 줄을 서고, <b>차례가 된 사람만</b> 번호판이 열립니다. 한 차례에 <b>2분</b> 안에 티켓을 골라 주세요.<br>
       · <b>교환코드 1개당 대기열 1자리</b>입니다. 같은 코드로 다른 기기·탭에서 동시에 줄을 설 수 없습니다.<br>
+      · <b>동시 접속 시 먼저 완료한 분께 해당 번호가 배정</b>되며, <b>이미 완료된 번호는 선택이 불가</b>합니다.<br>
       · 대기 화면이 <b>5분 넘게 응답하지 않으면</b>(탭을 닫은 경우 등) 자리가 만료됩니다.<br>
       · <b>대기 중에는 교환코드가 소비되지 않습니다.</b> 2분이 지나 차례가 넘어가도 코드는 그대로 남아 다시 줄을 서면 맨 뒤에서 시작합니다.</p>
       <p><b>라스트상(LAST) 기준</b> — 스마트스토어 구매 순서나 코드 수령 순서가 아니라, <b>포코코드 사이트에서 실제 마지막 티켓을 완료한 고객</b>에게 증정됩니다.</p>
@@ -1586,6 +1587,9 @@ const LEGAL = {
       <h3>Q. 티켓이 먼저 소진되면 어떻게 되나요?</h3>
       <p>판매 마지막 구간에서 구매와 코드 입력 사이 시차로 실제 티켓이 먼저 소진되면, <b>사용하지 못한 코드는 스마트스토어를 통해 환불 처리</b>됩니다. 주문 내역에서 취소·환불을 요청하시거나 스마트스토어 톡톡으로 알려 주세요.</p>
       <p>판매 코드와 실제 사용 수량이 맞지 않을 경우, <b>LAST 보너스 공정성을 위해 추가 코드가 발행·판매</b>될 수 있습니다. 또한 모든 구성이 소진되어 판이 종료된 후 사용되지 않은 코드는 <b>판매 채널을 통해 전액 환불</b> 처리됩니다.</p>
+
+      <h3>Q. 여러 명이 동시에 뽑으면 번호는 어떻게 되나요?</h3>
+      <p>동시 접속 시 <b>먼저 완료한 분</b>께 해당 번호가 배정되며, <b>이미 완료된 번호</b>는 선택이 불가합니다. 같은 번호를 두 번 뽑을 수는 없습니다.</p>
 
       <h3>Q. 오배송·파손이면 어떻게 하나요?</h3>
       <p>오배송·파손 문의 시 <b>택배 상자 개봉 전부터 끊김 없는 개봉 영상</b>이 필수입니다. 영상과 함께 스마트스토어 톡톡으로 알려 주시면 확인 후 교환·환불해 드립니다.</p>
@@ -1720,11 +1724,95 @@ const LEGAL = {
   }
 };
 
+/* 법적 고지 — 큰 항목(h3)마다 접기/펼치기 아코디언 카드 */
+const ACC_CHEV = '<svg class="acc-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+
+function accTitle(raw) {
+  const t = String(raw || "").replace(/\s+/g, " ").trim();
+  let m;
+  if ((m = t.match(/^(\d+)\.\s*(.+)$/))) return { num: m[1], text: m[2] };
+  if ((m = t.match(/^제(\d+)조\s*[（(]([^)）]+)[)）]\s*(.*)$/))) return { num: m[1] + "조", text: m[2] + (m[3] ? " " + m[3] : "") };
+  if ((m = t.match(/^제(\d+)조\s*(.+)$/))) return { num: m[1] + "조", text: m[2] };
+  if ((m = t.match(/^Q\.\s*(.+)$/))) return { num: "Q", text: m[1] };
+  return { num: "", text: t };
+}
+
+function setAcc(item, open) {
+  item.dataset.open = open ? "1" : "0";
+  const h = item.querySelector(".acc-h");
+  if (h) h.setAttribute("aria-expanded", open ? "true" : "false");
+}
+
+function renderLegalAccordion(html) {
+  const src = document.createElement("div");
+  src.innerHTML = html;
+  const intro = [], foot = [], secs = [];
+  let cur = null;
+  [...src.childNodes].forEach(n => {
+    if (n.nodeType === 1 && n.tagName === "H3") { cur = { title: n.textContent, nodes: [] }; secs.push(cur); return; }
+    if (n.nodeType === 1 && n.classList.contains("legal-foot")) { foot.push(n); return; }
+    if (n.nodeType === 3 && !n.textContent.trim()) return;
+    (cur ? cur.nodes : intro).push(n);
+  });
+  const frag = document.createDocumentFragment();
+  if (intro.length) {
+    const lead = document.createElement("div");
+    lead.className = "acc-lead";
+    intro.forEach(n => lead.appendChild(n));
+    frag.appendChild(lead);
+  }
+  secs.forEach((s, i) => {
+    const item = document.createElement("section");
+    item.className = "acc";
+    item.dataset.open = i === 0 ? "1" : "0";
+    const pid = "accp" + i;
+    const h = document.createElement("button");
+    h.type = "button";
+    h.className = "acc-h";
+    h.setAttribute("aria-expanded", i === 0 ? "true" : "false");
+    h.setAttribute("aria-controls", pid);
+    const meta = accTitle(s.title);
+    if (meta.num) {
+      const chip = document.createElement("i");
+      chip.className = "acc-n";
+      chip.textContent = meta.num;
+      h.appendChild(chip);
+    }
+    const tt = document.createElement("span");
+    tt.className = "acc-t";
+    tt.textContent = meta.text;
+    h.appendChild(tt);
+    h.insertAdjacentHTML("beforeend", ACC_CHEV);
+    const p = document.createElement("div");
+    p.className = "acc-p";
+    p.id = pid;
+    const inner = document.createElement("div");
+    inner.className = "acc-in";
+    const content = document.createElement("div");
+    content.className = "acc-c";
+    s.nodes.forEach(n => content.appendChild(n));
+    inner.appendChild(content);
+    p.appendChild(inner);
+    item.append(h, p);
+    h.addEventListener("click", () => setAcc(item, item.dataset.open !== "1"));
+    frag.appendChild(item);
+  });
+  if (foot.length) {
+    const f = document.createElement("div");
+    f.className = "acc-foot";
+    foot.forEach(n => f.appendChild(n));
+    frag.appendChild(f);
+  }
+  return frag;
+}
+
 function openLegal(kind) {
   const d = LEGAL[kind];
   if (!d) return;
   $("#legalTitle").textContent = d.title;
-  $("#legalBody").innerHTML = d.body;
+  const body = $("#legalBody");
+  body.innerHTML = "";
+  body.appendChild(renderLegalAccordion(d.body));
   openModal($("#legalModal"));
   const sheet = $("#legalModal .legal-sheet");
   if (sheet) sheet.scrollTop = 0;
