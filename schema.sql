@@ -44,7 +44,7 @@ create table if not exists ck_prizes (
 );
 
 create table if not exists ck_codes (
-  code          text primary key,             -- CHII-XXXX-XXXX
+  code          text primary key,             -- POKO-XXXX-XXXX (기존 CHII- 호환)
   series_id     text not null references ck_series(id),
   tickets       int  not null check (tickets between 1 and 30),
   used          int  not null default 0,
@@ -199,7 +199,7 @@ declare
   v_left int;
   v_stock int;
 begin
-  if length(v_code) <> 12 or left(v_code,4) <> 'CHII' then
+  if length(v_code) <> 12 or left(v_code,4) not in ('CHII','POKO') then
     return jsonb_build_object('ok', false, 'reason', 'format');
   end if;
   v_code := left(v_code,4) || '-' || substr(v_code,5,4) || '-' || substr(v_code,9,4);
@@ -253,7 +253,7 @@ declare
   v_total int;
   v_no int := p_ticket_no;
 begin
-  if length(v_code) <> 12 or left(v_code,4) <> 'CHII' then
+  if length(v_code) <> 12 or left(v_code,4) not in ('CHII','POKO') then
     return jsonb_build_object('ok', false, 'reason', 'format');
   end if;
   v_code := left(v_code,4) || '-' || substr(v_code,5,4) || '-' || substr(v_code,9,4);
@@ -419,7 +419,7 @@ $$;
 -- ---------------------------------------------------------------------
 -- 5. 관리자용 RPC (ck_check_pin 통과 필요)
 -- ---------------------------------------------------------------------
--- 5-1. 코드 발급 (CHII-XXXX-XXXX, 헷갈리는 O·0·I·1 제외)
+-- 5-1. 코드 발급 (POKO-XXXX-XXXX, 헷갈리는 O·0·I·1 제외)
 create or replace function ck_admin_issue(
   p_pin text,
   p_series text,
@@ -444,7 +444,7 @@ begin
   if not exists (select 1 from ck_series where id = p_series) then raise exception 'bad_series'; end if;
 
   for attempt in 1..8 loop
-    v_code := 'CHII-';
+    v_code := 'POKO-';
     for i in 1..4 loop v_code := v_code || substr(alphabet, 1 + floor(random()*length(alphabet))::int, 1); end loop;
     v_code := v_code || '-';
     for i in 1..4 loop v_code := v_code || substr(alphabet, 1 + floor(random()*length(alphabet))::int, 1); end loop;

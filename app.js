@@ -147,6 +147,7 @@ function showScreen(name) {
   $("#scDetail").hidden = name !== "detail";
   $("#scAdmin").hidden = name !== "admin";
   window.scrollTo(0, 0);
+  updatePickBar();
 }
 /* 모달 뒤 배경 잠금 — iOS 사파리는 body 만으로는 뒤 배경이 따라 스크롤되므로
    html 까지 잠그고 body 를 fixed 로 고정한 뒤, 닫을 때 스크롤 위치를 되돌린다. */
@@ -190,12 +191,14 @@ const lockScroll = (() => {
 function openModal(el) {
   el.hidden = false;
   lockScroll.apply();
+  updatePickBar();
 }
 function closeModal(el) {
   el.hidden = true;
   if ($("#resultModal").hidden && $("#sealModal").hidden && $("#legalModal").hidden && $("#prizeModal").hidden) {
     lockScroll.release();
   }
+  updatePickBar();
 }
 
 /* ---------------- live ticker ---------------- */
@@ -565,6 +568,51 @@ function pickNumber(n) {
   $$("#numgrid .n").forEach(b => b.classList.toggle("on", Number(b.dataset.n) === state.pick));
   $("#pickLabel").innerHTML = `선택 <b>${state.pick ? state.pick : "—"}</b>`;
   renderStage();
+  if (state.pick) queuePickBar();
+}
+
+/* ---------------- 선택 번호 하단 고정 바 ----------------
+   번호를 고르면 화면 아래에 `선택한 N번 + 다음 단계` 바를 띄운다.
+   동의·뽑기 영역이 이미 화면에 보이거나 모달이 열려 있으면 숨긴다(중복 방지). */
+let pickBarRaf = 0;
+function actionZoneVisible() {
+  const btn = $("#btnDraw");
+  if (!btn || btn.offsetParent === null) return false;
+  const r = btn.getBoundingClientRect();
+  const vh = window.innerHeight || 0;
+  return r.top < vh - 6 && r.bottom > 0;
+}
+function queuePickBar() {
+  if (pickBarRaf) return;
+  pickBarRaf = requestAnimationFrame(() => { pickBarRaf = 0; updatePickBar(); });
+}
+function updatePickBar() {
+  const bar = $("#pickBar");
+  if (!bar) return;
+  const stage = $("#stage");
+  const modalOpen = !!document.querySelector(".modal:not([hidden])");
+  const show = !!(state.view === "detail" && stage && !stage.hidden && !$("#scDetail").hidden
+    && stageMode() === "ready" && state.pick && !modalOpen && !actionZoneVisible());
+  bar.hidden = !show;
+  if (!show) return;
+  $("#pbNo").textContent = state.pick;
+  const needAgree = !state.agree;
+  $("#pbGoTx").textContent = needAgree ? "동의하고 뽑기" : "티켓 뜯기";
+  $("#btnPickGo").classList.toggle("wait", needAgree);
+  $("#btnPickGo").setAttribute("aria-label",
+    `선택한 ${state.pick}번 · ${needAgree ? "동의하고 뽑기" : "티켓 뜯기"} 위치로 이동`);
+}
+function pickBarGo() {
+  const target = (!state.agree && !$("#agreeBox").hidden) ? $("#agreeBox") : $("#btnDraw");
+  if (!target || target.offsetParent === null) return;
+  const top = target.getBoundingClientRect().top + window.scrollY - 64 - Math.max(120, (window.innerHeight || 0) * 0.42);
+  window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  target.classList.remove("flash-zone");
+  void target.offsetWidth;
+  target.classList.add("flash-zone");
+  setTimeout(() => target.classList.remove("flash-zone"), 1200);
+  setTimeout(updatePickBar, 420);
+  if (state.agree) { try { $("#btnDraw").focus({ preventScroll: true }); } catch (e) {} }
 }
 
 /* ---------------- stage ---------------- */
@@ -607,7 +655,7 @@ function renderStage() {
     : "포코코드 · 실물 배송";
   $("#tkCode").textContent = r
     ? (r.multi > 1 ? `${r.codes[0]} +${r.multi - 1}` : r.code)
-    : "CHII-••••-••••";
+    : "POKO-••••-••••";
   $("#tkNo").textContent = r
     ? `No. ${pad2(Math.min(r.used + 1, r.tickets))} / ${pad2(r.tickets)}`
     : (s ? `No. — / ${pad2(Number(s.total) || 0)}` : "No. — / —");
@@ -685,6 +733,7 @@ function renderStage() {
   }
   if (canPick && !state.pick && state.agree) label.innerHTML = `선택 <b>—</b>`;
   renderQueueCard();
+  updatePickBar();
 }
 
 /* ---------------- code / verify ---------------- */
@@ -729,7 +778,7 @@ function renderCodeMsg() {
 
 /* ---------------- 다중 코드 입력 (최대 10개) ---------------- */
 const CODE_MAX = 10;
-const CODE_RE = /^CHII-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
+const CODE_RE = /^(POKO|CHII)-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 const nthCode = k => `${k + 1}번째 코드`;
 
 function codeInputs() { return Array.from($$("#codeFields input")); }
@@ -764,7 +813,7 @@ function addCodeRow() {
   row.dataset.row = n;
   row.innerHTML = `<span class="rn" aria-hidden="true">${no}</span>
     <input type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
-           maxlength="14" placeholder="CHII-XXXX-XXXX" aria-label="${no}번째 교환코드">
+           maxlength="14" placeholder="POKO-XXXX-XXXX" aria-label="${no}번째 교환코드">
     <button class="rm" type="button" aria-label="${no}번째 코드 삭제">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>`;
@@ -895,7 +944,7 @@ async function verifyCode(auto) {
   const many = filled.length > 1;
   for (const f of filled) {
     if (!CODE_RE.test(f.v)) {
-      setMsg("err", ICON_ERR + `<span>${many ? `<b>${nthCode(f.k)}</b> ` : ""}형식이 올바르지 않아요. <b>CHII-XXXX-XXXX</b> 형태로 입력해 주세요.</span>`);
+      setMsg("err", ICON_ERR + `<span>${many ? `<b>${nthCode(f.k)}</b> ` : ""}형식이 올바르지 않아요. <b>POKO-XXXX-XXXX</b> 형태로 입력해 주세요.</span>`);
       markRow(f.k);
       return false;
     }
@@ -926,7 +975,7 @@ async function verifyCode(auto) {
       }
       if (!res || !res.ok) {
         const map = {
-          format: "형식이 올바르지 않아요. <b>CHII-XXXX-XXXX</b> 형태로 확인해 주세요.",
+          format: "형식이 올바르지 않아요. <b>POKO-XXXX-XXXX</b> 형태로 확인해 주세요.",
           not_found: "등록되지 않은 코드예요. 톡톡·문자로 받은 코드를 다시 확인해 주세요.",
           revoked: "사용이 중지된 코드예요. 스마트스토어 톡톡으로 문의해 주세요.",
           closed: "이 시리즈는 현재 운영이 종료되었어요. 스마트스토어 톡톡으로 문의해 주세요."
@@ -1472,7 +1521,11 @@ const LEGAL = {
       <p>교환코드는 <b>주문을 확인한 뒤 그 주문에 맞춰 발급</b>됩니다. 코드를 받으셨다면 이미 주문과 연결된 상태이므로, 페이지에는 <b>코드만 입력</b>하시면 됩니다. 주문번호·수령인·연락처를 따로 입력하지 않습니다.</p>
       <p>코드가 확인되지 않거나 다른 시리즈로 나오면, <b>네이버 스마트스토어 톡톡</b>으로 주문번호와 함께 알려 주세요. 운영자가 주문 내역과 대조해 바로 처리해 드립니다.</p>
       <p>교환코드는 구매 수량 1개당 1개씩(전용 링크 포함) 발급되며, 여러 개를 구매하신 경우 <b>+ 코드 추가</b> 버튼으로 최대 10개까지 한 번에 입력해 연속으로 뜯으실 수 있습니다. 코드는 타인에게 양도하거나 재판매할 수 없습니다.</p>
-      <p>잔여 티켓이 10장 이하가 되면 대기열로 진행됩니다. 코드를 확인한 순서대로 줄을 서고, 차례가 오면 2분 안에 티켓을 골라 주세요. 2분이 지나면 순서가 넘어가며 교환코드는 그대로 남아 다시 줄 설 수 있습니다.</p>
+      <p><b>잔여 티켓이 10장 이하</b>가 되면 그 시리즈는 순번 대기열로 진행됩니다. 11장 이상일 때는 대기 없이 바로 뽑을 수 있습니다.<br>
+      · 코드를 확인한 순서대로 줄을 서고, <b>차례가 된 사람만</b> 번호판이 열립니다. 한 차례에 <b>2분</b> 안에 티켓을 골라 주세요.<br>
+      · <b>교환코드 1개당 대기열 1자리</b>입니다. 같은 코드로 다른 기기·탭에서 동시에 줄을 설 수 없습니다.<br>
+      · 대기 화면이 <b>5분 넘게 응답하지 않으면</b>(탭을 닫은 경우 등) 자리가 만료됩니다.<br>
+      · <b>대기 중에는 교환코드가 소비되지 않습니다.</b> 2분이 지나 차례가 넘어가도 코드는 그대로 남아 다시 줄을 서면 맨 뒤에서 시작합니다.</p>
 
       <h3>3. 배송비 · 배송</h3>
       <p>· 기본 배송비 <b>3,000원</b>, <b>30,000원 이상 구매 시 무료</b>입니다.<br>
@@ -1486,7 +1539,7 @@ const LEGAL = {
       <p>· <b>미사용 교환코드</b>는 사용 전까지 스마트스토어 주문에서 취소할 수 있습니다.<br>
       · 일부만 사용한 경우 사용하지 않은 티켓 수량만큼 취소할 수 있습니다.<br>
       · <b>티켓을 열어 상품의 종류·등급이 확정된 뒤에는 단순 변심에 따른 취소·환불이 제한됩니다.</b><br>
-      · 상품 불량·오배송·표시와 다른 상품은 <b>최종 실물 상품 수령일로부터 7일 이내</b>에 알려 주시면 동일 상품으로 교환하거나 환불해 드립니다.</p>
+      · 다만 <b>상품 하자·오배송·표시·광고와 다른 경우</b>는 관련 법령(공급받은 날부터 <b>3개월 이내</b> 또는 그 사실을 안 날·알 수 있었던 날부터 <b>30일 이내</b>)에 따라 정상적인 교환·환불이 가능합니다. 스마트스토어 톡톡으로 알려 주시면 확인 후 처리해 드립니다.</p>
 
       <h3>5. 문의</h3>
       <p>네이버 스마트스토어 톡톡, 고객센터 <b>02-716-7778</b>, 전자우편 <b>pokokuji.kr@gmail.com</b>으로 문의해 주세요. 주문 관련 문의는 주문번호를 함께 알려 주시면 더 빠르게 확인할 수 있습니다.</p>
@@ -1508,22 +1561,29 @@ const LEGAL = {
       <h3>제3조 (교환코드의 사용과 확정)</h3>
       <p>① 교환코드는 코드에 표시된 시리즈에서만 사용할 수 있으며, 코드에 적힌 횟수를 모두 사용하면 종료됩니다.</p>
       <p>② <b>미사용 교환코드는 사용 전까지</b> 스마트스토어 주문에서 취소할 수 있습니다. 일부만 사용한 경우 사용하지 않은 티켓 수량만큼 취소할 수 있습니다. <b>티켓을 열어 상품의 종류·등급이 확정된 뒤에는 단순 변심에 따른 취소·환불이 제한됩니다.</b></p>
-      <p>③ 상품 불량·오배송·표시와 다른 상품은 <b>최종 실물 상품 수령일로부터 7일 이내</b>에 알려 주시면 동일 상품으로 교환하거나 환불해 드립니다.</p>
+      <p>③ <b>상품 하자·오배송·표시·광고와 다른 경우</b>는 관련 법령(「전자상거래 등에서의 소비자보호에 관한 법률」 제18조 — 공급받은 날부터 <b>3개월 이내</b> 또는 그 사실을 안 날·알 수 있었던 날부터 <b>30일 이내</b>)에 따라 정상적인 교환·환불이 가능합니다. 스마트스토어 톡톡으로 알려 주시면 확인 후 처리해 드립니다.</p>
       <p>④ 시리즈의 준비 수량이 모두 소진되면 남은 코드는 사용할 수 없으며, 이 경우 사용하지 않은 티켓 수량만큼 스마트스토어 주문에서 환불해 드립니다.</p>
 
-      <h3>제4조 (라스트원상)</h3>
+      <h3>제4조 (마지막 10장 대기열)</h3>
+      <p>① 한 시리즈의 잔여 티켓이 <b>10장 이하</b>가 되면 운영자는 해당 시리즈에 순번 대기열을 적용합니다. 잔여 티켓이 11장 이상일 때는 대기열 없이 바로 티켓을 선택할 수 있습니다.</p>
+      <p>② 대기열은 교환코드를 확인한 순서대로 배정되며, <b>차례가 된 이용자에게만</b> 번호판이 열립니다. 한 차례의 선택 시간은 <b>2분</b>입니다.</p>
+      <p>③ <b>교환코드 1개당 대기열 1자리</b>가 배정됩니다. 같은 교환코드로 여러 기기·브라우저에서 동시에 대기열에 참여할 수 없습니다.</p>
+      <p>④ 대기 화면이 <b>5분 이상 응답하지 않으면</b>(브라우저 종료 등) 해당 대기 자리는 만료될 수 있습니다.</p>
+      <p>⑤ <b>대기 중에는 교환코드가 소비되지 않습니다.</b> 선택 시간(2분)이 지나 차례가 다음 이용자에게 넘어가도 교환코드는 그대로 유지되며, 다시 대기열에 참여하면 맨 뒤 순번부터 시작합니다.</p>
+
+      <h3>제5조 (라스트원상)</h3>
       <p>한 박스의 마지막 티켓을 연 분께 라스트원상 1점을 추가로 발송합니다. 지급 기준은 <b>스마트스토어 결제 순서가 아니라 페이지에서의 실제 티켓 사용 순서</b>입니다.</p>
 
-      <h3>제5조 (배송)</h3>
+      <h3>제6조 (배송)</h3>
       <p>① 확정된 상품은 <b>국내 보유분 기준 영업일 1~3일 내</b>, <b>일본 직수입 품목 최대 3주(통관 포함)</b> 안에 주문하신 배송지로 발송됩니다. 직수입 품목은 현지 출고·통관 일정에 따라 달라질 수 있습니다.</p>
       <p>② 배송비는 스마트스토어 주문 화면에 표시된 금액이 최종이며, 기본 3,000원·30,000원 이상 구매 시 무료·제주·도서산간 3,000원 추가가 적용됩니다.</p>
       <p>③ 배송지는 <b>스마트스토어 주문서에 입력한 수령인·배송지</b>를 기준으로 합니다. 주소 변경은 출고 전까지 스마트스토어 톡톡으로 요청해 주세요.</p>
       <p>④ 한 주문의 상품은 합배송되며, 주문이 다른 상품은 각각 발송됩니다.</p>
 
-      <h3>제6조 (금지행위)</h3>
+      <h3>제7조 (금지행위)</h3>
       <p>타인의 교환코드 사용, 코드의 무단 복제·재판매, 자동화 프로그램을 이용한 비정상적 접근을 금지하며, 적발 시 해당 코드의 사용을 중지할 수 있습니다.</p>
 
-      <h3>제7조 (문의·분쟁)</h3>
+      <h3>제8조 (문의·분쟁)</h3>
       <p>서비스 이용에 관한 문의는 네이버 스마트스토어 톡톡 또는 아래 고객센터로 연락해 주세요. 분쟁은 관계 법령 및 소비자분쟁해결기준에 따릅니다.</p>
 
       <h3>사업자 정보</h3>
@@ -2029,7 +2089,7 @@ async function homeVerify() {
   if (inp.value !== v) inp.value = v;
   if (!v) { homeMsg("err", "교환코드를 입력해 주세요."); inp.focus(); return; }
   if (!CODE_RE.test(v)) {
-    homeMsg("err", "형식이 올바르지 않아요. <b>CHII-XXXX-XXXX</b> 형태로 입력해 주세요.");
+    homeMsg("err", "형식이 올바르지 않아요. <b>POKO-XXXX-XXXX</b> 형태로 입력해 주세요.");
     inp.focus();
     return;
   }
@@ -2148,6 +2208,10 @@ async function bootCustomer() {
   });
   $("#btnDraw").addEventListener("click", doDraw);
   $("#btnQJoin").addEventListener("click", joinQueue);
+  $("#btnPickGo").addEventListener("click", pickBarGo);
+  window.addEventListener("scroll", queuePickBar, { passive: true });
+  window.addEventListener("resize", queuePickBar, { passive: true });
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", queuePickBar);
 
   // 결과 모달
   $("#resClose").addEventListener("click", closeResult);
