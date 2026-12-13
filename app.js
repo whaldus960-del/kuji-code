@@ -109,6 +109,7 @@ const state = {
   maps: {},            // sid -> {total, taken:Set, today}
   recent: {},          // sid -> rows
   sid: null,
+  view: "home",        // home | detail
   redeemed: null,
   agree: false,
   pick: null,
@@ -132,6 +133,7 @@ function toast(msg) {
 /* ---------------- screens / modals ---------------- */
 function showScreen(name) {
   $("#scHome").hidden = name !== "home";
+  $("#scDetail").hidden = name !== "detail";
   $("#scAdmin").hidden = name !== "admin";
   window.scrollTo(0, 0);
 }
@@ -183,62 +185,76 @@ function renderSeries() {
     return;
   }
   wrap.innerHTML = state.series.map(s => {
-    const on = s.id === state.sid;
     const left = Number(s.remaining) || 0;
     const total = Number(s.total) || 0;
-    return `<button class="scard${on ? " on" : ""}${left > 0 ? "" : " out"}" data-sid="${esc(s.id)}" type="button" aria-pressed="${on}">
-      <span class="stop"><span class="vol">${s.vol}탄</span><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span></span>
+    return `<button class="scard${left > 0 ? "" : " out"}" data-sid="${esc(s.id)}" type="button">
+      <span class="stop"><span class="vol">${s.vol}탄</span><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5" /></svg></span></span>
       <span class="cv"><img src="${esc(s.cover)}" alt="${esc(s.short)}" loading="lazy"></span>
       <span class="nm">${esc(s.short)}</span>
       <span class="pr">${Number(s.price_krw) > 0 ? `<b>${fmt(s.price_krw)}원</b> / 회` : ""}</span>
       <span class="rm${left > 0 ? "" : " out"}">${left > 0 ? `<b>${fmt(left)}</b> / ${fmt(total)}장` : "완판"}</span>
     </button>`;
   }).join("");
-  $$(".scard", wrap).forEach(b => b.addEventListener("click", () => selectSeries(b.dataset.sid, true)));
+  $$(".scard", wrap).forEach(b => b.addEventListener("click", () => openSeries(b.dataset.sid)));
 }
 
-/* ---------------- prizes ---------------- */
+/* ---------------- prizes (detail view) ---------------- */
+function prizeBar(rem, tot) {
+  const pct = tot > 0 ? Math.max(0, Math.min(100, Math.round(rem / tot * 100))) : 0;
+  return `<div class="bar"><span class="tr"><i style="width:${pct}%"></i></span><span class="tx">${rem > 0 ? `${rem} / ${tot}` : "완판"}</span></div>`;
+}
 function renderPrizes() {
   const rows = state.lineup[state.sid] || [];
   const s = seriesOf(state.sid);
+
+  // 상세 화면 상단 시리즈 정보
+  if (s) {
+    $("#dVol").textContent = s.vol + "탄";
+    $("#dName").textContent = s.short;
+    $("#dPrice").textContent = Number(s.price_krw) > 0 ? fmt(s.price_krw) : "—";
+    $("#dLeft").textContent = fmt(Number(s.remaining) || 0);
+    const cover = $("#dCover");
+    if (cover.getAttribute("data-cover") !== s.cover) {
+      cover.setAttribute("data-cover", s.cover);
+      cover.src = s.cover;
+      cover.alt = s.short;
+    }
+  }
   $("#topVol").textContent = s ? s.vol + "탄" : "—";
-  $("#selName").textContent = s ? s.short : "시리즈를 불러오는 중";
-  $("#selVol").textContent = s ? s.vol + "탄" : "";
+  $("#lineupCount").textContent = rows.length ? `${rows.length}종 · 남은 수량 기준` : "—";
+
   const last = rows.find(r => r.grade === "last");
   const top = [];
   if (last) top.push(last);
-  const second = rows.find(r => r !== last && !(last && r.name === last.name)) || rows.find(r => r !== last);
+  const second = rows.find(r => r !== last && r.grade === "A") || rows.find(r => r !== last);
   if (second) top.push(second);
-  const rest = rows.filter(r => !top.includes(r));
-  const shown = state.listOpen ? rest : rest.slice(0, 5);
 
   $("#prizeTop").innerHTML = top.map(g => {
     const rem = Number(g.remaining) || 0, tot = Number(g.total) || 0;
-    const pct = tot > 0 ? Math.max(0, Math.min(100, Math.round(rem / tot * 100))) : 0;
     const cls = g.grade === "last" ? "g-last" : isSpGrade(g.grade) ? "g-sp" : g.grade === "A" ? "g-a" : "g-b";
     return `<div class="pc${rem > 0 ? "" : " out"}">
       <div class="im"><span class="g ${cls}">${esc(gradeLabel(g.grade))}</span><img src="${esc(thumbSrc(g.img))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${esc(g.img)}'"></div>
       <div class="c">
         <div class="n">${esc(g.name)}</div>
         <div class="v">참고가 <b>${fmt(g.value_krw)}원</b></div>
-        <div class="bar"><span class="tr"><i style="width:${pct}%"></i></span><span class="tx">${rem > 0 ? `${rem} / ${tot}` : "완판"}</span></div>
+        ${prizeBar(rem, tot)}
       </div>
     </div>`;
   }).join("") || `<div class="empty">라인업을 불러오는 중…</div>`;
 
-  $("#prizeList").innerHTML = shown.map(g => {
-    const rem = Number(g.remaining) || 0;
-    return `<div class="li${rem > 0 ? "" : " out"}">
-      <span class="g${gradeCls(g.grade) ? " " + gradeCls(g.grade) : ""}">${esc(gradeLabel(g.grade))}</span>
-      <span class="th"><img src="${esc(thumbSrc(g.img))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${esc(g.img)}'"></span>
-      <span class="nm">${esc(g.name)}</span>
-      <span class="rt">${rem > 0 ? `<b>${rem}</b> / ${g.total}` : "완판"}</span>
+  // 전체 라인업: 2열 큰 카드 (정사각 썸네일 assets/th 우선, 없으면 원본)
+  $("#prizeGrid").innerHTML = rows.map(g => {
+    const rem = Number(g.remaining) || 0, tot = Number(g.total) || 0;
+    const cls = g.grade === "last" ? "g-last" : isSpGrade(g.grade) ? "g-sp" : g.grade === "A" ? "g-a" : g.grade === "B" ? "g-b" : "g-plain";
+    return `<div class="pbig${rem > 0 ? "" : " out"}">
+      <div class="im"><span class="g ${cls}">${esc(gradeLabel(g.grade))}</span><img src="${esc(thumbSrc(g.img))}" alt="${esc(g.name)}" loading="lazy" onerror="this.onerror=null;this.src='${esc(g.img)}'"></div>
+      <div class="c">
+        <div class="n">${esc(g.name)}</div>
+        <div class="v">참고가 <b>${fmt(g.value_krw)}원</b></div>
+        ${prizeBar(rem, tot)}
+      </div>
     </div>`;
-  }).join("") + (rest.length > 5
-    ? `<button class="li more" id="btnListMore" type="button">${state.listOpen ? "라인업 접기" : `라인업 ${rows.length}종 전체 보기`}
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${state.listOpen ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"}"/></svg>
-      </button>`
-    : "");
+  }).join("") || `<div class="empty">라인업을 불러오는 중…</div>`;
 
   const lastPrize = rows.find(r => r.grade === "last");
   if (lastPrize) {
@@ -465,10 +481,16 @@ async function verifyCode(auto) {
     state.redeemed = res;
     state.pick = null;
     $("#codeClear").hidden = false;
-    renderAll();
-    await Promise.all([ensureLineup(state.sid), loadMap(state.sid), loadRecent(state.sid)]);
-    renderAll();
-    setTimeout(() => scrollToEl($("#stage")), 80);
+
+    if (seriesOf(res.series_id)) {
+      // 코드가 확인되면 그 시리즈 상세 화면으로 들어가 교환 티켓을 연다
+      await openSeries(res.series_id, { push: true });
+    } else {
+      renderAll();
+      await Promise.all([ensureLineup(state.sid), loadMap(state.sid), loadRecent(state.sid)]);
+      renderAll();
+    }
+    setTimeout(() => scrollToEl($("#stage")), 100);
     return true;
   } catch (e) {
     setMsg("err", ICON_ERR + "<span>" + esc(errText(e)) + "</span>");
@@ -542,10 +564,29 @@ function renderAll() {
   renderCodeMsg();
 }
 
-/* ---------------- series select ---------------- */
-async function selectSeries(sid, jump) {
-  if (!seriesOf(sid)) return;
-  if (state.busy) return;
+/* ---------------- view navigation (홈 ↔ 시리즈 상세) ---------------- */
+function navUrl(sid) {
+  const u = new URL(location.href);
+  u.searchParams.delete("code");
+  if (sid) u.searchParams.set("series", sid);
+  else u.searchParams.delete("series");
+  return u.pathname + (u.search || "") + (u.hash || "");
+}
+function placeCodeSection(where) {
+  const sec = $("#codeSection");
+  const host = where === "detail" ? $("#codeHostDetail") : $("#codeHostHome");
+  if (sec && host && sec.parentElement !== host) host.appendChild(sec);
+}
+function placeStage(where) {
+  const st = $("#stage");
+  const host = where === "detail" ? $("#stageHostDetail") : $("#stageHostHome");
+  if (st && host && st.parentElement !== host) host.appendChild(st);
+}
+
+async function openSeries(sid, opts) {
+  const o = opts || {};
+  if (!seriesOf(sid) || state.busy) return;
+  const first = state.view !== "detail";
   state.sid = sid;
   state.pick = null;
   if (state.redeemed && state.redeemed.series_id !== sid) {
@@ -555,15 +596,33 @@ async function selectSeries(sid, jump) {
     $("#codeMsg").hidden = true;
     toast("시리즈를 바꿔 코드를 다시 확인해 주세요");
   }
+  state.view = "detail";
+  placeCodeSection("detail");
+  placeStage("detail");
+  showScreen("detail");
   renderAll();
   renderTicker();
-  if (jump) scrollToEl($("#prizeSection"));
+  if (o.push !== false) {
+    if (first) history.pushState({ view: "detail", sid }, "", navUrl(sid));
+    else history.replaceState({ view: "detail", sid }, "", navUrl(sid));
+  }
   await Promise.all([ensureLineup(sid), state.maps[sid] ? null : loadMap(sid), loadRecent(sid)]);
   renderAll();
-  // 라인업을 받아 화면 높이가 바뀌었으면 경품 위치로 한 번 더 맞춤
-  if (jump) {
-    const top = $("#prizeSection").getBoundingClientRect().top;
-    if (Math.abs(top - 70) > 26) scrollToEl($("#prizeSection"));
+}
+
+function goHome(opts) {
+  const o = opts || {};
+  state.view = "home";
+  placeCodeSection("home");
+  placeStage("home");
+  showScreen("home");
+  renderAll();
+  renderTicker();
+  if (o.push) history.pushState({ view: "home" }, "", navUrl(null));
+  const target = $("#seriesSection");
+  if (target) {
+    const top = target.getBoundingClientRect().top + window.scrollY - 62;
+    window.scrollTo(0, Math.max(0, top));
   }
 }
 
@@ -1284,12 +1343,6 @@ async function bootCustomer() {
   });
   $("#btnVerify").addEventListener("click", () => verifyCode(false));
 
-  $("#prizeList").addEventListener("click", e => {
-    if (!e.target.closest("#btnListMore")) return;
-    state.listOpen = !state.listOpen;
-    renderPrizes();
-  });
-
   $("#numgrid").addEventListener("click", e => {
     const b = e.target.closest(".n");
     if (!b || b.classList.contains("taken")) return;
@@ -1308,19 +1361,17 @@ async function bootCustomer() {
       setTimeout(() => scrollToEl($("#stage")), 80);
     }
   });
-  $("#btnUpSeries").addEventListener("click", () => {
-    scrollToEl($("#seriesSection"));
-    const grid = $("#seriesList");
-    grid.classList.remove("flash");
-    void grid.offsetWidth;
-    grid.classList.add("flash");
-    setTimeout(() => grid.classList.remove("flash"), 1100);
+  // 상세 화면 → 홈(시리즈 목록) 복귀
+  $("#btnBackHome").addEventListener("click", () => {
+    if (history.state && history.state.view === "detail") history.back();
+    else goHome({ push: false });
   });
   $("#resultModal").addEventListener("click", e => { if (e.target.id === "resultModal") closeResult(); });
 
   // 봉인 안내
   const openSeal = () => openModal($("#sealModal"));
   $("#btnSeal").addEventListener("click", openSeal);
+  $("#btnSealDetail").addEventListener("click", openSeal);
   $("#pillSeal").addEventListener("click", openSeal);
   $("#pillSeal").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") openSeal(); });
   $("#sealClose").addEventListener("click", () => closeModal($("#sealModal")));
@@ -1352,13 +1403,26 @@ async function bootCustomer() {
 
   // 다른 손님의 뽑기·재고를 주기적으로 반영
   setInterval(async () => {
-    if (document.visibilityState !== "visible" || state.busy || $("#scHome").hidden) return;
-    await Promise.all([loadMap(state.sid), loadRecent(state.sid)]);
-    renderHeroStats();
-    renderGrid();
-    renderTicker();
-    if (!state.pick) renderStage();
+    if (document.visibilityState !== "visible" || state.busy) return;
+    if (state.view === "detail" && !$("#scDetail").hidden || state.view === "home" && !$("#scHome").hidden) {
+      await Promise.all([loadMap(state.sid), loadRecent(state.sid)]);
+      renderAll();
+      renderTicker();
+    }
   }, 30000);
+
+  // 브라우저·모바일 뒤로가기: 상세 → 홈
+  window.addEventListener("popstate", () => {
+    const sid = new URLSearchParams(location.search).get("series");
+    if (sid && seriesOf(sid)) openSeries(sid, { push: false });
+    else if (state.view === "detail") goHome({ push: false });
+  });
+
+  // 히스토리 기준점은 항상 홈으로 두고, 시리즈 딥링크만 상세로 진입
+  try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
+  try { history.replaceState({ view: "home" }, "", navUrl(null)); } catch (e) {}
+  const deepSid = params.get("series");
+  if (deepSid && seriesOf(deepSid)) openSeries(deepSid, { push: true });
 
   const c = params.get("code");
   if (c) {

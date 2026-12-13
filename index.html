@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://whaldus960-del.github.io/kuji-code/">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1524'/%3E%3Cpath d='M14 26v-3a2 2 0 0 1 2-2h32a2 2 0 0 1 2 2v3a6 6 0 0 0 0 12v3a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2v-3a6 6 0 0 0 0-12Z' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M38 21v4M38 31v3M38 40v3' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261213-3">
+<link rel="stylesheet" href="styles.css?v=20261213-4">
 </head>
 <body>
 <div class="app" id="app">
@@ -71,7 +71,8 @@
     </div>
     <div class="series" id="seriesList"></div>
 
-    <section class="code">
+    <div id="codeHostHome" class="code-host">
+    <section class="code" id="codeSection">
       <div class="ch">
         <label for="codeInput">교환코드 <span>입력</span></label>
         <span class="hint">톡톡·문자로 받은 코드</span>
@@ -94,26 +95,9 @@
         <span id="metaLeft">코드 확인 전</span>
       </div>
     </section>
-
-    <div class="selbar" id="prizeSection">
-      <span class="sc">
-        <span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span>
-        <b id="selName">—</b>
-        <span class="v" id="selVol"></span>
-      </span>
-      <button class="upbtn" id="btnUpSeries" type="button">
-        다른 시리즈 선택
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
-      </button>
     </div>
 
-    <div class="shead after-sel">
-      <h2><small>TOP PRIZE · <span id="topVol">1탄</span></small>이번 박스 주목할 경품</h2>
-      <span class="r">참고가 기준</span>
-    </div>
-    <div class="grid2" id="prizeTop"></div>
-    <div class="list" id="prizeList"></div>
-
+    <div id="stageHostHome">
     <section class="stage" id="stage" hidden>
       <div class="stage-head">
         <span class="k">REDEEM TICKET <b id="stageSeries">—</b></span>
@@ -165,6 +149,7 @@
       </button>
       <p class="stage-hint" id="stageHint">코드를 확인하면 티켓 번호가 열립니다</p>
     </section>
+    </div>
 
     <div class="trust seal-note">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg>
@@ -204,6 +189,62 @@
       결제·배송·환불은 네이버 스마트스토어 주문 내역에서 처리됩니다.</p>
       <p class="foot-links"><a href="#" data-legal="guide">이용안내</a><span>·</span><a href="#" data-legal="terms">이용약관</a><span>·</span><a href="#" data-legal="privacy">개인정보처리방침</a><span>·</span><a href="#" data-legal="business">사업자정보</a></p>
       <p class="foot-dim">교환코드 전용 페이지 · <a href="?admin=1">관리자</a></p>
+    </footer>
+  </section>
+
+  <!-- ========================================================== DETAIL -->
+  <section class="screen detail" id="scDetail" hidden>
+    <div class="dnav">
+      <button class="dback" id="btnBackHome" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        전체 시리즈
+      </button>
+      <button class="seal" id="btnSealDetail" type="button">
+        <span class="dot"></span><b>SEALED</b><span>봉인 이상없음</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+
+    <div class="dhead">
+      <span class="dcover"><img id="dCover" alt="" loading="lazy"></span>
+      <div class="dinfo">
+        <span class="dvol" id="dVol">1탄</span>
+        <h2 id="dName">시리즈</h2>
+        <div class="dstats">
+          <span><b id="dPrice">—</b>원 <i>/ 회</i></span>
+          <span class="sep"></span>
+          <span>남은 <b id="dLeft">—</b>장</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="shead d-shead">
+      <h2><small>TOP PRIZE · <span id="topVol">1탄</span></small>이번 박스 주목할 경품</h2>
+      <span class="r">참고가 기준</span>
+    </div>
+    <div class="grid2" id="prizeTop"></div>
+
+    <div class="shead d-shead">
+      <h2><small>LINEUP</small>전체 경품 라인업</h2>
+      <span class="r" id="lineupCount">—</span>
+    </div>
+    <div class="pgrid" id="prizeGrid"></div>
+
+    <div id="codeHostDetail" class="code-host"></div>
+    <div id="stageHostDetail"></div>
+
+    <div class="trust seal-note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg>
+      <span>모든 티켓은 <b>개봉 전 봉인</b> 상태로 보관되며, 뜯긴 번호와 당첨 기록이 실시간으로 남습니다.</span>
+    </div>
+
+    <footer class="foot">
+      <p>스토어 <b>포코코드</b> · 사업자 상호 초연 · 대표 조미연 · 사업자등록번호 396-21-01389<br>
+      통신판매업 신고 제2026-서울마포-1412호 · 고객센터 02-716-7778<br>
+      전자우편 pokokuji.kr@gmail.com<br>
+      서울특별시 마포구 마포대로 73, 에스케이허브그린 1714호<br>
+      결제·배송·환불은 네이버 스마트스토어 주문 내역에서 처리됩니다.</p>
+      <p class="foot-links"><a href="#" data-legal="guide">이용안내</a><span>·</span><a href="#" data-legal="terms">이용약관</a><span>·</span><a href="#" data-legal="privacy">개인정보처리방침</a><span>·</span><a href="#" data-legal="business">사업자정보</a></p>
     </footer>
   </section>
 
@@ -392,6 +433,6 @@
 
   <div class="toast" id="toast" hidden></div>
 </div>
-<script src="app.js?v=20261213-2"></script>
+<script src="app.js?v=20261213-4"></script>
 </body>
 </html>
