@@ -133,6 +133,10 @@ let toastTimer = null;
 function toast(msg) {
   const el = $("#toast");
   el.textContent = msg;
+  const bar = $("#dbar");
+  const pick = $("#pickBar");
+  const above = (bar && !bar.hidden) || (pick && !pick.hidden);
+  el.classList.toggle("above-bar", !!above);
   el.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.hidden = true; }, 2600);

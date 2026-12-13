@@ -907,8 +907,10 @@ h1 em{font-style:normal;color:var(--blue)}
   background:rgba(14,21,36,.94);color:#fff;font-size:11px;font-weight:600;
   padding:10px 15px;border-radius:10px;line-height:1.45;text-align:center;
   box-shadow:0 16px 30px -16px rgba(0,0,0,.5);
-  animation:toast .22s ease;
+  animation:toast .22s ease;transition:bottom .18s ease;
 }
+/* 하단 고정 바(상세 구매·코드입력 / 선택한 번호 뽑기)가 보일 때는 그 위로 띄운다 */
+.toast.above-bar{bottom:calc(84px + env(safe-area-inset-bottom))}
 
 /* ------------------------------------------------------------- admin */
 .admin{background:var(--bg);min-height:100vh}
