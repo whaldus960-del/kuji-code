@@ -1157,3 +1157,47 @@ h1 em{font-style:normal;color:var(--blue)}
 @media (min-width:900px){
   .pz-sheet{max-height:min(88vh,860px)}
 }
+
+/* ------------------------------------------------------------- last-10 queue
+   잔여 1~10장(라스트상 경쟁 구간)에서만 켜지는 2분 대기열 */
+.turnbar{
+  display:block;margin:0 0 11px;padding:9px 11px;border-radius:10px;
+  background:linear-gradient(90deg,#eef3ff,#f8faff);border:1px solid #dbe4fb;
+}
+.turnbar .tbx{display:block;font-size:10px;font-weight:700;color:#2b3a55;letter-spacing:-.02em}
+.turnbar .tbx b{color:var(--blue);font-weight:900}
+.turnbar em{
+  font-style:normal;font-family:Meta;font-size:13.5px;letter-spacing:.05em;
+  font-variant-numeric:tabular-nums;color:#0e1524;
+}
+.turnbar .tbl{display:block;height:2.5px;border-radius:2px;background:#dfe7fb;margin-top:7px;overflow:hidden}
+.turnbar .tbl i{display:block;height:100%;width:100%;background:var(--blue);transition:width .25s linear}
+.turnbar.urgent{background:linear-gradient(90deg,#fff0ec,#fff8f6);border-color:#f6d6cd}
+.turnbar.urgent .tbx b,.turnbar.urgent em{color:#d04a33}
+.turnbar.urgent .tbl i{background:#e0603f}
+
+.qcard{
+  margin-top:12px;border:1px solid #e6eaf3;border-radius:12px;padding:13px 13px 12px;
+  background:radial-gradient(120% 120% at 0% 0%,#f4f7ff,#fff 58%);
+}
+.qc-top{display:flex;align-items:center;justify-content:space-between}
+.qc-k{font-size:8px;letter-spacing:.18em;font-weight:800;color:var(--blue)}
+.qc-rem{font-size:8.5px;color:var(--ink3)}
+.qc-rem b{color:#0e1524;font-size:11px;font-variant-numeric:tabular-nums}
+.qcard h3{font-size:13.5px;font-weight:800;letter-spacing:-.045em;margin:8px 0 0}
+.qc-sub{font-size:10px;color:var(--ink2);margin:5px 0 0}
+.qc-sub b{color:var(--blue);font-family:Meta;font-size:12.5px;letter-spacing:.04em;font-weight:400}
+.qc-track{height:4px;border-radius:3px;background:#e9eef8;margin-top:10px;overflow:hidden}
+.qc-track i{display:block;height:100%;width:0;border-radius:3px;
+  background:linear-gradient(90deg,#2447f0,#7a97ff);transition:width .45s ease}
+.qc-note{font-size:8.8px;color:var(--ink3);margin:9px 0 0;line-height:1.6;word-break:keep-all}
+.qc-wait{display:flex;align-items:center;gap:5px;margin-top:9px;font-size:8.2px;color:var(--ink3)}
+.qc-wait i{width:5px;height:5px;border-radius:50%;background:#12b98c;animation:qPulse 1.7s ease-in-out infinite}
+@keyframes qPulse{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+@media (prefers-reduced-motion:reduce){.qc-wait i{animation:none}}
+.qc-btn{
+  margin-top:11px;width:100%;height:40px;border-radius:9px;background:var(--blue);
+  color:#fff;font-size:12px;font-weight:800;letter-spacing:-.02em;
+  box-shadow:0 10px 22px -14px rgba(36,71,240,.95);
+}
+.qc-btn:active{transform:scale(.985)}

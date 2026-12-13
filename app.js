@@ -114,6 +114,11 @@ const state = {
   view: "home",        // home | detail
   redeemed: null,
   queue: [],            // 다중 코드: [{code, tickets, used, left, ...}] (앞에서부터 순서대로 소모)
+  session: null,         // 대기열 세션 키 (탭 단위)
+  qinfo: null,           // 마지막 대기열 상태 {active, turn, ahead, remaining, expires_in, ...}
+  qSeen: false,          // 이 탭이 줄을 선 적이 있는지 (만료 안내 문구 분기)
+  qDeadline: 0,          // 내 차례 2분 타이머 종료 시각 (로컬 ms)
+  qExpiring: false,
   agree: false,
   pick: null,
   busy: false,
@@ -457,6 +462,7 @@ function pickNumber(n) {
   const m = state.maps[state.sid];
   if (!m || m.taken.has(n)) return;
   if (!state.redeemed || state.busy) return;
+  if (state.qinfo && state.qinfo.active && !state.qinfo.turn) return;   // 대기 중에는 번호 선택 불가
   state.pick = state.pick === n ? null : n;
   $$("#numgrid .n").forEach(b => b.classList.toggle("on", Number(b.dataset.n) === state.pick));
   $("#pickLabel").innerHTML = `선택 <b>${state.pick ? state.pick : "—"}</b>`;
@@ -471,6 +477,8 @@ function stageMode() {
   if ((Number(state.redeemed.left) || 0) <= 0) return "used";
   const s = seriesOf(state.redeemed.series_id);
   if (s && (Number(s.remaining) || 0) <= 0) return "soldout";
+  const q = state.qinfo;
+  if (q && q.active && !q.turn) return "queued";
   return "ready";
 }
 
@@ -507,11 +515,25 @@ function renderStage() {
     : (s ? `No. — / ${pad2(Number(s.total) || 0)}` : "No. — / —");
 
   // 동의 박스
-  $("#agreeBox").hidden = !(r && (Number(r.left) || 0) > 0 && mode !== "soldout");
+  const queued = mode === "queued";
+  $("#agreeBox").hidden = queued || !(r && (Number(r.left) || 0) > 0 && mode !== "soldout");
   if (!$("#agreeBox").hidden) $("#agreeChk").checked = state.agree;
 
+  // 라스트 10장 대기열: 번호판·동의·뽑기 버튼은 내 차례에만
+  const board = $("#stage .pickhead");
+  const legend = $("#stage .legend");
+  if (board) board.hidden = queued;
+  $("#numgrid").hidden = queued;
+  if (legend) legend.hidden = queued;
+  btn.hidden = queued;
+  const bar = $("#turnBar");
+  if (bar) {
+    bar.hidden = !(state.qinfo && state.qinfo.active && state.qinfo.turn && mode === "ready");
+    if (!bar.hidden) tickTurn();
+  }
+
   // 단계 표시
-  const stepOn = mode === "drawing" ? 3 : (r ? (mode === "ready" ? 2 : 3) : 1);
+  const stepOn = mode === "drawing" ? 3 : (r ? ((mode === "ready" || mode === "queued") ? 2 : 3) : 1);
   $$("#steps .step").forEach(el => {
     const n = Number(el.dataset.s);
     el.classList.toggle("on", n === stepOn && mode !== "used");
@@ -544,6 +566,8 @@ function renderStage() {
   } else if (mode === "drawing") {
     tx.textContent = "뜯는 중…";
     hint.textContent = "잠시만 기다려 주세요";
+  } else if (mode === "queued") {
+    hint.textContent = "내 차례가 되면 번호판이 열립니다";
   } else if (mode === "ready") {
     ct.textContent = `남은 ${r.left}회`;
     if (!state.agree) {
@@ -560,6 +584,7 @@ function renderStage() {
     }
   }
   if (canPick && !state.pick && state.agree) label.innerHTML = `선택 <b>—</b>`;
+  renderQueueCard();
 }
 
 /* ---------------- code / verify ---------------- */
@@ -703,6 +728,9 @@ function resetRedeem() {
   state.redeemed = null;
   state.queue = [];
   state.pick = null;
+  state.qinfo = null;
+  state.qSeen = false;
+  state.qDeadline = 0;
   const msg = $("#codeMsg");
   if (msg) msg.hidden = true;
   renderAll();
@@ -747,7 +775,7 @@ async function verifyCode(auto) {
     for (const f of filled) {
       let res;
       try {
-        res = await rpc("ck_redeem", { p_code: f.v });
+        res = await rpc("ck_redeem", { p_code: f.v, p_session: state.session });
       } catch (e) {
         return fail(f.k, `<b>${nthCode(f.k)}</b>를 확인하지 못했어요. ${esc(errText(e))}`);
       }
@@ -773,7 +801,8 @@ async function verifyCode(auto) {
         code: res.code, series_id: res.series_id,
         series_vol: res.series_vol, series_short: res.series_short,
         tickets: Number(res.tickets) || 0, used: Number(res.used) || 0, left,
-        series_remaining: Number(res.series_remaining) || 0
+        series_remaining: Number(res.series_remaining) || 0,
+        queue: res.queue || null
       });
     }
 
@@ -781,6 +810,10 @@ async function verifyCode(auto) {
     state.queue = rows;
     state.redeemed = aggregateQueue(rows);
     state.pick = null;
+    const qres = rows.map(c => c.queue).find(q => q && q.active) || null;
+    if (!qres) state.qSeen = false;
+    state.qinfo = qres;
+    if (qres) state.qDeadline = qres.turn ? Date.now() + (Number(qres.expires_in) || 120) * 1000 : 0;
     toggleRowClear();
     if (first.series_id !== state.sid) {
       state.sid = first.series_id;
@@ -797,6 +830,7 @@ async function verifyCode(auto) {
       renderAll();
     }
     if (rows.length > 1) toast(`${rows.length}개 코드 · 총 ${state.redeemed.tickets}회 확인 완료`);
+    if (qres) { toast("라스트 10장 구간이에요 · 대기열로 진행합니다"); refreshQueue(); }
     setTimeout(() => scrollToEl($("#stage")), 100);
     return true;
   } catch (e) {
@@ -925,6 +959,9 @@ async function openSeries(sid, opts) {
   if (state.redeemed && state.redeemed.series_id !== sid) {
     state.redeemed = null;
     state.queue = [];
+    state.qinfo = null;
+    state.qSeen = false;
+    state.qDeadline = 0;
     $("#codeInput").value = "";
     $("#codeClear").hidden = true;
     $("#codeMsg").hidden = true;
@@ -957,6 +994,125 @@ function goHome(opts) {
     const top = target.getBoundingClientRect().top + window.scrollY - 62;
     window.scrollTo(0, Math.max(0, top));
   }
+}
+
+/* ---------------- 라스트 10장 2분 대기열 ----------------
+   잔여 티켓이 1~10장일 때만 켜집니다. 11장 이상이면 예전과 똑같이 바로 뽑습니다.
+   · 코드 확인(ck_redeem) 성공 → 이 탭의 세션이 자동으로 줄을 섭니다.
+   · 1순위만 번호판이 열리고 2분 카운트다운, 2순위부터는 대기 카드. */
+function sessionId() {
+  const KEY = "kujicode.session.v1";
+  try {
+    let v = sessionStorage.getItem(KEY);
+    if (!v) {
+      v = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+        : "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      sessionStorage.setItem(KEY, v);
+    }
+    return v;
+  } catch (e) { return "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+}
+
+function setQueue(q) {
+  const prev = state.qinfo;
+  state.qinfo = (q && q.active) ? q : null;
+  const cur = state.qinfo;
+  if (cur && cur.joined) state.qSeen = true;
+  if (cur && cur.turn) state.qDeadline = Date.now() + (Number(cur.expires_in) || 120) * 1000;
+  else state.qDeadline = 0;
+  if (cur && cur.turn && !(prev && prev.turn)) {
+    state.qExpiring = false;
+    if (prev) toast("내 차례예요! 2분 안에 티켓을 골라 주세요");
+  }
+  renderStage();
+}
+
+function renderQueueCard() {
+  const el = $("#queueCard");
+  if (!el) return;
+  const q = state.qinfo;
+  const r = state.redeemed;
+  const show = !!(q && q.active && r && (Number(r.left) || 0) > 0 && stageMode() === "queued");
+  el.hidden = !show;
+  if (!show) return;
+  const rem = Math.max(0, Number(q.remaining) || 0);
+  const joined = !!q.joined;
+  const ahead = Math.max(0, Number(q.ahead) || 0);
+  const wait = Math.max(Number(q.waiting) || 1, 1);
+  $("#qcTitle").textContent = `라스트상 경쟁 구간(남은 ${rem}장) 대기열`;
+  $("#qcRem").textContent = String(rem);
+  $("#qcSub").innerHTML = joined
+    ? `내 앞 대기 <b>${ahead}</b>명 · 남은 차례 자동 안내`
+    : (state.qSeen
+        ? `순서가 끝났어요 · 다시 줄을 서면 맨 뒤에서 시작`
+        : `아직 줄을 서지 않았어요 · 번호판을 열려면 대기열 참여`);
+  $("#qcFill").parentElement.hidden = !joined;
+  $("#qcFill").style.width = joined ? Math.max(4, Math.round((1 - ahead / wait) * 100)) + "%" : "0%";
+  const expired = !joined && state.qSeen;
+  const btn = $("#btnQJoin");
+  btn.hidden = joined;
+  btn.textContent = expired ? "다시 줄 서기" : "대기열 참여";
+  $("#qcNote").textContent = joined
+    ? "차례가 되면 번호판이 자동으로 열립니다. 2분 안에 티켓을 골라 주세요."
+    : expired
+      ? "2분이 지나 순서가 넘어갔어요. 교환코드는 그대로 남아 있으니 다시 줄을 서면 맨 뒤에서 시작합니다."
+      : "라스트 10장 구간이라 대기열로 진행해요. 줄을 서면 순서대로 번호판이 열립니다.";
+  $("#qcWait").hidden = !joined;
+}
+
+/* 1순위 2분 카운트다운 */
+function tickTurn() {
+  const bar = $("#turnBar");
+  if (!bar || bar.hidden || !state.qDeadline) return;
+  const left = Math.max(0, state.qDeadline - Date.now());
+  const sec = Math.ceil(left / 1000);
+  $("#turnLeft").textContent = pad2(Math.floor(sec / 60)) + ":" + pad2(sec % 60);
+  const fill = $("#turnBarFill");
+  if (fill) fill.style.width = Math.max(0, Math.min(100, (left / 120000) * 100)) + "%";
+  bar.classList.toggle("urgent", sec <= 20);
+  if (left <= 0 && !state.busy && !state.qExpiring) {
+    state.qExpiring = true;
+    refreshQueue();
+  }
+}
+
+async function refreshQueue() {
+  const sid = state.sid;
+  if (!sid || !state.redeemed || state.busy) return;
+  try {
+    const q = await rpc("ck_queue_status", { p_series: sid, p_session: state.session });
+    const before = state.qinfo;
+    setQueue(q);
+    if (before && before.turn && !(q && q.turn) && q && q.active) {
+      toast("2분이 지나 순서가 넘어갔어요 · 코드는 그대로예요");
+    }
+    if (!q || !q.active) {
+      // 대기열이 꺼졌다(0장·11장 이상): 번호판을 서버 상태로 다시 맞춘다
+      await loadMap(sid);
+      renderAll();
+    }
+  } catch (e) { /* 다음 주기에 다시 */ }
+}
+
+async function joinQueue() {
+  const sid = state.sid;
+  if (!sid || state.busy) return;
+  const first = (state.queue || []).find(c => (Number(c.left) || 0) > 0) || (state.queue || [])[0];
+  try {
+    const r = await rpc("ck_queue_join", { p_series: sid, p_session: state.session, p_code: first ? first.code : null });
+    if (r && r.ok) { state.qSeen = true; setQueue(r.queue); toast("대기열에 등록했어요"); }
+    else if (r && r.reason === "closed") toast("이 시리즈는 현재 운영이 종료되었어요");
+  } catch (e) { toast(errText(e)); }
+}
+
+async function leaveQueue() {
+  const sid = state.sid;
+  if (!sid || !state.redeemed) return;
+  try {
+    const r = await rpc("ck_queue_leave", { p_series: sid, p_session: state.session });
+    if (r && r.ok) state.qinfo = null;
+    state.qDeadline = 0;
+  } catch (e) { /* 만료로도 정리된다 */ }
 }
 
 /* ---------------- draw ---------------- */
@@ -1044,7 +1200,7 @@ async function doDraw() {
 
   let res;
   try {
-    res = await rpc("ck_draw", { p_code: active.code, p_ticket_no: n });
+    res = await rpc("ck_draw", { p_code: active.code, p_ticket_no: n, p_session: state.session });
   } catch (e) {
     res = { __err: e };
   }
@@ -1060,17 +1216,25 @@ async function doDraw() {
       not_found: "코드를 다시 확인해 주세요.",
       revoked: "사용이 중지된 코드예요.",
       ticket_taken: "방금 다른 분이 뜯은 번호예요. 다른 번호를 골라 주세요.",
-      bad_ticket: "없는 티켓 번호예요. 다시 골라 주세요."
+      bad_ticket: "없는 티켓 번호예요. 다시 골라 주세요.",
+      queued: "아직 내 차례가 아니에요. 순서가 되면 번호판이 열립니다.",
+      queue: "라스트 10장 구간이라 대기열로 진행해요."
     };
     toast(res && res.__err ? errText(res.__err) : (map[reason] || "뽑기에 실패했어요. 다시 시도해 주세요."));
     if (reason === "ticket_taken" || reason === "bad_ticket") state.pick = null;
+    // 대기열 응답이 오면 화면을 바로 대기 상태로 맞춘다
+    if (res && res.queue) {
+      state.qSeen = true;
+      setQueue(res.queue);
+    }
+    if (reason === "queue") await joinQueue();
     // 서버 상태로 화면을 다시 맞춥니다. (큐에 든 코드 전부 재확인)
     try {
       const fresh = [];
       for (const c of state.queue) {
-        const again = await rpc("ck_redeem", { p_code: c.code });
+        const again = await rpc("ck_redeem", { p_code: c.code, p_session: state.session });
         if (again && again.ok) {
-          fresh.push({ ...c, tickets: Number(again.tickets) || 0, used: Number(again.used) || 0, left: Number(again.left) || 0, series_remaining: Number(again.series_remaining) || 0 });
+          fresh.push({ ...c, tickets: Number(again.tickets) || 0, used: Number(again.used) || 0, left: Number(again.left) || 0, series_remaining: Number(again.series_remaining) || 0, queue: again.queue || c.queue || null });
         }
       }
       if (fresh.length) {
@@ -1099,6 +1263,11 @@ async function doDraw() {
   state.redeemed = aggregateQueue(state.queue) || r;
   const s = seriesOf(res.series_id);
   if (s) s.remaining = Number(res.series_remaining) || 0;
+
+  // 대기열: 내 차례 2분 새로 시작 / 다 뜯었으면 자리 비우기
+  if (res.queue) { setQueue(res.queue); }
+  else if (!res.queue && state.qinfo) { state.qinfo = null; state.qDeadline = 0; }
+  if ((Number(state.redeemed.left) || 0) <= 0) leaveQueue();
 
   renderAll();
   showResult(res);
@@ -1661,6 +1830,7 @@ async function copyText(text, okMsg) {
 /* ---------------- customer boot ---------------- */
 async function bootCustomer() {
   try { state.agree = localStorage.getItem("kujicode.agree.v2") === "1"; } catch (e) { state.agree = false; }
+  state.session = sessionId();
 
   $("#agreeChk").addEventListener("change", e => {
     state.agree = e.target.checked;
@@ -1725,6 +1895,7 @@ async function bootCustomer() {
     pickNumber(Number(b.dataset.n));
   });
   $("#btnDraw").addEventListener("click", doDraw);
+  $("#btnQJoin").addEventListener("click", joinQueue);
 
   // 결과 모달
   $("#resClose").addEventListener("click", closeResult);
@@ -1801,6 +1972,22 @@ async function bootCustomer() {
     if ($("#stage").hidden || !state.redeemed) return;
     refreshBoard();
   }, 5000);
+
+  // 라스트 10장 대기열: 3.5초마다 내 순서를 확인 (내 차례가 되면 즉시 번호판 오픈)
+  setInterval(() => {
+    if (document.visibilityState !== "visible" || state.busy) return;
+    if (!state.qinfo || !state.qinfo.active) return;
+    if ($("#stage").hidden || !state.redeemed) return;
+    refreshQueue();
+  }, 3500);
+
+  // 1순위 2분 카운트다운
+  setInterval(tickTurn, 250);
+
+  // 탭을 닫거나 다른 곳으로 갈 때, 남은 티켓이 없으면 자리를 비워 다음 사람을 올린다
+  window.addEventListener("pagehide", () => {
+    if (state.qinfo && state.redeemed && (Number(state.redeemed.left) || 0) <= 0) leaveQueue();
+  });
 
   // 브라우저·모바일 뒤로가기: 상세 → 홈
   window.addEventListener("popstate", () => {

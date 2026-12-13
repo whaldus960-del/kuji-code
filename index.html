@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://whaldus960-del.github.io/kuji-code/">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1524'/%3E%3Cpath d='M14 26v-3a2 2 0 0 1 2-2h32a2 2 0 0 1 2 2v3a6 6 0 0 0 0 12v3a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2v-3a6 6 0 0 0 0-12Z' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M38 21v4M38 31v3M38 40v3' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261213-13">
+<link rel="stylesheet" href="styles.css?v=20261213-14">
 </head>
 <body>
 <div class="app" id="app">
@@ -195,6 +195,12 @@
         <span class="step" data-s="3"><i>3</i>뽑기</span>
       </div>
 
+      <div class="turnbar" id="turnBar" role="status" hidden>
+        <span class="tbx"><b>내 차례</b> · <em id="turnLeft">02:00</em> 안에 티켓을 선택해 주세요
+          <span class="tbl"><i id="turnBarFill"></i></span>
+        </span>
+      </div>
+
       <div class="tk">
         <div class="tk-r1"><span class="b">POKOCODE</span><span class="s" id="tkNo">No. — / —</span></div>
         <div class="tk-t" id="tkTitle">교환 티켓</div>
@@ -204,6 +210,19 @@
           <span class="barcode" aria-hidden="true"></span>
           <span class="no" id="tkCode">CHII-••••-••••</span>
         </div>
+      </div>
+
+      <div class="qcard" id="queueCard" role="status" hidden>
+        <div class="qc-top">
+          <span class="qc-k">LAST RUSH</span>
+          <span class="qc-rem">남은 <b id="qcRem">—</b>장</span>
+        </div>
+        <h3 id="qcTitle">라스트상 경쟁 구간(남은 10장) 대기열</h3>
+        <p class="qc-sub" id="qcSub">내 앞 대기 <b>0</b>명 · 남은 차례 자동 안내</p>
+        <div class="qc-track"><i id="qcFill"></i></div>
+        <p class="qc-note" id="qcNote">차례가 되면 번호판이 자동으로 열립니다. 2분 안에 티켓을 골라 주세요.</p>
+        <div class="qc-wait" id="qcWait"><i></i>3~4초마다 자동으로 확인 중</div>
+        <button class="qc-btn" id="btnQJoin" type="button" hidden>대기열 참여</button>
       </div>
 
       <div class="pickhead">
@@ -498,6 +517,6 @@
 
   <div class="toast" id="toast" hidden></div>
 </div>
-<script src="app.js?v=20261213-13"></script>
+<script src="app.js?v=20261213-14"></script>
 </body>
 </html>
