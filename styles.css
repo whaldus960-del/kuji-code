@@ -286,6 +286,32 @@ h1 em{font-style:normal;color:var(--blue)}
 .field input::placeholder{color:#a4b0c0;font-weight:700;letter-spacing:.08em}
 .field .x{width:26px;height:26px;display:grid;place-items:center;color:#c3cbd8;flex:0 0 auto}
 .field .x svg{width:13px;height:13px}
+/* 다중 코드 입력 (+ 코드 추가) */
+.fields{display:flex;flex-direction:column}
+.field .rn{
+  flex:0 0 auto;min-width:11px;font-size:9.5px;font-weight:800;color:#b3bece;
+  font-variant-numeric:tabular-nums;text-align:left;
+}
+.field .rm{width:26px;height:26px;display:grid;place-items:center;color:#bcc6d4;flex:0 0 auto}
+.field .rm svg{width:12px;height:12px}
+.field .rm:active{color:#8b97a9}
+.field.extra{height:42px}
+.field.extra input{font-size:15px}
+.field:focus-within{border-bottom-color:var(--blue)}
+.addcode{
+  width:100%;margin-top:8px;height:33px;border-radius:8px;
+  border:1px dashed #cdd7e6;background:#f7f9fd;color:#44587c;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  font-size:10.5px;font-weight:800;letter-spacing:-.01em;
+  transition:background .15s,border-color .15s;
+}
+.addcode .pc{font-size:13.5px;font-weight:900;line-height:1;color:var(--blue);margin-top:-1px}
+.addcode em{font-style:normal;font-size:8.5px;font-weight:800;color:#9aa7bb;letter-spacing:.02em}
+.addcode:active{background:#eef3fb;border-color:#b9c7dd}
+.addcode:disabled{opacity:.55;color:#98a5b8;background:#f4f6fa;border-style:solid}
+.addcode:disabled .pc{color:#9aa7bb}
+.field.shake{animation:shake .32s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 .cta{
   width:100%;margin-top:11px;height:47px;border-radius:9px;
   display:flex;align-items:center;justify-content:center;gap:7px;

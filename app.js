@@ -113,6 +113,7 @@ const state = {
   sid: null,
   view: "home",        // home | detail
   redeemed: null,
+  queue: [],            // 다중 코드: [{code, tickets, used, left, ...}] (앞에서부터 순서대로 소모)
   agree: false,
   pick: null,
   busy: false,
@@ -498,7 +499,9 @@ function renderStage() {
   $("#tkSub").textContent = s
     ? `포코코드 · ${s.vol}탄 ${fmt(Number(s.total) || 0)}장 한정 · 실물 배송`
     : "포코코드 · 실물 배송";
-  $("#tkCode").textContent = r ? r.code : "CHII-••••-••••";
+  $("#tkCode").textContent = r
+    ? (r.multi > 1 ? `${r.codes[0]} +${r.multi - 1}` : r.code)
+    : "CHII-••••-••••";
   $("#tkNo").textContent = r
     ? `No. ${pad2(Math.min(r.used + 1, r.tickets))} / ${pad2(r.tickets)}`
     : (s ? `No. — / ${pad2(Number(s.total) || 0)}` : "No. — / —");
@@ -589,64 +592,211 @@ function renderCodeMsg() {
   el.hidden = false;
   if (left > 0) {
     el.className = "code-msg ok";
-    el.innerHTML = ICON_OK + `<span><b>${r.series_vol}탄 ${esc(r.series_short)}</b> · ${r.tickets}회 코드 확인 완료 — 남은 <b>${left}회</b></span>`;
+    const scope = r.multi > 1 ? `${r.multi}개 코드 · 총 ${r.tickets}회` : `${r.tickets}회`;
+    el.innerHTML = ICON_OK + `<span><b>${r.series_vol}탄 ${esc(r.series_short)}</b> · ${scope} 코드 확인 완료 — 남은 <b>${left}회</b></span>`;
   } else {
     el.className = "code-msg err";
-    el.innerHTML = ICON_ERR + `<span>이 코드는 <b>${r.tickets}회를 모두 사용</b>했어요. 새 코드를 입력해 주세요.</span>`;
+    el.innerHTML = ICON_ERR + `<span>${r.multi > 1 ? `${r.multi}개 코드` : "이 코드"}는 <b>${r.tickets}회를 모두 사용</b>했어요. 새 코드를 입력해 주세요.</span>`;
   }
 }
 
-async function verifyCode(auto) {
-  const input = $("#codeInput");
-  const btn = $("#btnVerify");
-  const codeStr = normalize(input.value);
-  input.value = codeStr;
+/* ---------------- 다중 코드 입력 (최대 10개) ---------------- */
+const CODE_MAX = 10;
+const CODE_RE = /^CHII-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
+const nthCode = k => `${k + 1}번째 코드`;
 
-  if (!codeStr) {
+function codeInputs() { return Array.from($$("#codeFields input")); }
+function toggleRowClear() { $("#codeClear").hidden = $("#codeInput").value.length === 0; }
+
+function syncAddBtn() {
+  const n = codeInputs().length;
+  const btn = $("#btnAddCode");
+  if (!btn) return;
+  $("#addCodeCt").textContent = `${n} / ${CODE_MAX}`;
+  const full = n >= CODE_MAX;
+  btn.disabled = full;
+  btn.title = full ? `코드는 최대 ${CODE_MAX}개까지 입력할 수 있어요` : "";
+}
+
+function renumberRows() {
+  $$("#codeFields .field.extra").forEach((row, i) => {
+    const no = i + 2;
+    row.dataset.row = i + 1;
+    const rn = $(".rn", row); if (rn) rn.textContent = no;
+    const inp = $("input", row); if (inp) inp.setAttribute("aria-label", `${no}번째 교환코드`);
+    const rm = $(".rm", row); if (rm) rm.setAttribute("aria-label", `${no}번째 코드 삭제`);
+  });
+}
+
+function addCodeRow() {
+  const n = codeInputs().length;
+  if (n >= CODE_MAX) { toast(`코드는 최대 ${CODE_MAX}개까지 입력할 수 있어요`); return; }
+  const no = n + 1;
+  const row = document.createElement("div");
+  row.className = "field extra";
+  row.dataset.row = n;
+  row.innerHTML = `<span class="rn" aria-hidden="true">${no}</span>
+    <input type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
+           maxlength="14" placeholder="CHII-XXXX-XXXX" aria-label="${no}번째 교환코드">
+    <button class="rm" type="button" aria-label="${no}번째 코드 삭제">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>`;
+  $("#codeFields").appendChild(row);
+  renumberRows();
+  syncAddBtn();
+  const inp = $("input", row);
+  inp.focus();
+  try { inp.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+}
+
+function removeCodeRow(row) {
+  if (!row) return;
+  row.remove();
+  renumberRows();
+  syncAddBtn();
+  resetRedeem();
+}
+
+function clearExtraRows() {
+  $$("#codeFields .field.extra").forEach(r => r.remove());
+  renumberRows();
+  syncAddBtn();
+}
+
+/* 문제가 있는 입력칸을 흔들어 표시 */
+function markRow(k) {
+  const inputs = codeInputs();
+  const inp = inputs[k];
+  if (!inp) return;
+  const row = inp.closest(".field");
+  if (row) {
+    row.classList.remove("shake");
+    void row.offsetWidth;
+    row.classList.add("shake");
+    setTimeout(() => row.classList.remove("shake"), 700);
+  }
+  try { inp.focus(); } catch (e) {}
+}
+
+/* 코드 여러 개 → 화면이 쓰는 하나의 티켓 묶음으로 합산 */
+function aggregateQueue(queue) {
+  const list = (queue || []).filter(c => c && (Number(c.tickets) || 0) > 0);
+  if (!list.length) return null;
+  const first = list[0];
+  const tickets = list.reduce((a, c) => a + (Number(c.tickets) || 0), 0);
+  const used = list.reduce((a, c) => a + (Number(c.used) || 0), 0);
+  return {
+    code: list.length > 1 ? `${first.code} 외 ${list.length - 1}개` : first.code,
+    codes: list.map(c => c.code),
+    multi: list.length,
+    series_id: first.series_id,
+    series_vol: first.series_vol,
+    series_short: first.series_short,
+    tickets,
+    used,
+    left: Math.max(tickets - used, 0),
+    series_remaining: Number(first.series_remaining) || 0
+  };
+}
+
+function resetRedeem() {
+  state.redeemed = null;
+  state.queue = [];
+  state.pick = null;
+  const msg = $("#codeMsg");
+  if (msg) msg.hidden = true;
+  renderAll();
+}
+
+async function verifyCode(auto) {
+  const inputs = codeInputs();
+  const btn = $("#btnVerify");
+  const vals = inputs.map(i => normalize(i.value));
+  inputs.forEach((i, k) => { if (i.value !== vals[k]) i.value = vals[k]; });
+
+  // 값이 있는 칸만 검증 (빈 칸은 무시)
+  const filled = vals.map((v, k) => ({ v, k })).filter(f => !!f.v);
+  if (!filled.length) {
     setMsg("err", ICON_ERR + "<span>교환코드를 입력해 주세요.</span>");
-    input.focus();
+    inputs[0].focus();
     return false;
   }
-  if (!/^CHII-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(codeStr)) {
-    setMsg("err", ICON_ERR + "<span>코드 형식이 올바르지 않아요. <b>CHII-XXXX-XXXX</b> 형태로 입력해 주세요.</span>");
-    return false;
+  const many = filled.length > 1;
+  for (const f of filled) {
+    if (!CODE_RE.test(f.v)) {
+      setMsg("err", ICON_ERR + `<span>${many ? `<b>${nthCode(f.k)}</b> ` : ""}형식이 올바르지 않아요. <b>CHII-XXXX-XXXX</b> 형태로 입력해 주세요.</span>`);
+      markRow(f.k);
+      return false;
+    }
+  }
+  const seen = new Map();
+  for (const f of filled) {
+    if (seen.has(f.v)) {
+      setMsg("err", ICON_ERR + `<span><b>${nthCode(seen.get(f.v))}</b>와 <b>${nthCode(f.k)}</b>에 같은 코드가 들어갔어요. 서로 다른 코드를 넣어 주세요.</span>`);
+      markRow(f.k);
+      return false;
+    }
+    seen.set(f.v, f.k);
   }
 
   btn.disabled = true;
   btn.textContent = "확인 중…";
+  const rows = [];
+  const fail = (k, html) => { setMsg("err", ICON_ERR + `<span>${html}</span>`); markRow(k); return false; };
   try {
-    const res = await rpc("ck_redeem", { p_code: codeStr });
-    if (!res || !res.ok) {
-      const r = res && res.reason;
-      const map = {
-        format: "코드 형식이 올바르지 않아요. <b>CHII-XXXX-XXXX</b> 형태로 입력해 주세요.",
-        not_found: "등록되지 않은 코드예요. 톡톡·문자로 받은 코드를 다시 확인해 주세요.",
-        revoked: "사용이 중지된 코드예요. 스마트스토어 톡톡으로 문의해 주세요.",
-        closed: "이 시리즈는 현재 운영이 종료되었어요. 스마트스토어 톡톡으로 문의해 주세요."
-      };
-      setMsg("err", ICON_ERR + "<span>" + (map[r] || "코드를 확인하지 못했어요. 다시 시도해 주세요.") + "</span>");
-      return false;
+    for (const f of filled) {
+      let res;
+      try {
+        res = await rpc("ck_redeem", { p_code: f.v });
+      } catch (e) {
+        return fail(f.k, `<b>${nthCode(f.k)}</b>를 확인하지 못했어요. ${esc(errText(e))}`);
+      }
+      if (!res || !res.ok) {
+        const map = {
+          format: "형식이 올바르지 않아요. <b>CHII-XXXX-XXXX</b> 형태로 확인해 주세요.",
+          not_found: "등록되지 않은 코드예요. 톡톡·문자로 받은 코드를 다시 확인해 주세요.",
+          revoked: "사용이 중지된 코드예요. 스마트스토어 톡톡으로 문의해 주세요.",
+          closed: "이 시리즈는 현재 운영이 종료되었어요. 스마트스토어 톡톡으로 문의해 주세요."
+        };
+        const why = map[res && res.reason] || "코드를 확인하지 못했어요. 다시 시도해 주세요.";
+        return fail(f.k, many ? `<b>${nthCode(f.k)}</b> — ${why}` : why);
+      }
+      if (rows.length && res.series_id !== rows[0].series_id) {
+        return fail(f.k, `<b>${nthCode(f.k)}</b>는 <b>${res.series_vol}탄 ${esc(res.series_short)}</b> 코드예요. 한 번에는 같은 시리즈 코드만 넣을 수 있어요.`);
+      }
+      const left = Number(res.left) || 0;
+      if (left <= 0) {
+        return fail(f.k, many ? `<b>${nthCode(f.k)}</b>는 이미 <b>${res.tickets}회를 모두 사용</b>했어요. 다른 코드를 넣어 주세요.`
+                              : `이 코드는 <b>${res.tickets}회를 모두 사용</b>했어요. 새 코드를 입력해 주세요.`);
+      }
+      rows.push({
+        code: res.code, series_id: res.series_id,
+        series_vol: res.series_vol, series_short: res.series_short,
+        tickets: Number(res.tickets) || 0, used: Number(res.used) || 0, left,
+        series_remaining: Number(res.series_remaining) || 0
+      });
     }
 
-    if (res.series_id !== state.sid) {
-      state.sid = res.series_id;
-      state.pick = null;
-      toast(res.series_vol + "탄 코드라 시리즈를 바꿨어요");
-    }
-    if (seriesOf(state.sid)) seriesOf(state.sid).remaining = Number(res.series_remaining) || 0;
-
-    state.redeemed = res;
+    const first = rows[0];
+    state.queue = rows;
+    state.redeemed = aggregateQueue(rows);
     state.pick = null;
-    $("#codeClear").hidden = false;
+    toggleRowClear();
+    if (first.series_id !== state.sid) {
+      state.sid = first.series_id;
+      toast(`${first.series_vol}탄 코드라 시리즈를 바꿨어요`);
+    }
+    if (seriesOf(first.series_id)) seriesOf(first.series_id).remaining = Number(first.series_remaining) || 0;
 
-    if (seriesOf(res.series_id)) {
+    if (seriesOf(first.series_id)) {
       // 코드가 확인되면 그 시리즈 상세 화면으로 들어가 교환 티켓을 연다
-      await openSeries(res.series_id, { push: true });
+      await openSeries(first.series_id, { push: true });
     } else {
       renderAll();
       await Promise.all([ensureLineup(state.sid), loadMap(state.sid), loadRecent(state.sid)]);
       renderAll();
     }
+    if (rows.length > 1) toast(`${rows.length}개 코드 · 총 ${state.redeemed.tickets}회 확인 완료`);
     setTimeout(() => scrollToEl($("#stage")), 100);
     return true;
   } catch (e) {
@@ -701,6 +851,31 @@ async function loadMap(sid) {
   }
 }
 
+/* 번호판만 가볍게 다시 읽어 바뀐 번호(뜯김)만 화면에 반영 */
+async function refreshBoard() {
+  const sid = state.sid;
+  if (!sid) return;
+  try {
+    const m = await rpc("ck_ticket_map", { p_series: sid });
+    const total = Number(m && m.total) || 0;
+    const taken = new Set(Array.isArray(m && m.taken) ? m.taken.map(Number) : []);
+    const prev = state.maps[sid];
+    const changed = !prev || prev.total !== total || taken.size !== prev.taken.size
+      || Array.from(taken).some(n => !prev.taken.has(n));
+    state.maps[sid] = { total, taken, today: Number(m && m.today) || 0 };
+    if (!changed) return;
+    if (state.pick && taken.has(state.pick)) {
+      state.pick = null;
+      toast("방금 다른 분이 뜯은 번호예요. 다른 번호를 골라 주세요");
+    }
+    renderGrid();
+    renderHeroStats();
+    renderStage();
+    renderCodeMeta();
+    Promise.all([loadRecent(sid), loadSeries()]).then(() => { renderAll(); renderTicker(); }).catch(() => {});
+  } catch (e) { /* 조용히 넘어가고 다음 주기에 다시 시도 */ }
+}
+
 async function loadRecent(sid) {
   if (!sid) return;
   try {
@@ -749,9 +924,11 @@ async function openSeries(sid, opts) {
   state.pick = null;
   if (state.redeemed && state.redeemed.series_id !== sid) {
     state.redeemed = null;
+    state.queue = [];
     $("#codeInput").value = "";
     $("#codeClear").hidden = true;
     $("#codeMsg").hidden = true;
+    clearExtraRows();
     toast("시리즈를 바꿔 코드를 다시 확인해 주세요");
   }
   state.view = "detail";
@@ -800,6 +977,9 @@ function spawnFx() {
 
 function showResult(res) {
   const isLast = res.grade === "last";
+  const agg = state.redeemed;
+  const totalLeft = agg ? Number(agg.left) || 0 : Number(res.left) || 0;
+  const codeIdx = agg && agg.multi > 1 ? agg.codes.indexOf(res.code) + 1 : 0;
   const gradeEl = $("#resGrade");
   gradeEl.classList.toggle("last", isLast);
   gradeEl.classList.toggle("sp", isSpGrade(res.grade));
@@ -813,7 +993,9 @@ function showResult(res) {
   img.alt = res.name;
   $("#resName").textContent = res.name;
   $("#resMeta").textContent = `${res.series_vol}탄 ${res.series_short} · 참고가 ${fmt(res.value_krw)}원`;
-  $("#resNo").textContent = `티켓 번호 ${res.ticket_no ? res.ticket_no + "번" : "—"} · CODE ${res.code}`;
+  $("#resNo").textContent = `티켓 번호 ${res.ticket_no ? res.ticket_no + "번" : "—"} · CODE ${res.code}`
+    + (codeIdx ? ` · ${codeIdx}번째 코드` : "")
+    + (agg && agg.multi > 1 ? ` · 남은 ${totalLeft}회` : "");
 
   const bonus = $("#resBonus");
   if (res.bonus) {
@@ -823,7 +1005,7 @@ function showResult(res) {
     bonus.hidden = true;
   }
 
-  const left = Number(res.left) || 0;
+  const left = totalLeft;
   const leftEl = $("#resLeft");
   leftEl.classList.toggle("done", left === 0);
   leftEl.innerHTML = left > 0 ? `남은 횟수 <b>${left}회</b>` : `코드 사용 완료`;
@@ -848,7 +1030,9 @@ async function doDraw() {
   if (state.busy) return;
   const r = state.redeemed;
   if (!r) { toast("교환코드를 먼저 확인해 주세요"); return; }
-  if ((Number(r.left) || 0) <= 0) { toast("이 코드는 모든 횟수를 사용했어요"); return; }
+  // 큐에서 아직 횟수가 남은 첫 코드로 뽑는다 (앞 코드부터 순서대로 소모)
+  const active = state.queue.find(c => (Number(c.left) || 0) > 0);
+  if ((Number(r.left) || 0) <= 0 || !active) { toast("이 코드는 모든 횟수를 사용했어요"); return; }
   if (!state.agree) { toast("코드 사용 안내에 동의해 주세요"); return; }
   if (!state.pick) { toast("티켓 번호를 먼저 골라 주세요"); return; }
 
@@ -860,7 +1044,7 @@ async function doDraw() {
 
   let res;
   try {
-    res = await rpc("ck_draw", { p_code: r.code, p_ticket_no: n });
+    res = await rpc("ck_draw", { p_code: active.code, p_ticket_no: n });
   } catch (e) {
     res = { __err: e };
   }
@@ -880,12 +1064,19 @@ async function doDraw() {
     };
     toast(res && res.__err ? errText(res.__err) : (map[reason] || "뽑기에 실패했어요. 다시 시도해 주세요."));
     if (reason === "ticket_taken" || reason === "bad_ticket") state.pick = null;
-    // 서버 상태로 화면을 다시 맞춥니다.
+    // 서버 상태로 화면을 다시 맞춥니다. (큐에 든 코드 전부 재확인)
     try {
-      const again = await rpc("ck_redeem", { p_code: r.code });
-      if (again && again.ok) {
-        state.redeemed = again;
-        if (seriesOf(again.series_id)) seriesOf(again.series_id).remaining = Number(again.series_remaining) || 0;
+      const fresh = [];
+      for (const c of state.queue) {
+        const again = await rpc("ck_redeem", { p_code: c.code });
+        if (again && again.ok) {
+          fresh.push({ ...c, tickets: Number(again.tickets) || 0, used: Number(again.used) || 0, left: Number(again.left) || 0, series_remaining: Number(again.series_remaining) || 0 });
+        }
+      }
+      if (fresh.length) {
+        state.queue = fresh;
+        state.redeemed = aggregateQueue(fresh) || state.redeemed;
+        if (seriesOf(fresh[0].series_id)) seriesOf(fresh[0].series_id).remaining = Number(fresh[0].series_remaining) || 0;
       }
     } catch (e) { /* ignore */ }
     await Promise.all([loadMap(state.sid), ensureLineup(state.sid), loadSeries()]);
@@ -900,9 +1091,12 @@ async function doDraw() {
     state.maps[state.sid].taken.add(Number(res.ticket_no));
     state.maps[state.sid].today = (state.maps[state.sid].today || 0) + 1;
   }
-  state.redeemed.left = Number(res.left) || 0;
-  state.redeemed.used = state.redeemed.tickets - state.redeemed.left;
-  state.redeemed.series_remaining = res.series_remaining;
+  // 뽑은 코드의 남은 횟수를 큐에 반영하고, 화면용 합계를 다시 계산
+  active.left = Number(res.left) || 0;
+  active.used = Math.max((Number(active.tickets) || 0) - active.left, 0);
+  active.series_remaining = Number(res.series_remaining) || 0;
+  state.queue.forEach(c => { c.series_remaining = active.series_remaining; });
+  state.redeemed = aggregateQueue(state.queue) || r;
   const s = seriesOf(res.series_id);
   if (s) s.remaining = Number(res.series_remaining) || 0;
 
@@ -925,7 +1119,7 @@ const LEGAL = {
       <h3>1. 주문부터 수령까지</h3>
       <ol>
         <li>스마트스토어에서 원하는 수량(장)을 결제합니다.</li>
-        <li>주문 확인 후 <b>주문 수량만큼 티켓이 담긴 교환코드 1개</b>를 톡톡 또는 문자로 보내드립니다.</li>
+        <li>주문 확인 후 <b>교환코드</b>를 톡톡 또는 문자로 보내드립니다. 코드의 티켓 수만큼 뜯을 수 있습니다.</li>
         <li>이 페이지에 교환코드를 입력하고, 남은 번호 중 원하는 티켓을 골라 뜯습니다. 회원가입은 없습니다.</li>
         <li>확정된 상품은 국내 보유분 기준 <b>1~3영업일 내</b>, 일본 직수입 품목은 <b>최대 3주(통관 포함)</b> 안에 주문하신 배송지로 보내드립니다.</li>
       </ol>
@@ -933,7 +1127,7 @@ const LEGAL = {
       <h3>2. 주문과 교환코드 연결</h3>
       <p>교환코드는 <b>주문을 확인한 뒤 그 주문에 맞춰 발급</b>됩니다. 코드를 받으셨다면 이미 주문과 연결된 상태이므로, 페이지에는 <b>코드만 입력</b>하시면 됩니다. 주문번호·수령인·연락처를 따로 입력하지 않습니다.</p>
       <p>코드가 확인되지 않거나 다른 시리즈로 나오면, <b>네이버 스마트스토어 톡톡</b>으로 주문번호와 함께 알려 주세요. 운영자가 주문 내역과 대조해 바로 처리해 드립니다.</p>
-      <p>교환코드는 주문 1건에 1개이며, 한 코드로 주문 수량만큼 티켓을 뜯을 수 있습니다. 코드는 타인에게 양도하거나 재판매할 수 없습니다.</p>
+      <p>교환코드는 구매 수량 1개당 1개씩(전용 링크 포함) 발급되며, 여러 개를 구매하신 경우 <b>+ 코드 추가</b> 버튼으로 최대 10개까지 한 번에 입력해 연속으로 뜯으실 수 있습니다. 코드는 타인에게 양도하거나 재판매할 수 없습니다.</p>
 
       <h3>3. 배송비 · 배송</h3>
       <p>· 기본 배송비 <b>3,000원</b>, <b>30,000원 이상 구매 시 무료</b>입니다.<br>
@@ -1476,25 +1670,29 @@ async function bootCustomer() {
   });
 
   const input = $("#codeInput");
-  input.addEventListener("input", () => {
-    input.value = normalize(input.value);
-    if (state.redeemed && state.redeemed.code !== input.value) {
-      state.redeemed = null;
-      state.pick = null;
-      $("#codeMsg").hidden = true;
-      renderAll();
-    }
-    $("#codeClear").hidden = input.value.length === 0;
-    try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) {}
+  // 다중 코드 입력칸 — 입력·삭제·엔터를 한 곳에서 위임 처리
+  $("#codeFields").addEventListener("input", e => {
+    const inp = e.target.closest("input");
+    if (!inp) return;
+    inp.value = normalize(inp.value);
+    try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (err) {}
+    if (state.redeemed) resetRedeem();
+    if (inp.id === "codeInput") toggleRowClear();
   });
-  input.addEventListener("keydown", e => { if (e.key === "Enter") verifyCode(false); });
+  $("#codeFields").addEventListener("keydown", e => {
+    if (e.key === "Enter" && e.target.closest("input")) { e.preventDefault(); verifyCode(false); }
+  });
+  $("#codeFields").addEventListener("click", e => {
+    const rm = e.target.closest(".rm");
+    if (rm) removeCodeRow(rm.closest(".field"));
+  });
+  $("#btnAddCode").addEventListener("click", addCodeRow);
+  syncAddBtn();
+  toggleRowClear();
   $("#codeClear").addEventListener("click", () => {
     input.value = "";
     $("#codeClear").hidden = true;
-    state.redeemed = null;
-    state.pick = null;
-    $("#codeMsg").hidden = true;
-    renderAll();
+    resetRedeem();
     input.focus();
   });
   $("#btnVerify").addEventListener("click", () => verifyCode(false));
@@ -1595,6 +1793,14 @@ async function bootCustomer() {
       renderTicker();
     }
   }, 30000);
+
+  // REDEEM TICKET 스테이지가 열려 있으면 5초마다 번호판을 가볍게 다시 읽어
+  // 다른 구매자가 방금 뜯은 번호를 화면에 바로 X(뜯김)로 반영
+  setInterval(() => {
+    if (document.visibilityState !== "visible" || state.busy) return;
+    if ($("#stage").hidden || !state.redeemed) return;
+    refreshBoard();
+  }, 5000);
 
   // 브라우저·모바일 뒤로가기: 상세 → 홈
   window.addEventListener("popstate", () => {
