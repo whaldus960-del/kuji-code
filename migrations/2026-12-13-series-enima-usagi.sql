@@ -45,7 +45,7 @@ insert into ck_prizes (series_id, grade, name, value_krw, img, total, remaining)
 -- 3) 4번 — 우사기천국! 레어 마스코트 컬렉션
 --    last 1 + SP1~SP7 7점 + A~H 8점 + 하위 3종 184장(I·J·K) = 추첨 풀 199장
 insert into ck_prizes (series_id, grade, name, value_krw, img, total, remaining) values
-  ('usagi', 'last', 'x 9090 (갸루) 우사기',             169000, 'assets/us-01-last-9090-gyaru-usagi.webp',   1, 1),
+  ('usagi', 'last', '9090 (갸루) 우사기',             169000, 'assets/us-01-last-9090-gyaru-usagi.webp',   1, 1),
   ('usagi', 'SP1',  '크리스마스 트리 마스코트',           54000, 'assets/us-02-sp1-xmas-tree.webp',           1, 1),
   ('usagi', 'SP2',  '포동포동 손바닥 인형',               54000, 'assets/us-03-sp2-palm-plush.webp',          1, 1),
   ('usagi', 'SP3',  '베이비 포대기 인형',                 46000, 'assets/us-04-sp3-baby-wrap-plush.webp',     1, 1),

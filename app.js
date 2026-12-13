@@ -143,7 +143,7 @@ function openModal(el) {
 }
 function closeModal(el) {
   el.hidden = true;
-  if ($("#resultModal").hidden && $("#sealModal").hidden && $("#legalModal").hidden) {
+  if ($("#resultModal").hidden && $("#sealModal").hidden && $("#legalModal").hidden && $("#prizeModal").hidden) {
     document.body.style.overflow = "";
   }
 }
@@ -199,6 +199,8 @@ function renderSeries() {
 }
 
 /* ---------------- prizes (detail view) ---------------- */
+const PZ_ZOOM = `<span class="zoom" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.4"/><path d="M16 16l4.2 4.2M8.6 11h4.8M11 8.6v4.8"/></svg></span>`;
+
 function prizeBar(rem, tot) {
   if (tot <= 1) return "";            // 1장짜리(단품·LAST)는 진행바가 의미 없어 표시하지 않음
   const pct = tot > 0 ? Math.max(0, Math.min(100, Math.round(rem / tot * 100))) : 0;
@@ -238,8 +240,9 @@ function renderPrizes() {
   $("#prizeTop").innerHTML = top.map(g => {
     const rem = Number(g.remaining) || 0, tot = Number(g.total) || 0;
     const cls = g.grade === "last" ? "g-last" : isSpGrade(g.grade) ? "g-sp" : g.grade === "A" ? "g-a" : "g-b";
-    return `<div class="pc${rem > 0 ? "" : " out"}">
-      <div class="im"><span class="g ${cls}">${esc(gradeLabel(g.grade))}</span><img src="${esc(thumbSrc(g.img))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${esc(g.img)}'"></div>
+    const i = rows.indexOf(g);
+    return `<div class="pc${rem > 0 ? "" : " out"}" data-i="${i}" role="button" tabindex="0" aria-label="${esc(gradeLabel(g.grade))} ${esc(g.name)} 상세 보기">
+      <div class="im"><span class="g ${cls}">${esc(gradeLabel(g.grade))}</span>${PZ_ZOOM}<img src="${esc(thumbSrc(g.img))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${esc(g.img)}'"></div>
       <div class="c">
         <div class="n">${esc(g.name)}</div>
         <div class="v">참고가 <b>${fmt(g.value_krw)}원</b></div>
@@ -249,11 +252,11 @@ function renderPrizes() {
   }).join("") || `<div class="empty">라인업을 불러오는 중…</div>`;
 
   // 전체 라인업: 2열 큰 카드 (정사각 썸네일 assets/th 우선, 없으면 원본)
-  $("#prizeGrid").innerHTML = rows.map(g => {
+  $("#prizeGrid").innerHTML = rows.map((g, i) => {
     const rem = Number(g.remaining) || 0, tot = Number(g.total) || 0;
     const cls = g.grade === "last" ? "g-last" : isSpGrade(g.grade) ? "g-sp" : g.grade === "A" ? "g-a" : g.grade === "B" ? "g-b" : "g-plain";
-    return `<div class="pbig${rem > 0 ? "" : " out"}">
-      <div class="im"><span class="g ${cls}">${esc(gradeLabel(g.grade))}</span><img src="${esc(thumbSrc(g.img))}" alt="${esc(g.name)}" loading="lazy" onerror="this.onerror=null;this.src='${esc(g.img)}'"></div>
+    return `<div class="pbig${rem > 0 ? "" : " out"}" data-i="${i}" role="button" tabindex="0" aria-label="${esc(gradeLabel(g.grade))} ${esc(g.name)} 상세 보기">
+      <div class="im"><span class="g ${cls}">${esc(gradeLabel(g.grade))}</span>${PZ_ZOOM}<img src="${esc(thumbSrc(g.img))}" alt="${esc(g.name)}" loading="lazy" onerror="this.onerror=null;this.src='${esc(g.img)}'"></div>
       <div class="c">
         <div class="n">${esc(g.name)}</div>
         <div class="v">참고가 <b>${fmt(g.value_krw)}원</b></div>
@@ -271,6 +274,151 @@ function renderPrizes() {
       img.src = thumbSrc(lastPrize.img);
     }
   }
+}
+
+/* ---------------- PRIZE INFO 상세 모달 ---------------- */
+/* 여러 종류 중 랜덤 발송 상품의 갤러리 매핑 (기준 이미지 → 실제 구성 이미지들) */
+const GALLERY = {
+  "assets/en-15-n-blanket.webp": {
+    note: "아래 A·B 2종 중 1종 랜덤 배송",
+    imgs: ["assets/en-15-n-blanket.webp", "assets/gallery/en-15-blanket-a.webp", "assets/gallery/en-15-blanket-b.webp"],
+    caps: ["2종 세트", "A형", "B형"]
+  },
+  "assets/en-16-o-pouch-chiikawa.webp": {
+    note: "아래 디자인 8종 중 1종 랜덤 배송",
+    imgs: ["assets/en-16-o-pouch-chiikawa.webp", "assets/en-17-p-pouch-hachiware.webp", "assets/en-18-q-pouch-usagi.webp", "assets/en-19-r-pouch-momonga.webp", "assets/en-20-s-pouch-kurimanju.webp", "assets/en-21-t-pouch-rakko.webp", "assets/en-22-u-pouch-shisa.webp", "assets/en-23-v-pouch-kani.webp"],
+    caps: ["치이카와", "하치와레", "우사기", "모몽가", "쿠리만쥬", "랏코", "시사", "카니(후루혼야)"]
+  },
+  "assets/en-24-w-canister.webp": {
+    note: "아래 디자인 4종 중 1종 랜덤 배송",
+    imgs: ["assets/en-24-w-canister.webp", "assets/gallery/en-24-canister-1.webp", "assets/gallery/en-24-canister-2.webp", "assets/gallery/en-24-canister-3.webp", "assets/gallery/en-24-canister-4.webp"],
+    caps: ["4종 세트", "치이카와·우사기", "하치와레·랏코", "모몽가·카니", "쿠리만쥬·시사"]
+  },
+  "assets/ky-12-k-acrylic-stand.webp": {
+    note: "아래 디자인 12종 중 1종 랜덤 배송",
+    imgs: ["assets/ky-12-k-acrylic-stand.webp", "assets/gallery/ky-stand-01.webp", "assets/gallery/ky-stand-02.webp", "assets/gallery/ky-stand-03.webp", "assets/gallery/ky-stand-04.webp", "assets/gallery/ky-stand-05.webp", "assets/gallery/ky-stand-06.webp", "assets/gallery/ky-stand-07.webp", "assets/gallery/ky-stand-08.webp", "assets/gallery/ky-stand-09.webp", "assets/gallery/ky-stand-10.webp", "assets/gallery/ky-stand-11.webp", "assets/gallery/ky-stand-12.webp"],
+    caps: ["패키지", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
+  },
+  "assets/ky-13-l-acrylic-keychain.webp": {
+    note: "아래 디자인 12종 중 1종 랜덤 배송",
+    imgs: ["assets/ky-13-l-acrylic-keychain.webp", "assets/gallery/ky-key-01.webp", "assets/gallery/ky-key-02.webp", "assets/gallery/ky-key-03.webp", "assets/gallery/ky-key-04.webp", "assets/gallery/ky-key-05.webp", "assets/gallery/ky-key-06.webp", "assets/gallery/ky-key-07.webp", "assets/gallery/ky-key-08.webp", "assets/gallery/ky-key-09.webp", "assets/gallery/ky-key-10.webp", "assets/gallery/ky-key-11.webp", "assets/gallery/ky-key-12.webp"],
+    caps: ["패키지", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
+  },
+  "assets/ky-14-m-sticker-collection.webp": {
+    note: "50종 디자인 중 5매 랜덤 배송",
+    imgs: ["assets/ky-14-m-sticker-collection.webp", "assets/gallery/ky-sticker-board.webp"],
+    caps: ["패키지", "50종 구성"]
+  }
+};
+const pz = { rows: [], g: null, imgs: [], caps: [], idx: 0 };
+
+function galleryOf(g) {
+  const def = GALLERY[String(g.img || "")];
+  if (def) return def;
+  return { note: "", imgs: g.img ? [g.img] : [], caps: [] };
+}
+function pctTxt(p) {
+  if (!isFinite(p) || p <= 0) return "0%";
+  if (p >= 99.95) return "100%";
+  return (p < 1 ? p.toFixed(2).replace(/0$/, "") : p.toFixed(1)) + "%";
+}
+/* 초기 확률 = 처음 총량 기준, 현재 확률 = 지금 남은 장수 기준 (LAST는 박스 마지막 티켓 확률) */
+function probOf(rows, g) {
+  const rest = rows.filter(r => r.grade !== "last");
+  const sumT = rest.reduce((a, r) => a + (Number(r.total) || 0), 0);
+  const sumR = rest.reduce((a, r) => a + (Number(r.remaining) || 0), 0);
+  if (g.grade === "last") {
+    return { init: sumT ? 100 / sumT : 0, cur: sumR ? 100 / sumR : 0 };
+  }
+  return {
+    init: sumT ? (Number(g.total) || 0) * 100 / sumT : 0,
+    cur: sumR ? (Number(g.remaining) || 0) * 100 / sumR : 0
+  };
+}
+
+function setPzIdx(k) {
+  const n = pz.imgs.length;
+  if (!n) return;
+  pz.idx = Math.max(0, Math.min(n - 1, k));
+  $("#pzTrack").style.transform = `translateX(-${pz.idx * 100}%)`;
+  const imgs = $$("#pzTrack img");
+  [pz.idx - 1, pz.idx, pz.idx + 1].forEach(j => {
+    const im = imgs[j];
+    if (im && !im.getAttribute("src")) im.src = im.dataset.src;
+  });
+  $$("#pzDots i").forEach((d, j) => d.classList.toggle("on", j === pz.idx));
+  $("#pzIdx").textContent = (pz.idx + 1) + " / " + n;
+  $("#pzPrev").disabled = pz.idx === 0;
+  $("#pzNext").disabled = pz.idx === n - 1;
+  const cap = pz.caps[pz.idx];
+  $("#pzIdx").title = cap ? cap : "";
+}
+
+function openPrize(i) {
+  const rows = state.lineup[state.sid] || [];
+  const g = rows[i];
+  if (!g) return;
+  pz.rows = rows; pz.g = g;
+  const gal = galleryOf(g);
+  pz.imgs = gal.imgs.slice();
+  pz.caps = gal.caps || [];
+  pz.idx = 0;
+
+  const badge = $("#pzGrade");
+  badge.className = "pz-badge " + (g.grade === "last" ? "g-last" : isSpGrade(g.grade) ? "g-sp" : g.grade === "A" ? "g-a" : g.grade === "B" ? "g-b" : "");
+  badge.textContent = gradeLabel(g.grade);
+  $("#pzCount").textContent = (i + 1) + " / " + rows.length;
+  $("#pzName").textContent = g.name;
+
+  const s = seriesOf(state.sid);
+  const rem = Number(g.remaining) || 0, tot = Number(g.total) || 0;
+  $("#pzBrand").textContent = s ? (s.name || s.short) : "포코코드";
+  $("#pzPrice").textContent = s && Number(s.price_krw) > 0 ? fmt(s.price_krw) + "원 / 회" : "—";
+  $("#pzValue").innerHTML = `<b>${fmt(g.value_krw)}원</b>`;
+  const p = probOf(rows, g);
+  $("#pzProb").innerHTML = `초기 ${pctTxt(p.init)}<em>→</em>현재 <span class="cur">${pctTxt(p.cur)}</span>`;
+  $("#pzShip").textContent = CONFIG.shipDays + " 출고 · 합배송";
+  const leftEl = $("#pzLeft");
+  leftEl.innerHTML = `${fmt(rem)}<em>/</em>${fmt(tot)}`;
+  leftEl.classList.toggle("out", rem <= 0);
+
+  if (gal.note) { $("#pzRandTx").textContent = gal.note; $("#pzRand").hidden = false; }
+  else $("#pzRand").hidden = true;
+
+  $("#pzNote").textContent = g.grade === "last"
+    ? "LAST는 박스의 마지막 티켓을 뽑으면 추가로 발송됩니다. 확률은 지금 남은 장수 기준입니다."
+    : "확률은 지금 남은 장수 기준입니다. 등급은 박스에 남은 수량을 비례로 배정됩니다.";
+
+  $("#pzTrack").innerHTML = pz.imgs.map((src, k) => `<div class="pz-slide"><img ${k === 0 ? `src="${esc(src)}"` : ""} data-src="${esc(src)}" alt="${esc(g.name)}${pz.imgs.length > 1 ? " " + (k + 1) : ""}" draggable="false"></div>`).join("");
+  $("#pzDots").innerHTML = pz.imgs.map((_, k) => `<i data-k="${k}" role="button" tabindex="0" aria-label="${k + 1}번째 이미지"></i>`).join("");
+  const multi = pz.imgs.length > 1;
+  $("#pzPrev").hidden = !multi;
+  $("#pzNext").hidden = !multi;
+  $("#pzDots").hidden = !multi;
+  $("#pzIdx").hidden = !multi;
+  setPzIdx(0);
+  openModal($("#prizeModal"));
+  $(".pz-sheet").scrollTop = 0;
+}
+
+function closePrize() {
+  closeModal($("#prizeModal"));
+}
+
+function bindPrizeCards() {
+  ["#prizeTop", "#prizeGrid"].forEach(sel => {
+    const host = $(sel);
+    if (!host) return;
+    const open = card => { if (card && card.dataset.i != null) openPrize(Number(card.dataset.i)); };
+    host.addEventListener("click", e => open(e.target.closest("[data-i]")));
+    host.addEventListener("keydown", e => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const card = e.target.closest("[data-i]");
+      if (!card) return;
+      e.preventDefault();
+      open(card);
+    });
+  });
 }
 
 /* ---------------- hero stats ---------------- */
@@ -1350,20 +1498,27 @@ async function bootCustomer() {
   });
   $("#btnVerify").addEventListener("click", () => verifyCode(false));
 
-  // TOP PRIZE 아래 「교환코드 입력하기」 → 입력칸으로 이동 + 포커스
-  const jump = $("#btnCodeJump");
-  if (jump) {
-    jump.addEventListener("click", () => {
-      const sec = $("#codeSection");
-      if (!sec) return;
-      const top = sec.getBoundingClientRect().top + window.scrollY - 70;
-      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
-      setTimeout(() => {
-        const i = $("#codeInput");
-        if (i) i.focus({ preventScroll: true });
-      }, 420);
-    });
-  }
+  // 경품 카드 탭 → PRIZE INFO 상세 모달
+  bindPrizeCards();
+  $("#pzClose").addEventListener("click", closePrize);
+  $("#prizeModal").addEventListener("click", e => { if (e.target.id === "prizeModal") closePrize(); });
+  $("#pzPrev").addEventListener("click", () => setPzIdx(pz.idx - 1));
+  $("#pzNext").addEventListener("click", () => setPzIdx(pz.idx + 1));
+  $("#pzDots").addEventListener("click", e => {
+    const d = e.target.closest("i[data-k]");
+    if (d) setPzIdx(Number(d.dataset.k));
+  });
+  let pzSx = null, pzSy = null;
+  $("#pzGal").addEventListener("touchstart", e => {
+    const t = e.touches[0]; pzSx = t.clientX; pzSy = t.clientY;
+  }, { passive: true });
+  $("#pzGal").addEventListener("touchend", e => {
+    if (pzSx == null) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - pzSx, dy = t.clientY - pzSy;
+    pzSx = pzSy = null;
+    if (Math.abs(dx) > 34 && Math.abs(dx) > Math.abs(dy) * 1.3) setPzIdx(pz.idx + (dx < 0 ? 1 : -1));
+  }, { passive: true });
 
   $("#numgrid").addEventListener("click", e => {
     const b = e.target.closest(".n");
@@ -1407,8 +1562,15 @@ async function bootCustomer() {
   $("#legalClose").addEventListener("click", closeLegal);
   $("#legalModal").addEventListener("click", e => { if (e.target.id === "legalModal") closeLegal(); });
   document.addEventListener("keydown", e => {
-    if (e.key !== "Escape") return;
-    if (!$("#legalModal").hidden) closeLegal();
+    if (e.key !== "Escape") {
+      if (!$("#prizeModal").hidden) {
+        if (e.key === "ArrowLeft") setPzIdx(pz.idx - 1);
+        if (e.key === "ArrowRight") setPzIdx(pz.idx + 1);
+      }
+      return;
+    }
+    if (!$("#prizeModal").hidden) closePrize();
+    else if (!$("#legalModal").hidden) closeLegal();
     else if (!$("#sealModal").hidden) closeModal($("#sealModal"));
     else if (!$("#resultModal").hidden) closeResult();
   });

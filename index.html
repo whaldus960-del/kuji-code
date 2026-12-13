@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://whaldus960-del.github.io/kuji-code/">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1524'/%3E%3Cpath d='M14 26v-3a2 2 0 0 1 2-2h32a2 2 0 0 1 2 2v3a6 6 0 0 0 0 12v3a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2v-3a6 6 0 0 0 0-12Z' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M38 21v4M38 31v3M38 40v3' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261213-7">
+<link rel="stylesheet" href="styles.css?v=20261213-8">
 </head>
 <body>
 <div class="app" id="app">
@@ -150,18 +150,6 @@
       <span class="r">참고가 기준</span>
     </div>
     <div class="grid2" id="prizeTop"></div>
-    <button class="codejump" id="btnCodeJump" type="button">
-      <span class="cj-ico" aria-hidden="true">🎟️</span>
-      <span class="cj-body"><b>교환코드 입력하기</b><i>톡톡·문자로 받은 코드로 티켓을 엽니다</i></span>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg>
-    </button>
-
-    <div class="shead d-shead">
-      <h2><small>LINEUP</small>전체 경품 라인업</h2>
-      <span class="r" id="lineupCount">—</span>
-    </div>
-    <p class="lnote" id="lineupNote"></p>
-    <div class="pgrid" id="prizeGrid"></div>
 
     <div id="codeHostDetail" class="code-host">
     <section class="code" id="codeSection">
@@ -243,6 +231,13 @@
     </section>
 
     </div>
+
+    <div class="shead d-shead">
+      <h2><small>LINEUP</small>전체 경품 라인업</h2>
+      <span class="r" id="lineupCount">—</span>
+    </div>
+    <p class="lnote" id="lineupNote"></p>
+    <div class="pgrid" id="prizeGrid"></div>
 
     <div class="trust seal-note">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg>
@@ -448,8 +443,56 @@
     </div>
   </div>
 
+  <!-- ====================================================== PRIZE INFO -->
+  <div class="modal" id="prizeModal" hidden>
+    <div class="sheet pz-sheet" role="dialog" aria-modal="true" aria-labelledby="pzName">
+      <div class="pz-top"><span>POKOCODE</span><i>·</i><b>PRIZE INFO</b></div>
+      <div class="pz-head">
+        <span class="pz-badge" id="pzGrade">A상</span>
+        <div class="pz-head-r">
+          <span class="pz-count" id="pzCount">1 / 14</span>
+          <button class="pz-x" id="pzClose" type="button" aria-label="닫기">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="pz-gal" id="pzGal">
+        <div class="pz-track" id="pzTrack"></div>
+        <button class="pz-nav pv" id="pzPrev" type="button" aria-label="이전 이미지">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <button class="pz-nav nx" id="pzNext" type="button" aria-label="다음 이미지">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+        <span class="pz-idx" id="pzIdx" hidden></span>
+        <div class="pz-dots" id="pzDots" hidden></div>
+      </div>
+
+      <div class="pz-body">
+        <h2 class="pz-name" id="pzName">경품명</h2>
+        <div class="pz-rand" id="pzRand" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.2 5.4 5.8.5-4.4 3.8 1.4 5.6L12 15.4 7 18.3l1.4-5.6L4 8.9l5.8-.5Z"/></svg>
+          <span id="pzRandTx">아래 디자인 중 1종 랜덤 배송</span>
+        </div>
+        <div class="pz-info">
+          <div class="h"><i></i>INFO<i></i></div>
+          <dl>
+            <div class="pz-row"><dt>브랜드</dt><dd id="pzBrand">—</dd></div>
+            <div class="pz-row"><dt>1회 가격</dt><dd id="pzPrice">—</dd></div>
+            <div class="pz-row"><dt>참고가</dt><dd id="pzValue">—</dd></div>
+            <div class="pz-row"><dt>당첨 확률</dt><dd id="pzProb">—</dd></div>
+            <div class="pz-row"><dt>배송</dt><dd id="pzShip">—</dd></div>
+            <div class="pz-row"><dt>이 박스 잔여</dt><dd id="pzLeft">—</dd></div>
+          </dl>
+        </div>
+        <p class="pz-note" id="pzNote">확률은 지금 남은 장수 기준입니다. 등급은 박스에 남은 수량을 비례로 배정됩니다.</p>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" hidden></div>
 </div>
-<script src="app.js?v=20261213-7"></script>
+<script src="app.js?v=20261213-8"></script>
 </body>
 </html>
