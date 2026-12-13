@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://whaldus960-del.github.io/kuji-code/">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1524'/%3E%3Cpath d='M14 26v-3a2 2 0 0 1 2-2h32a2 2 0 0 1 2 2v3a6 6 0 0 0 0 12v3a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2v-3a6 6 0 0 0 0-12Z' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M38 21v4M38 31v3M38 40v3' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261213-14">
+<link rel="stylesheet" href="styles.css?v=20261213-15">
 </head>
 <body>
 <div class="app" id="app">
@@ -32,7 +32,7 @@
         <span class="bt"><b>POKOCODE</b><i>포코코드</i></span>
       </div>
       <button class="seal" id="btnSeal" type="button">
-        <span class="dot"></span><b>SEALED</b><span>봉인 이상없음</span>
+        <span class="dot"></span><b>VERIFIED</b><span>정품 검수</span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </button>
     </header>
@@ -55,8 +55,8 @@
       </div>
       <p class="hsref" id="stSeries"></p>
       <div class="heroimg" aria-hidden="true">
-        <span class="tag">LAST 1</span>
-        <img id="heroCut" src="assets/th/ky-01-last-geisha-usagi.webp" alt="">
+        <span class="tag" id="heroTag">LAST 1</span>
+        <img id="heroCut" src="assets/hero/ky-01-last-geisha-usagi.webp" alt="">
       </div>
     </section>
 
@@ -74,7 +74,7 @@
 
     <div class="trust seal-note">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg>
-      <span>모든 티켓은 <b>개봉 전 봉인</b> 상태로 보관되며, 뜯긴 번호와 당첨 기록이 실시간으로 남습니다.</span>
+      <span>모든 상품은 <b>개별 정품 검수 · 구성품 확인</b>을 마쳤으며, 뜯긴 번호와 당첨 기록이 실시간으로 남습니다.</span>
     </div>
 
     <section class="guide" id="guideHome">
@@ -127,7 +127,7 @@
         전체 시리즈
       </button>
       <button class="seal" id="btnSealDetail" type="button">
-        <span class="dot"></span><b>SEALED</b><span>봉인 이상없음</span>
+        <span class="dot"></span><b>VERIFIED</b><span>정품 검수</span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </button>
     </div>
@@ -186,7 +186,7 @@
     <section class="stage" id="stage" hidden>
       <div class="stage-head">
         <span class="k">REDEEM TICKET <b id="stageSeries">—</b></span>
-        <span class="pill" id="pillSeal" role="button" tabindex="0"><span class="dot"></span>봉인 이상없음</span>
+        <span class="pill" id="pillSeal" role="button" tabindex="0"><span class="dot"></span>정품 검수 완료</span>
       </div>
 
       <div class="steps" id="steps">
@@ -265,7 +265,7 @@
 
     <div class="trust seal-note">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg>
-      <span>모든 티켓은 <b>개봉 전 봉인</b> 상태로 보관되며, 뜯긴 번호와 당첨 기록이 실시간으로 남습니다.</span>
+      <span>모든 상품은 <b>개별 정품 검수 · 구성품 확인</b>을 마쳤으며, 뜯긴 번호와 당첨 기록이 실시간으로 남습니다.</span>
     </div>
 
     <footer class="foot">
@@ -316,17 +316,17 @@
   <div class="modal" id="sealModal" hidden>
     <div class="sheet seal-sheet" role="dialog" aria-modal="true" aria-labelledby="sealTitle">
       <div class="seal-top">
-        <span class="seal-badge"><span class="dot"></span><b>SEALED</b></span>
+        <span class="seal-badge"><span class="dot"></span><b>VERIFIED</b></span>
         <button class="icon-btn" id="sealClose" type="button" aria-label="닫기">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
-      <h2 id="sealTitle">봉인 · 공정성 안내</h2>
-      <p class="seal-sub">박스가 열리는 순간까지, 모두가 같은 조건입니다.</p>
+      <h2 id="sealTitle">정품 검수 · 공정성 안내</h2>
+      <p class="seal-sub">티켓이 열리는 순간까지, 모두가 같은 조건입니다.</p>
       <ul class="seal-list">
-        <li><div><b>봉인 보관</b><span>사입한 박스는 개봉 전 그대로 봉인해 보관하고, 티켓 번호를 공개합니다.</span></div></li>
+        <li><div><b>개별 정품 검수</b><span>사입한 상품은 개별 정품 검수와 구성품 확인을 마친 뒤 보관하고, 티켓 번호를 공개합니다.</span></div></li>
         <li><div><b>번호 공개</b><span>이미 뜯긴 번호는 회색으로 표시되며 다시 뽑을 수 없습니다.</span></div></li>
-        <li><div><b>수량 비례 배정</b><span>등급은 박스에 남은 수량을 비례로 배정됩니다. 어떤 번호를 골라도 배정 비율은 같습니다.</span></div></li>
+        <li><div><b>서버 배정 방식</b><span>번호는 중복 선택을 막기 위한 자리 번호이며, 상품은 남은 구성 수량 비율에 따라 서버에서 배정됩니다.</span></div></li>
         <li><div><b>기록 즉시 저장</b><span>뽑는 순간 등급·티켓 번호·시각이 서버에 저장되어 나중에 바뀌지 않습니다.</span></div></li>
         <li><div><b>라스트원상</b><span>박스의 마지막 티켓을 뽑으면 LAST상이 추가로 발송됩니다.</span></div></li>
       </ul>
@@ -510,13 +510,13 @@
             <div class="pz-row"><dt>이 박스 잔여</dt><dd id="pzLeft">—</dd></div>
           </dl>
         </div>
-        <p class="pz-note" id="pzNote">확률은 지금 남은 장수 기준입니다. 등급은 박스에 남은 수량을 비례로 배정됩니다.</p>
+        <p class="pz-note" id="pzNote">확률은 지금 남은 장수 기준입니다. 번호는 자리 번호이고, 상품은 남은 구성 수량 비율에 따라 서버에서 배정됩니다.</p>
       </div>
     </div>
   </div>
 
   <div class="toast" id="toast" hidden></div>
 </div>
-<script src="app.js?v=20261213-14"></script>
+<script src="app.js?v=20261213-15"></script>
 </body>
 </html>

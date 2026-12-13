@@ -147,10 +147,13 @@ h1 em{font-style:normal;color:var(--blue)}
   overflow:hidden;
 }
 .heroimg img{
-  position:absolute;left:50%;bottom:-3px;transform:translateX(-50%);
-  height:136px;max-width:150px;object-fit:contain;
+  position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);
+  width:100%;height:calc(100% - 12px);object-fit:contain;object-position:bottom center;
   filter:drop-shadow(0 10px 16px rgba(15,23,42,.16));
+  opacity:1;transition:opacity .26s ease, transform .4s ease;
 }
+/* 자동 회전: 다음 상위상으로 바꿀 때 잠깐 부드럽게 */
+.heroimg img.swap{opacity:0;transform:translateX(-50%) translateY(7px) scale(.97)}
 .heroimg .tag{
   position:absolute;left:8px;top:8px;z-index:2;
   font-family:Meta;font-size:8.5px;letter-spacing:.1em;color:#fff;
@@ -937,14 +940,14 @@ h1 em{font-style:normal;color:var(--blue)}
   h1{font-size:27px}
   .serif{font-size:31px}
   .heroimg{width:132px;height:164px}
-  .heroimg img{height:124px;max-width:132px}
+  .heroimg img{height:calc(100% - 12px)}
   .stage-head .k{letter-spacing:.13em}
 }
 @media (max-width:335px){
   h1{font-size:24px}
   .serif{font-size:26px}
   .heroimg{width:104px;height:146px}
-  .heroimg img{height:112px;max-width:104px}
+  .heroimg img{height:calc(100% - 10px)}
 }
 
 /* ==================================================== detail screen */

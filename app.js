@@ -37,6 +37,9 @@ const gradeCls = g => (g === "last" ? "last" : isSpGrade(g) ? "sp" : g === "A" ?
 /* 상품 이미지: 사방 10% 안전 여백을 둔 정사각 썸네일(assets/th)을 먼저 쓰고, 없으면 원본으로 */
 const IMG_V = "20261213-9";
 const thumbSrc = src => (src ? String(src).replace(/(^|\/)assets\//, "$1assets/th/") + "?v=" + IMG_V : "");
+/* 홈 히어로 네모칸: 볼체인·고리 줄을 잘라낸 전용 크롭(assets/hero) */
+const HERO_V = "20261213-15";
+const heroSrc = src => (src ? String(src).replace(/(^|\/)assets\//, "$1assets/hero/") + "?v=" + HERO_V : "");
 const scrollToEl = (el, block) => { if (el) el.scrollIntoView({ behavior: "smooth", block: block || "start" }); };
 
 function normalize(raw) {
@@ -208,6 +211,22 @@ function renderSeries() {
 /* ---------------- prizes (detail view) ---------------- */
 const PZ_ZOOM = `<span class="zoom" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.4"/><path d="M16 16l4.2 4.2M8.6 11h4.8M11 8.6v4.8"/></svg></span>`;
 
+/* 등급 서열: SP1~SP9 → A~Z 순 */
+function gradeRank(g) {
+  const s = String(g || "").toUpperCase();
+  if (isSpGrade(s)) return parseInt(s.slice(2), 10) || 0;
+  if (s === "LAST") return -1;
+  return 100 + (s.charCodeAt(0) - 65);
+}
+/* '이번 박스 주목할 경품' 두 번째: LAST를 뺀 남은 경품 중 최상위 등급(SP1 우선, 없으면 A상 → 최고가)
+   — 남은 수량이 있는 등급을 먼저 고르고, 다 팔렸으면 서열 1위를 그대로 보여준다 */
+function topSecond(rows, last) {
+  const rest = rows.filter(r => r !== last);
+  if (!rest.length) return null;
+  const byRank = rest.slice().sort((a, b) => gradeRank(a.grade) - gradeRank(b.grade));
+  return byRank.find(r => (Number(r.remaining) || 0) > 0) || byRank[0];
+}
+
 function prizeBar(rem, tot) {
   if (tot <= 1) return "";            // 1장짜리(단품·LAST)는 진행바가 의미 없어 표시하지 않음
   const pct = tot > 0 ? Math.max(0, Math.min(100, Math.round(rem / tot * 100))) : 0;
@@ -241,7 +260,7 @@ function renderPrizes() {
   const last = rows.find(r => r.grade === "last");
   const top = [];
   if (last) top.push(last);
-  const second = rows.find(r => r !== last && r.grade === "A") || rows.find(r => r !== last);
+  const second = topSecond(rows, last);
   if (second) top.push(second);
 
   $("#prizeTop").innerHTML = top.map(g => {
@@ -273,13 +292,49 @@ function renderPrizes() {
   }).join("") || `<div class="empty">라인업을 불러오는 중…</div>`;
 
   const lastPrize = rows.find(r => r.grade === "last");
-  if (lastPrize) {
-    const img = $("#heroCut");
-    if (img.getAttribute("data-thumb") !== lastPrize.img) {
-      img.setAttribute("data-thumb", lastPrize.img);
-      img.onerror = () => { img.onerror = null; img.src = lastPrize.img; };
-      img.src = thumbSrc(lastPrize.img);
-    }
+  if (lastPrize) setHeroShowcase(rows);
+}
+
+/* ---------------- 홈 히어로 네모칸 (상위상 자동 회전) ---------------- */
+const heroShow = { key: "", items: [], i: 0, timer: null };
+
+function heroLabel(g) { return g.grade === "last" ? "LAST 1" : gradeLabel(g.grade); }
+
+function paintHero(animate) {
+  const img = $("#heroCut"), tag = $("#heroTag");
+  const g = heroShow.items[heroShow.i];
+  if (!img || !g) return;
+  const apply = () => {
+    img.onerror = () => { img.onerror = null; img.src = g.img; };
+    img.src = heroSrc(g.img);
+    img.classList.remove("swap");
+    if (tag) tag.textContent = heroLabel(g);
+  };
+  if (animate) {
+    img.classList.add("swap");
+    setTimeout(apply, 200);
+  } else apply();
+}
+
+/* LAST → SP1~ → A~ 순서(라인업 정렬)대로 앞 4종을 3.4초 간격으로 돌린다 */
+function setHeroShowcase(rows) {
+  const img = $("#heroCut");
+  if (!img) return;
+  const items = rows.slice(0, 4);
+  const key = state.sid + "|" + items.map(g => g.img).join(",");
+  if (heroShow.key === key) return;
+  heroShow.key = key;
+  heroShow.items = items;
+  heroShow.i = 0;
+  clearInterval(heroShow.timer);
+  items.forEach(g => { const pre = new Image(); pre.src = heroSrc(g.img); });
+  paintHero(false);
+  if (items.length > 1) {
+    heroShow.timer = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      heroShow.i = (heroShow.i + 1) % heroShow.items.length;
+      paintHero(true);
+    }, 3400);
   }
 }
 
@@ -394,7 +449,7 @@ function openPrize(i) {
 
   $("#pzNote").textContent = g.grade === "last"
     ? "LAST는 박스의 마지막 티켓을 뽑으면 추가로 발송됩니다. 확률은 지금 남은 장수 기준입니다."
-    : "확률은 지금 남은 장수 기준입니다. 등급은 박스에 남은 수량을 비례로 배정됩니다.";
+    : "확률은 지금 남은 장수 기준입니다. 번호는 자리 번호이고, 상품은 남은 구성 수량 비율에 따라 서버에서 배정됩니다.";
 
   $("#pzTrack").innerHTML = pz.imgs.map((src, k) => `<div class="pz-slide"><img ${k === 0 ? `src="${esc(src)}"` : ""} data-src="${esc(src)}" alt="${esc(g.name)}${pz.imgs.length > 1 ? " " + (k + 1) : ""}" draggable="false"></div>`).join("");
   $("#pzDots").innerHTML = pz.imgs.map((_, k) => `<i data-k="${k}" role="button" tabindex="0" aria-label="${k + 1}번째 이미지"></i>`).join("");
@@ -1102,6 +1157,7 @@ async function joinQueue() {
     const r = await rpc("ck_queue_join", { p_series: sid, p_session: state.session, p_code: first ? first.code : null });
     if (r && r.ok) { state.qSeen = true; setQueue(r.queue); toast("대기열에 등록했어요"); }
     else if (r && r.reason === "closed") toast("이 시리즈는 현재 운영이 종료되었어요");
+    else if (r && r.reason === "no_code") toast("교환코드를 먼저 확인해 주세요");
   } catch (e) { toast(errText(e)); }
 }
 
@@ -1292,11 +1348,13 @@ const LEGAL = {
         <li>이 페이지에 교환코드를 입력하고, 남은 번호 중 원하는 티켓을 골라 뜯습니다. 회원가입은 없습니다.</li>
         <li>확정된 상품은 국내 보유분 기준 <b>1~3영업일 내</b>, 일본 직수입 품목은 <b>최대 3주(통관 포함)</b> 안에 주문하신 배송지로 보내드립니다.</li>
       </ol>
+      <p>· 미성년자는 법정대리인(부모님)의 동의를 얻어 구매·이용해 주세요.</p>
 
       <h3>2. 주문과 교환코드 연결</h3>
       <p>교환코드는 <b>주문을 확인한 뒤 그 주문에 맞춰 발급</b>됩니다. 코드를 받으셨다면 이미 주문과 연결된 상태이므로, 페이지에는 <b>코드만 입력</b>하시면 됩니다. 주문번호·수령인·연락처를 따로 입력하지 않습니다.</p>
       <p>코드가 확인되지 않거나 다른 시리즈로 나오면, <b>네이버 스마트스토어 톡톡</b>으로 주문번호와 함께 알려 주세요. 운영자가 주문 내역과 대조해 바로 처리해 드립니다.</p>
       <p>교환코드는 구매 수량 1개당 1개씩(전용 링크 포함) 발급되며, 여러 개를 구매하신 경우 <b>+ 코드 추가</b> 버튼으로 최대 10개까지 한 번에 입력해 연속으로 뜯으실 수 있습니다. 코드는 타인에게 양도하거나 재판매할 수 없습니다.</p>
+      <p>잔여 티켓이 10장 이하가 되면 대기열로 진행됩니다. 코드를 확인한 순서대로 줄을 서고, 차례가 오면 2분 안에 티켓을 골라 주세요. 2분이 지나면 순서가 넘어가며 교환코드는 그대로 남아 다시 줄 설 수 있습니다.</p>
 
       <h3>3. 배송비 · 배송</h3>
       <p>· 기본 배송비 <b>3,000원</b>, <b>30,000원 이상 구매 시 무료</b>입니다.<br>
@@ -1307,10 +1365,10 @@ const LEGAL = {
       <p>확정된 상품은 <b>국내 보유분 기준 영업일 1~3일 내</b>, <b>일본 직수입 품목 최대 3주(통관 포함)</b> 안에 출고됩니다. 직수입 품목은 현지 출고와 통관 일정에 따라 3주까지 걸릴 수 있으며, 입고가 빠르면 그보다 먼저 출고됩니다. 주말·공휴일과 택배사 사정에 따라 하루 이틀 늦어질 수 있습니다.</p>
 
       <h3>4. 취소 · 환불</h3>
-      <p>· 교환코드를 사용하기 전에는 스마트스토어 주문에서 취소할 수 있습니다.<br>
+      <p>· <b>미사용 교환코드</b>는 사용 전까지 스마트스토어 주문에서 취소할 수 있습니다.<br>
       · 일부만 사용한 경우 사용하지 않은 티켓 수량만큼 취소할 수 있습니다.<br>
       · <b>티켓을 열어 상품의 종류·등급이 확정된 뒤에는 단순 변심에 따른 취소·환불이 제한됩니다.</b><br>
-      · 상품 불량·오배송은 수령 후 확인 즉시 알려 주시면 동일 상품으로 교환하거나 환불해 드립니다.</p>
+      · 상품 불량·오배송·표시와 다른 상품은 <b>최종 실물 상품 수령일로부터 7일 이내</b>에 알려 주시면 동일 상품으로 교환하거나 환불해 드립니다.</p>
 
       <h3>5. 문의</h3>
       <p>네이버 스마트스토어 톡톡, 고객센터 <b>02-716-7778</b>, 전자우편 <b>pokokuji.kr@gmail.com</b>으로 문의해 주세요. 주문 관련 문의는 주문번호를 함께 알려 주시면 더 빠르게 확인할 수 있습니다.</p>
@@ -1325,14 +1383,14 @@ const LEGAL = {
       <h3>제2조 (서비스의 성격)</h3>
       <p>① 이 페이지는 결제 기능이 없습니다. 교환권의 결제·배송·취소·환불은 모두 네이버 스마트스토어 주문 내역에서 처리됩니다.</p>
       <p>② 회원가입은 없습니다. 스마트스토어에서 받은 교환코드를 입력하면 해당 코드에 배정된 횟수만큼 티켓이 열립니다. 여러 개를 구매하신 경우 <b>+ 코드 추가</b> 버튼으로 최대 10개까지 한 번에 입력해 연속으로 뜯으실 수 있습니다.</p>
-      <p>③ 티켓 1장에는 실제 실물 상품이 배정되어 있으며, 꽝(미당첨)은 없습니다. 상품의 종류·등급은 박스에 남은 수량을 비례로 배정됩니다. 티켓 번호는 자리를 표시하는 번호이며, 어떤 번호를 골라도 배정 비율은 같습니다.</p>
-      <p>④ 교환코드는 주문 확인 후 구매 수량 1개당 1개씩(전용 링크 포함) 카카오톡 톡톡 또는 문자로 발송됩니다.</p>
+      <p>③ 티켓 1장에는 실제 실물 상품이 배정되어 있으며, 꽝(미당첨)은 없습니다. 번호는 중복 선택을 막기 위한 자리 번호이며, 상품은 남은 구성 수량 비율에 따라 서버에서 배정됩니다.</p>
+      <p>④ 교환코드는 주문 확인 후 구매 수량 1개당 1개씩(전용 링크 포함) 네이버 톡톡 또는 문자로 발송됩니다.</p>
       <p>⑤ <b>만 19세 미만은 교환권을 구매할 수 없습니다</b>. 미성년자가 법정대리인의 동의 없이 결제한 경우 본인 또는 법정대리인이 그 계약을 취소할 수 있습니다.</p>
 
       <h3>제3조 (교환코드의 사용과 확정)</h3>
       <p>① 교환코드는 코드에 표시된 시리즈에서만 사용할 수 있으며, 코드에 적힌 횟수를 모두 사용하면 종료됩니다.</p>
-      <p>② <b>티켓을 열어 상품의 종류·등급이 확정된 뒤에는 단순 변심에 따른 취소·환불이 제한됩니다.</b> 확정 전(티켓을 열기 전)에는 스마트스토어 주문에서 취소할 수 있습니다.</p>
-      <p>③ 상품 불량·오배송은 수령 후 확인 즉시 알려 주시면 동일 상품으로 교환하거나 환불해 드립니다.</p>
+      <p>② <b>미사용 교환코드는 사용 전까지</b> 스마트스토어 주문에서 취소할 수 있습니다. 일부만 사용한 경우 사용하지 않은 티켓 수량만큼 취소할 수 있습니다. <b>티켓을 열어 상품의 종류·등급이 확정된 뒤에는 단순 변심에 따른 취소·환불이 제한됩니다.</b></p>
+      <p>③ 상품 불량·오배송·표시와 다른 상품은 <b>최종 실물 상품 수령일로부터 7일 이내</b>에 알려 주시면 동일 상품으로 교환하거나 환불해 드립니다.</p>
       <p>④ 시리즈의 준비 수량이 모두 소진되면 남은 코드는 사용할 수 없으며, 이 경우 사용하지 않은 티켓 수량만큼 스마트스토어 주문에서 환불해 드립니다.</p>
 
       <h3>제4조 (라스트원상)</h3>
@@ -2006,6 +2064,14 @@ async function bootCustomer() {
   if (c) {
     input.value = normalize(c);
     $("#codeClear").hidden = false;
+    // 주소창·화면 캡처에 교환코드가 남지 않도록, 읽은 직후 주소에서 ?code= 를 지운다
+    try {
+      const u = new URL(location.href);
+      if (u.searchParams.has("code")) {
+        u.searchParams.delete("code");
+        history.replaceState(history.state || { view: "home" }, "", u.pathname + u.search + u.hash);
+      }
+    } catch (e) {}
     // 교환코드 칸은 시리즈 상세 화면에 있으므로, 딥링크로 들어오면 확인 결과(성공·실패)를
     // 눈으로 볼 수 있게 먼저 상세 화면으로 들어간 뒤 코드를 확인한다
     setTimeout(async () => {

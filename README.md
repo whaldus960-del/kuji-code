@@ -39,9 +39,9 @@
 
 | 영역 | 내용 |
 |---|---|
-| 상단바 | `● SEALED 봉인 이상없음` 배지 → 탭하면 봉인·공정성 안내 모달 |
+| 상단바 | `● VERIFIED 정품 검수` 배지 → 탭하면 정품 검수·공정성 안내 모달 |
 | LIVE 띠 | `ck_draws` 최근 당첨 내역을 3.8초 간격으로 순환 (번호·등급·상품·경과) |
-| 히어로 | `교환코드로 여는, 나만의 Collection` + 실물 컷아웃 + 누적/오늘/남은 티켓 수 |
+| 히어로 | `교환코드로 여는, 나만의 Collection` + 오른쪽 네모칸에 그 박스의 상위상 4종이 3.4초 간격으로 자동 회전(볼체인·고리 줄을 잘라낸 `assets/hero` 전용 크롭으로 꽉 채움) + 누적/오늘/남은 티켓 수 |
 | 신뢰 바 | 정품 보장 · 국내 1~3일 / 직수입 최대 3주 · 100% 실물 배송 |
 | 시리즈 카드 | 1·2탄 실재고(`남은/전체장`) · 1회 가격 |
 | 코드 카드 | `?code=` 자동 입력, 확인 결과·남은 횟수 |
@@ -61,6 +61,7 @@
 | `migrations/2026-12-09-v2-ticket-no.sql` | v2 마이그레이션 · 티켓 번호 컬럼/인덱스, `ck_draw` 2인자, `ck_ticket_map`, `ck_recent_draws` |
 | `migrations/2026-12-10-j-grade-chiikawa-cardpack.sql` | 1탄 J등급 개편 · 포켓몬 카드 낱장 → 치이카와 클리어 카드 컬렉션 2 1팩(참고가 1,400원) |
 | `migrations/2026-12-13-last10-queue.sql` | 마지막 10장 2분 대기열 · `ck_queue` 테이블, `ck_queue_state/join/leave/status`, `ck_redeem(p_code,p_session)`, `ck_draw(p_code,p_ticket_no,p_session)` |
+| `migrations/2026-12-13-queue-join-hardening.sql` | `ck_queue_join` 보안 강화 · 유효한 미사용 교환코드(미취소·남은 횟수>0, 같은 시리즈)를 함께 넘겨야 줄 서기 가능, 없으면 `reason:'no_code'` |
 
 외부 CDN·폰트 의존 없음. GitHub Pages `main` 브랜치 루트에서 그대로 동작합니다.
 
