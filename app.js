@@ -1116,6 +1116,7 @@ async function openSeries(sid, opts) {
   const prevSid = state.sid;
   state.sid = sid;
   state.pick = null;
+  resetHomeCode();
   /* 시리즈를 옮기면 이전 탄에서 확인하지 않은 입력값·추가 칸은 남기지 않는다
      (방금 코드를 확인해 그 코드의 탄으로 넘어온 경우에는 입력값을 그대로 둔다) */
   const switched = !!prevSid && prevSid !== sid;
@@ -1146,6 +1147,7 @@ async function openSeries(sid, opts) {
 
 function goHome(opts) {
   const o = opts || {};
+  resetHomeCode();
   state.view = "home";
   showScreen("home");
   renderAll();
@@ -2009,6 +2011,14 @@ function homeMsg(type, html) {
   el.hidden = false;
   el.className = "hc-msg " + type;
   el.innerHTML = html;
+}
+
+/* 홈 교환코드 패널을 처음 상태로 — 확인하지 않은 입력값·오류 문구는 상세를 다녀오거나 다른 시리즈로 넘어가면 남기지 않는다 */
+function resetHomeCode() {
+  const inp = $("#homeCodeInput");
+  if (inp) inp.value = "";
+  const msg = $("#homeCodeMsg");
+  if (msg) { msg.hidden = true; msg.innerHTML = ""; msg.className = "hc-msg"; }
 }
 
 async function homeVerify() {
