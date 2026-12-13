@@ -33,6 +33,9 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&am
 const pad2 = n => String(n).padStart(2, "0");
 const gradeLabel = g => (g === "last" ? "LAST" : isSpGrade(g) ? g : g + "상");
 const gradeCls = g => (g === "last" ? "last" : isSpGrade(g) ? "sp" : g === "A" ? "a" : g === "B" ? "b" : "");
+/* 상품 이미지: 인형이 칸에 꽉 차도록 잘라 둔 정사각 썸네일(assets/th)을 먼저 쓰고, 없으면 원본으로 */
+const thumbSrc = src => String(src || "").replace(/(^|\/)assets\//, "$1assets/th/");
+const scrollToEl = (el, block) => { if (el) el.scrollIntoView({ behavior: "smooth", block: block || "start" }); };
 
 function normalize(raw) {
   const alnum = String(raw).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
@@ -191,7 +194,7 @@ function renderSeries() {
       <span class="rm${left > 0 ? "" : " out"}">${left > 0 ? `<b>${fmt(left)}</b> / ${fmt(total)}장` : "완판"}</span>
     </button>`;
   }).join("");
-  $$(".scard", wrap).forEach(b => b.addEventListener("click", () => selectSeries(b.dataset.sid)));
+  $$(".scard", wrap).forEach(b => b.addEventListener("click", () => selectSeries(b.dataset.sid, true)));
 }
 
 /* ---------------- prizes ---------------- */
@@ -199,6 +202,8 @@ function renderPrizes() {
   const rows = state.lineup[state.sid] || [];
   const s = seriesOf(state.sid);
   $("#topVol").textContent = s ? s.vol + "탄" : "—";
+  $("#selName").textContent = s ? s.short : "시리즈를 불러오는 중";
+  $("#selVol").textContent = s ? s.vol + "탄" : "";
   const last = rows.find(r => r.grade === "last");
   const top = [];
   if (last) top.push(last);
@@ -212,7 +217,7 @@ function renderPrizes() {
     const pct = tot > 0 ? Math.max(0, Math.min(100, Math.round(rem / tot * 100))) : 0;
     const cls = g.grade === "last" ? "g-last" : isSpGrade(g.grade) ? "g-sp" : g.grade === "A" ? "g-a" : "g-b";
     return `<div class="pc${rem > 0 ? "" : " out"}">
-      <div class="im"><span class="g ${cls}">${esc(gradeLabel(g.grade))}</span><img src="${esc(g.img)}" alt="" loading="lazy"></div>
+      <div class="im"><span class="g ${cls}">${esc(gradeLabel(g.grade))}</span><img src="${esc(thumbSrc(g.img))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${esc(g.img)}'"></div>
       <div class="c">
         <div class="n">${esc(g.name)}</div>
         <div class="v">참고가 <b>${fmt(g.value_krw)}원</b></div>
@@ -225,7 +230,7 @@ function renderPrizes() {
     const rem = Number(g.remaining) || 0;
     return `<div class="li${rem > 0 ? "" : " out"}">
       <span class="g${gradeCls(g.grade) ? " " + gradeCls(g.grade) : ""}">${esc(gradeLabel(g.grade))}</span>
-      <span class="th"><img src="${esc(g.img)}" alt="" loading="lazy"></span>
+      <span class="th"><img src="${esc(thumbSrc(g.img))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${esc(g.img)}'"></span>
       <span class="nm">${esc(g.name)}</span>
       <span class="rt">${rem > 0 ? `<b>${rem}</b> / ${g.total}` : "완판"}</span>
     </div>`;
@@ -238,7 +243,11 @@ function renderPrizes() {
   const lastPrize = rows.find(r => r.grade === "last");
   if (lastPrize) {
     const img = $("#heroCut");
-    if (img.getAttribute("src") !== lastPrize.img) img.src = lastPrize.img;
+    if (img.getAttribute("data-thumb") !== lastPrize.img) {
+      img.setAttribute("data-thumb", lastPrize.img);
+      img.onerror = () => { img.onerror = null; img.src = lastPrize.img; };
+      img.src = thumbSrc(lastPrize.img);
+    }
   }
 }
 
@@ -300,6 +309,16 @@ function renderStage() {
   const btn = $("#btnDraw");
   const ct = $("#btnDrawCt");
   const tx = $("#btnDrawTx");
+
+  // 코드 확인 전에는 교환 티켓 박스를 아예 감춤 (코드 확인 순간에만 열린다)
+  const showStage = !!r;
+  const wasHidden = stage.hidden;
+  stage.hidden = !showStage;
+  if (showStage && wasHidden) {
+    stage.classList.remove("reveal");
+    void stage.offsetWidth;
+    stage.classList.add("reveal");
+  }
 
   $("#stageSeries").textContent = s ? s.vol + "탄" : "—";
   $("#tkTitle").textContent = s ? s.short + " · 교환 티켓" : "교환 티켓";
@@ -449,7 +468,7 @@ async function verifyCode(auto) {
     renderAll();
     await Promise.all([ensureLineup(state.sid), loadMap(state.sid), loadRecent(state.sid)]);
     renderAll();
-    if (!auto) $("#stage").scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => scrollToEl($("#stage")), 80);
     return true;
   } catch (e) {
     setMsg("err", ICON_ERR + "<span>" + esc(errText(e)) + "</span>");
@@ -524,7 +543,7 @@ function renderAll() {
 }
 
 /* ---------------- series select ---------------- */
-async function selectSeries(sid) {
+async function selectSeries(sid, jump) {
   if (!seriesOf(sid)) return;
   if (state.busy) return;
   state.sid = sid;
@@ -538,8 +557,14 @@ async function selectSeries(sid) {
   }
   renderAll();
   renderTicker();
+  if (jump) scrollToEl($("#prizeSection"));
   await Promise.all([ensureLineup(sid), state.maps[sid] ? null : loadMap(sid), loadRecent(sid)]);
   renderAll();
+  // 라인업을 받아 화면 높이가 바뀌었으면 경품 위치로 한 번 더 맞춤
+  if (jump) {
+    const top = $("#prizeSection").getBoundingClientRect().top;
+    if (Math.abs(top - 70) > 26) scrollToEl($("#prizeSection"));
+  }
 }
 
 /* ---------------- draw ---------------- */
@@ -568,7 +593,8 @@ function showResult(res) {
     : `${esc(res.grade)}<span>상</span>`;
   $("#resSeries").textContent = res.series_vol + "탄";
   const img = $("#resImg");
-  img.src = res.img;
+  img.onerror = () => { img.onerror = null; img.src = res.img; };
+  img.src = thumbSrc(res.img);
   img.alt = res.name;
   $("#resName").textContent = res.name;
   $("#resMeta").textContent = `${res.series_vol}탄 ${res.series_short} · 참고가 ${fmt(res.value_krw)}원`;
@@ -1279,8 +1305,16 @@ async function bootCustomer() {
     closeResult();
     if (left > 0) {
       renderAll();
-      setTimeout(() => $("#stage").scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+      setTimeout(() => scrollToEl($("#stage")), 80);
     }
+  });
+  $("#btnUpSeries").addEventListener("click", () => {
+    scrollToEl($("#seriesSection"));
+    const grid = $("#seriesList");
+    grid.classList.remove("flash");
+    void grid.offsetWidth;
+    grid.classList.add("flash");
+    setTimeout(() => grid.classList.remove("flash"), 1100);
   });
   $("#resultModal").addEventListener("click", e => { if (e.target.id === "resultModal") closeResult(); });
 

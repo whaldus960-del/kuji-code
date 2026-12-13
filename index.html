@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://whaldus960-del.github.io/kuji-code/">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e1524'/%3E%3Cpath d='M14 26v-3a2 2 0 0 1 2-2h32a2 2 0 0 1 2 2v3a6 6 0 0 0 0 12v3a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2v-3a6 6 0 0 0 0-12Z' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M38 21v4M38 31v3M38 40v3' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261213-2">
+<link rel="stylesheet" href="styles.css?v=20261213-3">
 </head>
 <body>
 <div class="app" id="app">
@@ -65,7 +65,7 @@
       <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/></svg>100% 실물 배송</div>
     </div>
 
-    <div class="shead">
+    <div class="shead" id="seriesSection">
       <h2><small>SERIES</small>시리즈 선택</h2>
       <span class="r">1~4탄 <b>오픈</b></span>
     </div>
@@ -95,14 +95,26 @@
       </div>
     </section>
 
-    <div class="shead">
+    <div class="selbar" id="prizeSection">
+      <span class="sc">
+        <span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg></span>
+        <b id="selName">—</b>
+        <span class="v" id="selVol"></span>
+      </span>
+      <button class="upbtn" id="btnUpSeries" type="button">
+        다른 시리즈 선택
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+      </button>
+    </div>
+
+    <div class="shead after-sel">
       <h2><small>TOP PRIZE · <span id="topVol">1탄</span></small>이번 박스 주목할 경품</h2>
       <span class="r">참고가 기준</span>
     </div>
     <div class="grid2" id="prizeTop"></div>
     <div class="list" id="prizeList"></div>
 
-    <section class="stage" id="stage">
+    <section class="stage" id="stage" hidden>
       <div class="stage-head">
         <span class="k">REDEEM TICKET <b id="stageSeries">—</b></span>
         <span class="pill" id="pillSeal" role="button" tabindex="0"><span class="dot"></span>봉인 이상없음</span>
@@ -380,6 +392,6 @@
 
   <div class="toast" id="toast" hidden></div>
 </div>
-<script src="app.js?v=20261213-1"></script>
+<script src="app.js?v=20261213-2"></script>
 </body>
 </html>
