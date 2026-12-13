@@ -337,8 +337,10 @@ function renderPrizes() {
     </div>`;
   }).join("") || `<div class="empty">라인업을 불러오는 중…</div>`;
 
-  const lastPrize = rows.find(r => r.grade === "last");
-  if (lastPrize) setHeroShowcase(rows);
+  const hs = heroSeries();
+  const heroRows = hs ? (state.lineup[hs.id] || []) : rows;
+  const lastPrize = heroRows.find(r => r.grade === "last");
+  if (lastPrize) setHeroShowcase(heroRows, hs ? hs.id : state.sid);
 }
 
 /* ---------------- 홈 히어로 네모칸 (상위상 자동 회전) ---------------- */
@@ -363,11 +365,11 @@ function paintHero(animate) {
 }
 
 /* LAST → SP1~ → A~ 순서(라인업 정렬)대로 앞 4종을 3.4초 간격으로 돌린다 */
-function setHeroShowcase(rows) {
+function setHeroShowcase(rows, sid) {
   const img = $("#heroCut");
   if (!img) return;
   const items = rows.slice(0, 4);
-  const key = state.sid + "|" + items.map(g => g.img).join(",");
+  const key = (sid || state.sid) + "|" + items.map(g => g.img).join(",");
   if (heroShow.key === key) return;
   heroShow.key = key;
   heroShow.items = items;
@@ -530,9 +532,19 @@ function bindPrizeCards() {
 }
 
 /* ---------------- hero stats ---------------- */
+/* 홈 히어로는 방문 이력과 상관없이 기본 1탄(교토 컬렉션) 기준으로 고정한다
+   (상세에서 마지막으로 본 탄에 따라 첫 화면 인형·수치가 바뀌지 않도록) */
+function heroSeries() {
+  const list = state.series || [];
+  return list.find(s => Number(s.vol) === 1) || list[0] || null;
+}
+function heroSeriesId() {
+  const s = heroSeries();
+  return s ? s.id : (state.sid || null);
+}
 function renderHeroStats() {
-  const s = seriesOf(state.sid);
-  const m = state.maps[state.sid];
+  const s = heroSeries() || seriesOf(state.sid);
+  const m = state.maps[s ? s.id : state.sid];
   const taken = m ? m.taken.size : 0;
   $("#stTaken").textContent = fmt(taken);
   $("#stToday").textContent = fmt(m ? m.today : 0);
@@ -599,11 +611,13 @@ function updatePickBar() {
   bar.hidden = !show;
   if (!show) return;
   $("#pbNo").textContent = state.pick;
+  const left = state.redeemed ? Number(state.redeemed.left) || 0 : 0;
+  $("#pbLeft").textContent = left > 0 ? "남은 " + left + "회" : "";
   const needAgree = !state.agree;
   $("#pbGoTx").textContent = needAgree ? "동의하고 뽑기" : "티켓 뜯기";
   $("#btnPickGo").classList.toggle("wait", needAgree);
   $("#btnPickGo").setAttribute("aria-label",
-    `선택한 ${state.pick}번 · ${needAgree ? "동의하고 뽑기" : "티켓 뜯기"} 위치로 이동`);
+    `선택한 ${state.pick}번${left > 0 ? ` · 남은 ${left}회` : ""} · ${needAgree ? "동의하고 뽑기" : "티켓 뜯기"} 위치로 이동`);
 }
 function pickBarGo() {
   const target = (!state.agree && !$("#agreeBox").hidden) ? $("#agreeBox") : $("#btnDraw");
@@ -1204,6 +1218,13 @@ function goHome(opts) {
   showScreen("home");
   renderAll();
   renderTicker();
+  /* 홈 히어로는 1탄 기준 — 아직 1탄 라인업·번호판을 안 읽었으면 읽어서 채운다 */
+  const hs = heroSeries();
+  if (hs && (!state.lineup[hs.id] || !state.maps[hs.id])) {
+    Promise.all([ensureLineup(hs.id), state.maps[hs.id] ? null : loadMap(hs.id)])
+      .then(() => { if (state.view === "home") { renderAll(); renderTicker(); } })
+      .catch(() => {});
+  }
   if (o.push) history.pushState({ view: "home" }, "", navUrl(null));
   const target = $("#seriesSection");
   if (target) {
@@ -1524,6 +1545,7 @@ const LEGAL = {
       <p>교환코드는 <b>주문을 확인한 뒤 그 주문에 맞춰 발급</b>됩니다. 코드를 받으셨다면 이미 주문과 연결된 상태이므로, 페이지에는 <b>코드만 입력</b>하시면 됩니다. 주문번호·수령인·연락처를 따로 입력하지 않습니다.</p>
       <p>코드가 확인되지 않거나 다른 시리즈로 나오면, <b>네이버 스마트스토어 톡톡</b>으로 주문번호와 함께 알려 주세요. 운영자가 주문 내역과 대조해 바로 처리해 드립니다.</p>
       <p>교환코드는 구매 수량 1개당 1개씩(전용 링크 포함) 발급되며, 여러 개를 구매하신 경우 <b>+ 코드 추가</b> 버튼으로 최대 10개까지 한 번에 입력해 연속으로 뜯으실 수 있습니다. 코드는 타인에게 양도하거나 재판매할 수 없습니다.</p>
+      <p>이전에 발급된 <b>CHII-</b> 코드도 그대로 사용할 수 있습니다. 코드 앞자리만 다르고 확인·뽑기 절차는 같습니다.</p>
       <p><b>잔여 티켓이 10장 이하</b>가 되면 그 시리즈는 순번 대기열로 진행됩니다. 11장 이상일 때는 대기 없이 바로 뽑을 수 있습니다.<br>
       · 코드를 확인한 순서대로 줄을 서고, <b>차례가 된 사람만</b> 번호판이 열립니다. 한 차례에 <b>2분</b> 안에 티켓을 골라 주세요.<br>
       · <b>교환코드 1개당 대기열 1자리</b>입니다. 같은 코드로 다른 기기·탭에서 동시에 줄을 설 수 없습니다.<br>
@@ -2084,6 +2106,16 @@ function resetHomeCode() {
   if (msg) { msg.hidden = true; msg.innerHTML = ""; msg.className = "hc-msg"; }
 }
 
+/* 홈 바로가기 접힘/펼침 — 열면 라벨·화살표도 상태에 맞게 바꾼다 */
+function setHomePanelOpen(open) {
+  const panel = $("#hcPanel");
+  const btn = $("#btnHomeCode");
+  const tx = $("#hcGoTx");
+  if (panel) panel.hidden = !open;
+  if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+  if (tx) tx.textContent = open ? "접기" : "코드 입력하기";
+}
+
 async function homeVerify() {
   const inp = $("#homeCodeInput");
   const go = $("#btnHomeCodeGo");
@@ -2109,8 +2141,7 @@ async function homeVerify() {
   if (ok) {
     inp.value = "";
     $("#homeCodeMsg").hidden = true;
-    const panel = $("#hcPanel");
-    if (panel) { panel.hidden = true; $("#btnHomeCode").setAttribute("aria-expanded", "false"); }
+    setHomePanelOpen(false);
     return;
   }
   const m = $("#codeMsg");
@@ -2167,8 +2198,7 @@ async function bootCustomer() {
   if (hOpen && hPanel) {
     hOpen.addEventListener("click", () => {
       const open = hPanel.hidden;
-      hPanel.hidden = !open;
-      hOpen.setAttribute("aria-expanded", open ? "true" : "false");
+      setHomePanelOpen(open);
       if (open) setTimeout(() => { try { hInp.focus(); } catch (err) {} }, 60);
     });
     hInp.addEventListener("input", () => {
@@ -2270,6 +2300,11 @@ async function bootCustomer() {
   await loadSeries();
   if (state.sid) {
     await Promise.all([ensureLineup(state.sid), loadMap(state.sid), loadRecent(state.sid)]);
+  }
+  /* 홈 히어로용 1탄 라인업·번호판(홈에 처음부터 1탄 인형이 보이도록) */
+  const hsId = heroSeriesId();
+  if (hsId && hsId !== state.sid) {
+    await Promise.all([ensureLineup(hsId), state.maps[hsId] ? null : loadMap(hsId)]);
   }
   renderAll();
   renderTicker();

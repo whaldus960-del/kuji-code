@@ -23,7 +23,7 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
-<link rel="stylesheet" href="styles.css?v=20261213-20">
+<link rel="stylesheet" href="styles.css?v=20261213-21">
 </head>
 <body>
 <div class="app" id="app">
@@ -81,7 +81,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9.5" width="18" height="11.5" rx="2.6"/><path d="M7.6 9.5V6.8a4.4 4.4 0 0 1 8.8 0v2.7"/><path d="M12 14v3"/></svg>
         </span>
         <span class="hc-tx">교환코드가 있으신가요?<em>톡톡·문자로 받은 코드로 바로 시작</em></span>
-        <span class="hc-go">코드 입력하기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>
+        <span class="hc-go"><span id="hcGoTx">코드 입력하기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>
       </button>
       <div class="hc-panel" id="hcPanel" hidden>
         <div class="hc-field">
@@ -197,6 +197,7 @@
           </button>
         </div>
       </div>
+      <div class="code-msg" id="codeMsg" role="status" hidden></div>
       <button class="addcode" id="btnAddCode" type="button" aria-controls="codeFields">
         <span class="pc" aria-hidden="true">+</span><b>코드 추가</b><em id="addCodeCt">1 / 10</em>
       </button>
@@ -205,11 +206,8 @@
         <svg class="vgo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg>
         <svg class="vdown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/></svg>
       </button>
-      <p class="code-safe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg>코드 확인만으로는 상품이 확정되지 않아요.</p>
-      <p class="code-age">만 19세 이상 이용 가능</p>
+      <p class="code-safe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg><span>코드 확인만으로는 상품이 확정되지 않아요 · 만 19세 이상 이용 가능</span></p>
       <p class="code-help"><b>주문 확인 후</b> 보내드린 코드예요. 주문번호 없이 코드만 넣으면 됩니다. <a href="#" data-legal="guide">이용안내</a></p>
-      <p class="code-old">이전에 받은 <b>CHII-</b> 코드도 그대로 사용할 수 있어요.</p>
-      <div class="code-msg" id="codeMsg" role="status" hidden></div>
       <div class="meta2" id="codeMeta">
         <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>결제·배송은 스마트스토어에서</span>
         <span id="metaLeft">코드 확인 전</span>
@@ -543,7 +541,7 @@
             <div class="pz-row"><dt>참고가</dt><dd id="pzValue">—</dd></div>
             <div class="pz-row"><dt>당첨 확률</dt><dd id="pzProb">—</dd></div>
             <div class="pz-row"><dt>배송</dt><dd id="pzShip">—</dd></div>
-            <div class="pz-row"><dt>이 박스 잔여</dt><dd id="pzLeft">—</dd></div>
+            <div class="pz-row"><dt>이 등급 잔여</dt><dd id="pzLeft">—</dd></div>
           </dl>
         </div>
         <p class="pz-note" id="pzNote">확률은 지금 남은 장수 기준입니다. 번호는 자리 번호이고, 상품은 남은 구성 수량 비율에 따라 서버에서 배정됩니다.</p>
@@ -555,7 +553,7 @@
   <div class="pickbar" id="pickBar" hidden>
     <div class="pb-info">
       <span class="pb-k">선택한 티켓</span>
-      <span class="pb-n"><b id="pbNo">—</b>번</span>
+      <span class="pb-n"><b id="pbNo">—</b>번<em id="pbLeft"></em></span>
     </div>
     <button class="pb-go" id="btnPickGo" type="button">
       <span id="pbGoTx">동의하고 뽑기</span>
@@ -565,6 +563,6 @@
 
   <div class="toast" id="toast" hidden></div>
 </div>
-<script src="app.js?v=20261213-20"></script>
+<script src="app.js?v=20261213-21"></script>
 </body>
 </html>
