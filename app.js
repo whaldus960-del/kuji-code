@@ -591,8 +591,11 @@ function updatePickBar() {
   if (!bar) return;
   const stage = $("#stage");
   const modalOpen = !!document.querySelector(".modal:not([hidden])");
+  /* 푸터(약관·사업자정보 링크)가 화면에 들어오면 바를 지워 링크 탭을 가리지 않는다 */
+  const foot = document.querySelector("#scDetail .foot");
+  const footVisible = !!foot && foot.getBoundingClientRect().top < (window.innerHeight || 0) - 8;
   const show = !!(state.view === "detail" && stage && !stage.hidden && !$("#scDetail").hidden
-    && stageMode() === "ready" && state.pick && !modalOpen && !actionZoneVisible());
+    && stageMode() === "ready" && state.pick && !modalOpen && !footVisible && !actionZoneVisible());
   bar.hidden = !show;
   if (!show) return;
   $("#pbNo").textContent = state.pick;
