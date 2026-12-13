@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "포코코드 · 교환코드 뽑기",
+  "short_name": "포코코드",
+  "description": "포코코드 교환코드를 입력하면 실물 경품 티켓이 바로 열립니다. 일본한정! 모구모구 교토 컬렉션 · 아프지마! 치이카와 클리닉 컬렉션 · 따끈따끈! 세븐일레븐 에니마이 컬렉션 · 우사기천국! 레어 마스코트 컬렉션.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f6f8",
+  "theme_color": "#ffffff",
+  "categories": ["shopping", "lifestyle"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ]
+}
