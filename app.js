@@ -10,7 +10,8 @@ const CONFIG = {
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
   operator: "포코코드",
   appUrl: "https://whaldus960-del.github.io/kuji-code/",
-  shipDays: "1~3영업일"
+  shipDays: "1~3영업일",
+  shipText: "국내 1~3영업일 · 직수입 최대 3주"
 };
 
 const GRADE_COLOR = {
@@ -377,7 +378,7 @@ function openPrize(i) {
   $("#pzValue").innerHTML = `<b>${fmt(g.value_krw)}원</b>`;
   const p = probOf(rows, g);
   $("#pzProb").innerHTML = `초기 ${pctTxt(p.init)}<em>→</em>현재 <span class="cur">${pctTxt(p.cur)}</span>`;
-  $("#pzShip").textContent = CONFIG.shipDays + " 출고 · 합배송";
+  $("#pzShip").textContent = CONFIG.shipText + " · 합배송";
   const leftEl = $("#pzLeft");
   leftEl.innerHTML = `${fmt(rem)}<em>/</em>${fmt(tot)}`;
   leftEl.classList.toggle("out", rem <= 0);
@@ -926,7 +927,7 @@ const LEGAL = {
         <li>스마트스토어에서 원하는 수량(장)을 결제합니다.</li>
         <li>주문 확인 후 <b>주문 수량만큼 티켓이 담긴 교환코드 1개</b>를 톡톡 또는 문자로 보내드립니다.</li>
         <li>이 페이지에 교환코드를 입력하고, 남은 번호 중 원하는 티켓을 골라 뜯습니다. 회원가입은 없습니다.</li>
-        <li>확정된 상품을 1~3영업일 내 주문하신 배송지로 보내드립니다.</li>
+        <li>확정된 상품은 국내 보유분 기준 <b>1~3영업일 내</b>, 일본 직수입 품목은 <b>최대 3주(통관 포함)</b> 안에 주문하신 배송지로 보내드립니다.</li>
       </ol>
 
       <h3>2. 주문과 교환코드 연결</h3>
@@ -940,7 +941,7 @@ const LEGAL = {
       · 결제 화면에 표시되는 금액이 최종 배송비입니다.<br>
       · 한 주문에서 여러 장을 뽑아도 <b>합배송</b>으로 한 번만 발송되며, 주문이 다르면 따로 포장됩니다.</p>
       <p>배송지는 <b>스마트스토어 주문서에 입력한 수령인·배송지</b>가 기준입니다. 선물하기로 주문하신 경우에도 주문서의 수령인에게 발송됩니다. 주소 변경은 출고 전까지 스마트스토어 톡톡으로 알려 주세요.</p>
-      <p>확정된 상품은 <b>1~3영업일 내</b> 출고됩니다. 주말·공휴일과 택배사 사정에 따라 하루 이틀 늦어질 수 있습니다.</p>
+      <p>확정된 상품은 <b>국내 보유분 기준 영업일 1~3일 내</b>, <b>일본 직수입 품목 최대 3주(통관 포함)</b> 안에 출고됩니다. 직수입 품목은 현지 출고와 통관 일정에 따라 3주까지 걸릴 수 있으며, 입고가 빠르면 그보다 먼저 출고됩니다. 주말·공휴일과 택배사 사정에 따라 하루 이틀 늦어질 수 있습니다.</p>
 
       <h3>4. 취소 · 환불</h3>
       <p>· 교환코드를 사용하기 전에는 스마트스토어 주문에서 취소할 수 있습니다.<br>
@@ -975,7 +976,7 @@ const LEGAL = {
       <p>한 박스의 마지막 티켓을 연 분께 라스트원상 1점을 추가로 발송합니다. 지급 기준은 <b>스마트스토어 결제 순서가 아니라 페이지에서의 실제 티켓 사용 순서</b>입니다.</p>
 
       <h3>제5조 (배송)</h3>
-      <p>① 확정된 상품은 <b>1~3영업일 내</b> 주문하신 배송지로 발송됩니다.</p>
+      <p>① 확정된 상품은 <b>국내 보유분 기준 영업일 1~3일 내</b>, <b>일본 직수입 품목 최대 3주(통관 포함)</b> 안에 주문하신 배송지로 발송됩니다. 직수입 품목은 현지 출고·통관 일정에 따라 달라질 수 있습니다.</p>
       <p>② 배송비는 스마트스토어 주문 화면에 표시된 금액이 최종이며, 기본 3,000원·30,000원 이상 구매 시 무료·제주·도서산간 3,000원 추가가 적용됩니다.</p>
       <p>③ 배송지는 <b>스마트스토어 주문서에 입력한 수령인·배송지</b>를 기준으로 합니다. 주소 변경은 출고 전까지 스마트스토어 톡톡으로 요청해 주세요.</p>
       <p>④ 한 주문의 상품은 합배송되며, 주문이 다른 상품은 각각 발송됩니다.</p>
@@ -1357,7 +1358,7 @@ function msgText(rec) {
   const vol = s ? s.vol : "";
   const short = s ? s.short : "";
   const codes = rec.codes || [];
-  const tail = `\n\n번호를 골라 티켓을 뜯으면 당첨 상품이 바로 확정되고,\n뽑은 상품은 네이버 주문정보로 ${CONFIG.shipDays} 내 출고됩니다.`;
+  const tail = `\n\n번호를 골라 티켓을 뜯으면 당첨 상품이 바로 확정되고,\n뽑은 상품은 국내 보유분은 ${CONFIG.shipDays} 내, 일본 직수입 품목은 최대 3주(통관 포함) 안에 출고됩니다.`;
 
   if (rec.mode === "one") {
     const many = codes.length > 1;
