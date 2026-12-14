@@ -372,9 +372,9 @@ function fitCardTitles(wrap) {
     const lines = $$("b, .ln2", nm);
     if (!lines.length) return;
     const fits = () => lines.every(l => l.scrollWidth <= l.clientWidth + 0.5);
-    /* v1.1.1: 카드 상품명 17px — 카드 폭(360)에 맞춰 15.5px까지만 줄인다 */
-    let size = 17;                      // CSS 기본값과 같게 시작
-    for (let i = 0; i < 20 && !fits() && size > 15.5; i++) {
+    /* v1.1.1: 카드 상품명 16px — 카드 폭(360)에 맞춰 14.5px까지만 줄인다 */
+    let size = 16;                      // CSS 기본값(--fs-card)과 같게 시작
+    for (let i = 0; i < 20 && !fits() && size > 14.5; i++) {
       size -= 0.25;
       nm.style.fontSize = size.toFixed(2) + "px";
     }

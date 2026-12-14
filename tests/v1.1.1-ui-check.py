@@ -4,7 +4,7 @@
 검증 (390×844 · 360×640)
   1) 버전 토큰 1.1.1 (CONFIG.version · styles/app.js/아이콘 ?v= · 푸터)
   2) 아이콘 8종 응답 200 + manifest 아이콘 경로 200 + 헤더 로고 = 앱 아이콘
-  3) 홈/상세: 14px 미만 텍스트 0개 (v1.1.0 대비 전 항목 +3px)
+  3) 홈/상세: 13px 미만 텍스트 0개 (v1.1.0 대비 +3px, 2026-12-14 추가 지시로 타이틀·로고 외 -1px)
   4) 홈 카드 게이지: 잔여 100%면 막대를 그리지 않는다 / 100% 미만이면 그린다
   5) 상세 라인업: 잔여 100% 등급은 막대를 그리지 않는다
   6) 카드 상품명에 '컬렉션'이 남지 않는다
@@ -134,7 +134,7 @@ MEASURE_JS = r"""
     const fs = parseFloat(getComputedStyle(el).fontSize);
     rows.push({ fs, txt: txt.slice(0, 40), cls: (el.className || el.tagName).toString().slice(0, 40) });
   }
-  const under14 = rows.filter(r => r.fs < 13.99);
+  const under14 = rows.filter(r => r.fs < 12.99);   /* v1.1.1 추가 지시: 하한 13px */
   const under11 = under14;            // (이전 이름 호환)
   const under12 = under14;
   return {
@@ -212,7 +212,7 @@ async def run(width, height, results, shots=True):
         if await pg.is_visible("#noticeModal"):
             await shot(pg, "notice-modal")
             m_nt = await pg.evaluate(MEASURE_JS, "#noticeModal")
-            check("필독 안내 14px 미만 0개", m_nt["under14"] == 0, m_nt["worst"])
+            check("필독 안내 13px 미만 0개", m_nt["under14"] == 0, m_nt["worst"])
             await pg.click("#noticeOk")
             await pg.wait_for_timeout(500)
 
@@ -263,6 +263,24 @@ async def run(width, height, results, shots=True):
         check("히어로 2행", brand["h1Lines"] == 2, brand["h1Lines"])
         check("'자체 정품 검수' 초록 유지", brand["sealColor"] == "rgb(10, 107, 80)", brand["sealColor"])
 
+        # ---------- 1-2b. 타이틀은 축소하지 않는다 (2026-12-14 추가 지시) ----------
+        titles = await pg.evaluate("""() => {
+            const g = s => { const e = document.querySelector(s); return e ? getComputedStyle(e).fontSize : null; };
+            return { h1: g('.hero h1'), dinfo: g('.dinfo h2'), notice: g('.notice-sheet h2'),
+                     result: g('.result-sheet h2'), seal: g('.seal-sheet h2'),
+                     section: g('.shead h2'), card: g('.scard .nm') };
+        }""")
+        print("      타이틀·본문 크기:", titles)
+        check("히어로 타이틀 유지 (390=31px · 360=28px)",
+              titles["h1"] == ("31px" if width == 390 else "28px"), titles["h1"])
+        check("상세·모달 대제목 유지 (18.5·20.5·20.5·21px)",
+              [titles["dinfo"], titles["notice"], titles["result"], titles["seal"]]
+              == ["18.5px", "20.5px", "20.5px", "21px"],
+              [titles["dinfo"], titles["notice"], titles["result"], titles["seal"]])
+        check("그 외 본문 -1px (섹션 18→17 · 카드명 17→16)",
+              titles["section"] == "17px" and titles["card"] == "16px",
+              [titles["section"], titles["card"]])
+
         # ---------- 1-3. 헤더 워드마크: 둥근 라운드 산세리프(Brand = Nunito ExtraBold) ----------
         logo = await pg.evaluate("""async () => {
             const b = document.querySelector('.bt b');
@@ -307,9 +325,9 @@ async def run(width, height, results, shots=True):
 
         # ---------- 2. 홈 ----------
         m_home = await pg.evaluate(MEASURE_JS, "#scHome")
-        check("홈 14px 미만 0개", m_home["under14"] == 0, m_home["worst"])
+        check("홈 13px 미만 0개", m_home["under14"] == 0, m_home["worst"])
         check("홈 가로 넘침 없음", not m_home["overX"], f"w={m_home['docW']}")
-        check("홈 높이 측정", True, f"{m_home['docH']}px · 텍스트 {m_home['total']}개 · 14px미만 {m_home['under14']}개 · 12px미만 {m_home['under12']}개 · 최소 {m_home['min']}px")
+        check("홈 높이 측정", True, f"{m_home['docH']}px · 텍스트 {m_home['total']}개 · 13px미만 {m_home['under14']}개 · 12px미만 {m_home['under12']}개 · 최소 {m_home['min']}px")
 
         # 아이콘 응답
         icons = ["favicon.ico", "favicon-16.png", "favicon-32.png", "apple-touch-icon.png",
@@ -339,8 +357,8 @@ async def run(width, height, results, shots=True):
         check("카드 게이지 100% 숨김(3장)·일부만 남은 카드는 표시(1장)",
               [c["gaugeShown"] for c in cards] == [False, False, False, True],
               [(c["vol"], c["gaugeShown"]) for c in cards])
-        check("카드 가격 20px (+3)", all(c["price"] == "20px" for c in cards), [c["price"] for c in cards])
-        check("카드 배지 14.5px (+3)", all(c["badge"] == "14.5px" for c in cards), [c["badge"] for c in cards])
+        check("카드 가격 19px (+2)", all(c["price"] == "19px" for c in cards), [c["price"] for c in cards])
+        check("카드 배지 13.5px (+2)", all(c["badge"] == "13.5px" for c in cards), [c["badge"] for c in cards])
 
         # 신뢰 스트립 · FAQ · 푸터
         info = await pg.evaluate("""() => ({
@@ -363,7 +381,7 @@ async def run(width, height, results, shots=True):
               [t["t"] for t in info["trust"]])
         check("홈 FAQ 3개 + 전체 보기", info["faq"] == 3 and info["faqMore"] == "전체 보기",
               f"faq={info['faq']} more={info['faqMore']}")
-        check("푸터 사업자정보 2문단 14.5px", len(info["finfo"]) == 2 and all(f["fs"] == "14.5px" for f in info["finfo"]),
+        check("푸터 사업자정보 2문단 13.5px", len(info["finfo"]) == 2 and all(f["fs"] == "13.5px" for f in info["finfo"]),
               info["finfo"])
 
         await shot(pg, "home-full", full=True)
@@ -388,11 +406,11 @@ async def run(width, height, results, shots=True):
         age = await pg.evaluate("""() => { const b = document.querySelector('.code-sheet .code-safe .age');
             const r = b.getBoundingClientRect(); const p = b.parentElement.getBoundingClientRect();
             return { fs: getComputedStyle(b).fontSize, own_line: Math.abs(r.left - p.left) < 2, text: b.textContent.trim() }; }""")
-        check("만 19세 줄 분리", age["own_line"] and age["fs"] == "15px", age)
+        check("만 19세 줄 분리", age["own_line"] and age["fs"] == "14px", age)
         cta = await pg.evaluate("""() => { const b = document.querySelector('.code-sheet .cta');
             return { bg: getComputedStyle(b).backgroundColor, fs: getComputedStyle(b).fontSize }; }""")
         check("주 버튼 네온 퍼플", cta["bg"] == "rgb(109, 40, 217)", cta["bg"])
-        check("주 버튼 글자 19px", cta["fs"] == "19px", cta["fs"])
+        check("주 버튼 글자 18px", cta["fs"] == "18px", cta["fs"])
         await shot(pg, "code-modal")
         # 오류 → 닫기 → 다시 열기
         await pg.fill("#codeInput", "POKO-AAAA-BBBB")
@@ -420,9 +438,9 @@ async def run(width, height, results, shots=True):
         await tap(pg, ".scard")
         await pg.wait_for_timeout(1400)
         m_det = await pg.evaluate(MEASURE_JS, "#scDetail")
-        check("상세 14px 미만 0개", m_det["under14"] == 0, m_det["worst"])
+        check("상세 13px 미만 0개", m_det["under14"] == 0, m_det["worst"])
         check("상세 가로 넘침 없음", not m_det["overX"], f"w={m_det['docW']}")
-        check("상세 높이 측정", True, f"{m_det['docH']}px · 텍스트 {m_det['total']}개 · 14px미만 {m_det['under14']}개 · 12px미만 {m_det['under12']}개 · 최소 {m_det['min']}px")
+        check("상세 높이 측정", True, f"{m_det['docH']}px · 텍스트 {m_det['total']}개 · 13px미만 {m_det['under14']}개 · 12px미만 {m_det['under12']}개 · 최소 {m_det['min']}px")
         det = await pg.evaluate("""() => ({
             price: getComputedStyle(document.querySelector('#dPrice')).fontSize,
             left: getComputedStyle(document.querySelector('#dLeft')).fontSize,
@@ -434,15 +452,17 @@ async def run(width, height, results, shots=True):
             badge: getComputedStyle(document.querySelector('.pl-r1 .g')).fontSize,
             st: getComputedStyle(document.querySelector('.pl-r1 .st')).fontSize,
             stDot: document.querySelector('.pl-r1 .st i') ? getComputedStyle(document.querySelector('.pl-r1 .st i')).display : 'none',
-            dbcode: getComputedStyle(document.querySelector('.db-code')).fontSize
+            dbcode: getComputedStyle(document.querySelector('.db-code')).fontSize,
+            itemFs: document.querySelector('.pline .nm') ? getComputedStyle(document.querySelector('.pline .nm')).fontSize : null
         })""")
-        check("상세 가격 20px (+3)", det["price"] == "20px", det["price"])
-        check("남은 장수 20px (+3)", det["left"] == "20px", det["left"])
+        check("상세 가격 19px (+2)", det["price"] == "19px", det["price"])
+        check("남은 장수 19px (+2)", det["left"] == "19px", det["left"])
         check("라인업 14행", det["rows"] == 14, det["rows"])
         check("라인업 100% 막대 숨김(13행)·잔여 50%는 표시(1행)", det["barShown"] == 1, det["barShown"])
-        check("라인업 잔여값 14.5px(+3)·확률 줄", det["remFs"] == "14.5px" and det["remTx"] == "잔여 1/1" and det["remLast"] == "잔여 1/2",
+        check("라인업 잔여값 13.5px(+2)·확률 줄", det["remFs"] == "13.5px" and det["remTx"] == "잔여 1/1" and det["remLast"] == "잔여 1/2",
               f"{det['remFs']} / {det['remTx']} / {det['remLast']}")
-        check("등급 배지 16px (+3)", det["badge"] == "16px", det["badge"])
+        check("등급 배지 15px (+2)", det["badge"] == "15px", det["badge"])
+        check("라인업 상품명 16px (17→16)", det["itemFs"] == "16px", det["itemFs"])
         cols = await pg.evaluate("""() => {
             const rows = [...document.querySelectorAll('.pline')];
             const g = rows[0].querySelector('.g');
@@ -482,10 +502,10 @@ async def run(width, height, results, shots=True):
         check("경품 모달 열림", pz["open"], "")
         check("경품 배송 카피 축약", pz["ship"] == "1~3일 · 직수입 최대 3주 · 합배송", pz["ship"])
         check("INFO 캡션 숨김", pz["info"] == "none", pz["info"])
-        check("경품 모달 배지 15px (+3)", pz["badge"] == "15px", pz["badge"])
+        check("경품 모달 배지 14px (+2)", pz["badge"] == "14px", pz["badge"])
         await shot(pg, "prize-modal")
         m_pz = await pg.evaluate(MEASURE_JS, "#prizeModal")
-        check("경품 모달 14px 미만 0개", m_pz["under14"] == 0, m_pz["worst"])
+        check("경품 모달 13px 미만 0개", m_pz["under14"] == 0, m_pz["worst"])
         await pg.click("#pzClose")
         await pg.wait_for_timeout(400)
 
@@ -495,7 +515,7 @@ async def run(width, height, results, shots=True):
         check("자체 검수 모달 열림", await pg.is_visible("#sealModal"), "")
         await shot(pg, "seal-modal")
         m_sl = await pg.evaluate(MEASURE_JS, "#sealModal")
-        check("자체 검수 모달 14px 미만 0개", m_sl["under14"] == 0, m_sl["worst"])
+        check("자체 검수 모달 13px 미만 0개", m_sl["under14"] == 0, m_sl["worst"])
         await pg.click("#sealClose")
         await pg.wait_for_timeout(400)
 
