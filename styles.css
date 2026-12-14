@@ -1549,3 +1549,160 @@ h1 em{font-style:normal;color:var(--blue)}
   box-shadow:0 10px 22px -14px rgba(36,71,240,.95);
 }
 .qc-btn:active{transform:scale(.985)}
+
+/* ============================================================
+   v30 — 아무 번호나 골라줘 · 사용 코드 결과 · 뜯기 연출 · 결과 저장
+   ============================================================ */
+
+/* 1) 번호판 헤더의 [아무 번호나 골라줘] */
+.pickhead{gap:7px}
+.pickhead .l{flex:0 0 auto}
+.pickhead .sel{margin-left:auto;flex:0 0 auto}
+.lucky{
+  display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;
+  border:1px solid #d8e2f6;border-radius:999px;background:#f3f7ff;color:var(--blue);
+  font-size:9px;font-weight:800;letter-spacing:-.03em;white-space:nowrap;
+  transition:transform .12s ease,background .15s ease;
+}
+.lucky svg{width:11px;height:11px}
+.lucky:active{transform:scale(.95);background:#e8effe}
+.stage.locked .lucky{opacity:.45;pointer-events:none}
+
+/* 2) 사용 완료 코드 — 내 당첨 결과 다시 보기 */
+.modal.center#histModal{align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))}
+.hist-sheet{
+  max-width:430px;max-height:min(86vh,760px);display:flex;flex-direction:column;
+  padding:16px 15px calc(14px + env(safe-area-inset-bottom));border-radius:20px;
+}
+.hist-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex:0 0 auto}
+.hist-k{font-size:8px;letter-spacing:.22em;font-weight:800;color:var(--ink3);margin:0}
+.hist-top h2{font-size:16px;font-weight:900;letter-spacing:-.045em;margin:4px 0 0}
+.hist-sub{margin:5px 0 0;font-size:9.5px;font-weight:700;color:var(--ink3);letter-spacing:-.02em;line-height:1.5;word-break:keep-all}
+.hist-top .icon-btn{width:34px;height:34px;border-radius:10px;flex:0 0 auto}
+.hist-list{
+  margin:12px 0 0;flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  display:flex;flex-direction:column;gap:7px;padding-right:2px;
+}
+.hit{
+  display:grid;grid-template-columns:36px 46px 1fr;align-items:center;gap:9px;
+  padding:8px;border:1px solid var(--line);border-radius:12px;background:#fff;
+}
+.hit.last{border-color:#f0dfae;background:linear-gradient(120deg,#fffdf6,#fff8e8)}
+.hit-g{
+  display:grid;place-items:center;width:36px;height:36px;border-radius:10px;
+  background:#f1f4fa;color:var(--ink);font-size:14px;font-weight:900;letter-spacing:-.05em;
+}
+.hit-g em{font-style:normal;font-size:7px;font-weight:800;margin-left:1px;color:var(--ink3);letter-spacing:0}
+.hit-g.last{background:linear-gradient(140deg,#23283a,#4a3a17);color:#f7d78a;font-size:8.5px;letter-spacing:.05em;font-weight:900}
+.hit-g.last em{color:#e8c778}
+.hit-g.sp{background:#eee9ff;color:#4a37b8}
+.hit-g.a{background:#e8f0ff;color:var(--blue)}
+.hit-g.b{background:#eafaf3;color:var(--seal-2)}
+.hit-img{width:46px;height:46px;border-radius:9px;background:#f5f8fd;border:1px solid #eef2f8;display:grid;place-items:center;overflow:hidden}
+.hit-img img{width:100%;height:100%;object-fit:contain;padding:3px}
+.hit-tx{min-width:0}
+.hit-tx b{display:block;font-size:11px;font-weight:800;letter-spacing:-.03em;line-height:1.35;word-break:keep-all}
+.hit-tx span{display:block;font-size:8.5px;color:var(--ink3);margin-top:3px;font-variant-numeric:tabular-nums}
+.hist-note{flex:0 0 auto;font-size:8.5px;line-height:1.6;color:var(--ink3);margin:10px 0 0;word-break:keep-all}
+.hist-more{flex:0 0 auto;margin-top:10px;width:100%;height:44px}
+
+/* 3) 결과 이미지 저장 */
+.btn-save{
+  margin-top:8px;width:100%;height:40px;border-radius:9px;border:1px solid var(--line);
+  background:#fff;color:var(--ink2);display:flex;align-items:center;justify-content:center;gap:6px;
+  font-size:11.5px;font-weight:800;letter-spacing:-.03em;
+}
+.btn-save svg{width:13px;height:13px;color:var(--ink2)}
+.btn-save:active{background:#f5f7fb}
+.btn-save[disabled]{opacity:.6}
+
+/* 4) 스마트스토어 URL이 없을 때 — 코드 입력 버튼이 폭을 다 쓴다 */
+.dbar.solo .db-code{flex:1}
+
+/* 5) 티켓 뜯기 연출 (0.9초 · SKIP) */
+.reveal-ov{
+  position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:calc(24px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+  background:radial-gradient(130% 100% at 50% 0%,#151d2e 0%,#0b111c 55%,#05080e 100%);
+  animation:rvFade .18s ease;
+}
+.reveal-ov.out{animation:rvOut .16s ease forwards}
+.rv-wrap{display:flex;flex-direction:column;align-items:center;text-align:center}
+.rv-k{font-size:8.5px;letter-spacing:.26em;font-weight:800;color:#8fa3c4;margin:0}
+.rv-t{font-size:15px;font-weight:800;letter-spacing:-.03em;color:#fff;margin:8px 0 0}
+.rv-stage{
+  position:relative;width:214px;height:302px;margin:22px 0 0;border-radius:16px;
+  animation:rvShake .95s ease-in-out;
+}
+.rv-glow{
+  position:absolute;inset:-42px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(86,124,255,.42),transparent 62%);
+  opacity:.55;transition:background .3s ease,opacity .3s ease;
+}
+.reveal-ov.hi .rv-glow{background:radial-gradient(circle,rgba(246,196,86,.55),transparent 62%);opacity:.8}
+.reveal-ov.last .rv-glow{background:radial-gradient(circle,rgba(255,204,92,.78),transparent 64%);opacity:1}
+.rv-under{
+  position:absolute;inset:0;border-radius:16px;overflow:hidden;
+  background:linear-gradient(160deg,#f8faff,#e6ecfb);display:grid;place-items:center;
+}
+.rv-under img{
+  width:88%;height:88%;object-fit:contain;
+  filter:blur(calc((1 - var(--p,0)) * 9px));opacity:calc(.5 + var(--p,0) * .5);
+  transform:scale(calc(.94 + var(--p,0) * .03));
+}
+.rv-q{
+  position:absolute;font-family:Meta;font-size:52px;color:#2b3a5c;opacity:calc(1 - var(--p,0));
+}
+.rv-cover{
+  position:absolute;inset:0;border-radius:16px;overflow:hidden;
+  background:linear-gradient(158deg,#ffffff 0%,#f4f7fd 54%,#e3e9f6 100%);
+  box-shadow:0 20px 44px -20px rgba(0,0,0,.6);will-change:clip-path;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  padding:22px 16px 18px;
+}
+.reveal-ov.last .rv-cover{background:linear-gradient(158deg,#fffdf7 0%,#fdf3dc 54%,#f4e3bb 100%)}
+.rv-edge{
+  position:absolute;top:0;bottom:0;left:var(--x,100%);width:16px;transform:translateX(-11px);
+  background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.17));
+  box-shadow:-1px 0 0 rgba(255,255,255,.9) inset;pointer-events:none;
+}
+.rv-brand{font-family:Meta;font-size:11px;letter-spacing:.3em;color:#8a97ad}
+.rv-dash{
+  align-self:stretch;height:1px;margin:0 -16px;
+  background:repeating-linear-gradient(90deg,#cdd7e8 0 6px,transparent 6px 12px);
+}
+.rv-no{font-family:Meta;font-size:40px;letter-spacing:.02em;color:#0e1524}
+.rv-hint{font-size:8.5px;font-weight:800;letter-spacing:.14em;color:#98a5b9}
+.reveal-ov.last .rv-no{color:#8a6416}
+.rv-spark{
+  position:absolute;inset:-34px;pointer-events:none;opacity:0;
+  background:conic-gradient(from 0deg,rgba(255,214,120,.55) 0 2deg,transparent 2deg 18deg);
+  -webkit-mask:radial-gradient(circle,transparent 42%,#000 60%,transparent 76%);
+  mask:radial-gradient(circle,transparent 42%,#000 60%,transparent 76%);
+  animation:rvSpin 3.4s linear infinite;transition:opacity .3s ease;
+}
+.reveal-ov.hi .rv-spark{opacity:.5}
+.reveal-ov.last .rv-spark{opacity:.8}
+.rv-sub{font-size:9px;color:#7d8ca6;margin:18px 0 0}
+.reveal-ov.hi .rv-sub{color:#e0c07a}
+.rv-skip{
+  position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  height:40px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.3);
+  background:rgba(255,255,255,.09);color:#e9eefb;font-size:11px;font-weight:800;letter-spacing:.03em;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+}
+.rv-skip:active{background:rgba(255,255,255,.2)}
+@keyframes rvFade{from{opacity:0}to{opacity:1}}
+@keyframes rvOut{to{opacity:0;transform:scale(1.02)}}
+@keyframes rvShake{
+  0%{transform:scale(.94) rotate(-1.6deg)}
+  18%{transform:scale(1) rotate(1.1deg)}
+  36%{transform:rotate(-.7deg)}
+  56%{transform:rotate(.45deg)}
+  76%{transform:rotate(-.2deg)}
+  100%{transform:rotate(0)}
+}
+@keyframes rvSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){
+  .reveal-ov,.rv-stage,.rv-spark{animation:none}
+}

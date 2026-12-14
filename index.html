@@ -23,7 +23,7 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
-<link rel="stylesheet" href="styles.css?v=20261214-29">
+<link rel="stylesheet" href="styles.css?v=20261214-30">
 </head>
 <body>
 <div class="app" id="app">
@@ -41,7 +41,7 @@
         <span class="bt"><b>POKOCODE</b><i>포코코드</i></span>
       </div>
       <button class="seal" id="btnSeal" type="button">
-        <span class="dot"></span><b>VERIFIED</b><span>정품 검수</span>
+        <span class="dot"></span><b>자체</b><span>정품 검수</span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </button>
     </header>
@@ -84,7 +84,7 @@
 
     <div class="trust seal-note">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg>
-      <span>모든 상품은 <b>개별 정품 검수 · 구성품 확인</b>을 마쳤으며, 뜯긴 번호와 당첨 기록이 실시간으로 남습니다.</span>
+      <span>모든 상품은 <b>정품 미개봉 외관 검수</b>를 마쳤으며, 뜯긴 번호와 당첨 기록이 실시간으로 남습니다.</span>
     </div>
 
     <section class="guide" id="guideHome">
@@ -150,7 +150,7 @@
         전체 시리즈
       </button>
       <button class="seal" id="btnSealDetail" type="button">
-        <span class="dot"></span><b>VERIFIED</b><span>정품 검수</span>
+        <span class="dot"></span><b>자체</b><span>정품 검수</span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </button>
     </div>
@@ -179,7 +179,7 @@
     <section class="stage" id="stage" hidden>
       <div class="stage-head">
         <span class="k">REDEEM TICKET <b id="stageSeries">—</b></span>
-        <span class="pill" id="pillSeal" role="button" tabindex="0"><span class="dot"></span>정품 검수 완료</span>
+        <span class="pill" id="pillSeal" role="button" tabindex="0"><span class="dot"></span>자체 정품 검수 완료</span>
       </div>
 
       <div class="steps" id="steps">
@@ -220,6 +220,10 @@
 
       <div class="pickhead">
         <span class="l"><i>☑</i>티켓 번호</span>
+        <button class="lucky" id="btnLucky" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h4.2l1.4 2.4H20"/><path d="M20 17h-4.2l-1.4-2.4H4"/><path d="M6.4 11.6 4 14l2.4 2.4"/></svg>
+          <span>아무 번호나 골라줘</span>
+        </button>
         <span class="sel" id="pickLabel">선택 <b>—</b></span>
       </div>
       <p class="board-note"><i aria-hidden="true">i</i><span><b>번호는 자리 선택용</b>이며, 상품은 남은 수량에 따라 배정돼요.</span></p>
@@ -252,7 +256,7 @@
 
     <div class="trust seal-note">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg>
-      <span>모든 상품은 <b>개별 정품 검수 · 구성품 확인</b>을 마쳤으며, 뜯긴 번호와 당첨 기록이 실시간으로 남습니다.</span>
+      <span>모든 상품은 <b>정품 미개봉 외관 검수</b>를 마쳤으며, 뜯긴 번호와 당첨 기록이 실시간으로 남습니다.</span>
     </div>
 
     <!-- 상세 하단 고정 바: 스마트스토어 구매 · 코드 입력하고 뽑기 -->
@@ -320,7 +324,7 @@
 
     <div class="code-caution">
       <p><b>코드를 사용하면 그 자리에서 상품이 확정돼 청약철회가 제한돼요.</b></p>
-      <p>정품 미개봉 유통상 비닐, 박스 손상이 있을 수 있습니다.</p>
+      <p>매장에서 정품 미개봉 상태로 받은 상품만 취급하며, 겉포장 비닐·박스에는 유통 과정의 눌림이나 손상이 있을 수 있습니다.</p>
     </div>
 
     <div class="code-agree" id="codeAgree">
@@ -347,7 +351,7 @@
     </button>
 
     <div class="code-sum" id="codeSum">
-      <div class="srow"><b>100% 공정 배정</b><span>운영자 개입 0% · 남은 수량 비율에 따라 시스템이 공정 배정해요</span></div>
+      <div class="srow"><b>100% 공정 배정</b><span>시스템 자동 배정 · 남은 수량 비율에 따라 공정하게 배정돼요</span></div>
       <div class="srow"><b>등급 선택 불가</b><span>특정 등급·특정 상품을 골라서 뽑을 수 없어요</span></div>
       <div class="srow"><b>파손·오배송</b><span>수령 후 문의하면 교환·반품할 수 있어요</span></div>
       <div class="srow warn"><b>개봉 영상 필수</b><span>오배송·파손 문의 시 <u>택배 상자 개봉 전부터 끊김 없이</u> 촬영한 영상이 필요해요</span></div>
@@ -388,14 +392,59 @@
         <button class="btn-dark" id="btnAgain" type="button">한 번 더 뽑기</button>
         <button class="btn-ghost" id="btnHome" type="button">확인</button>
       </div>
+      <button class="btn-save" id="btnSaveImg" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg>
+        <span id="btnSaveImgTx">결과 이미지 저장</span>
+      </button>
     </div>
+  </div>
+
+  <!-- ============================================== USED CODE RESULTS -->
+  <div class="modal center" id="histModal" hidden>
+    <div class="sheet hist-sheet" role="dialog" aria-modal="true" aria-labelledby="histTitle">
+      <div class="hist-top">
+        <div>
+          <p class="hist-k">MY RESULTS</p>
+          <h2 id="histTitle">내 당첨 결과 다시 보기</h2>
+          <p class="hist-sub" id="histSub">—</p>
+        </div>
+        <button class="icon-btn" id="histClose" type="button" aria-label="닫기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="hist-list" id="histList"></div>
+      <p class="hist-note">이미 모든 횟수를 사용한 코드예요. 이 기록은 코드를 가진 분만 볼 수 있으며, 새 코드를 입력하면 계속 뽑을 수 있어요.</p>
+      <button class="btn-dark hist-more" id="histNewCode" type="button">새 코드 입력하고 뽑기</button>
+    </div>
+  </div>
+
+  <!-- ====================================== TEAR REVEAL (0.9s · SKIP) -->
+  <div class="reveal-ov" id="revealOv" hidden>
+    <div class="rv-wrap">
+      <p class="rv-k" id="rvK">POKOCODE · 1탄</p>
+      <h2 class="rv-t" id="rvT">티켓을 뜯는 중…</h2>
+      <div class="rv-stage" id="rvStage">
+        <div class="rv-glow" aria-hidden="true"></div>
+        <div class="rv-under"><img id="rvImg" alt=""><span class="rv-q" aria-hidden="true">?</span></div>
+        <div class="rv-cover" id="rvCover">
+          <span class="rv-edge" aria-hidden="true"></span>
+          <span class="rv-brand">POKOCODE</span>
+          <span class="rv-dash" aria-hidden="true"></span>
+          <span class="rv-no" id="rvNo">No. —</span>
+          <span class="rv-hint">당첨 확인</span>
+        </div>
+        <div class="rv-spark" id="rvSpark" aria-hidden="true"></div>
+      </div>
+      <p class="rv-sub" id="rvSub">번호판이 열리는 순간, 결과가 확정됩니다</p>
+    </div>
+    <button class="rv-skip" id="rvSkip" type="button">건너뛰기 · SKIP</button>
   </div>
 
   <!-- ============================================================ SEAL -->
   <div class="modal" id="sealModal" hidden>
     <div class="sheet seal-sheet" role="dialog" aria-modal="true" aria-labelledby="sealTitle">
       <div class="seal-top">
-        <span class="seal-badge"><span class="dot"></span><b>VERIFIED</b></span>
+        <span class="seal-badge"><span class="dot"></span><b>자체 검수</b></span>
         <button class="icon-btn" id="sealClose" type="button" aria-label="닫기">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
@@ -403,7 +452,7 @@
       <h2 id="sealTitle">정품 검수 · 공정성 안내</h2>
       <p class="seal-sub">티켓이 열리는 순간까지, 모두가 같은 조건입니다.</p>
       <ul class="seal-list">
-        <li><div><b>개별 정품 검수</b><span>사입한 상품은 개별 정품 검수와 구성품 확인을 마친 뒤 보관하고, 티켓 번호를 공개합니다.</span></div></li>
+        <li><div><b>정품 미개봉 외관 검수</b><span>매장 정품을 미개봉 상태로 받아 겉포장 상태만 확인한 뒤 보관하고, 티켓 번호를 공개합니다. 내용물은 개봉·검수하지 않습니다.</span></div></li>
         <li><div><b>번호 공개</b><span>이미 뜯긴 번호는 회색으로 표시되며 다시 뽑을 수 없습니다.</span></div></li>
         <li><div><b>서버 배정 방식</b><span>번호는 중복 선택을 막기 위한 자리 번호이며, 상품은 남은 구성 수량 비율에 따라 서버에서 배정됩니다.</span></div></li>
         <li><div><b>기록 즉시 저장</b><span>뽑는 순간 등급·티켓 번호·시각이 서버에 저장되어 나중에 바뀌지 않습니다.</span></div></li>
@@ -633,6 +682,6 @@
 
   <div class="toast" id="toast" hidden></div>
 </div>
-<script src="app.js?v=20261214-29"></script>
+<script src="app.js?v=20261214-30"></script>
 </body>
 </html>

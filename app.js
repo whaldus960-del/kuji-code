@@ -200,7 +200,7 @@ function openModal(el) {
 }
 function closeModal(el) {
   el.hidden = true;
-  if ($("#resultModal").hidden && $("#sealModal").hidden && $("#legalModal").hidden && $("#prizeModal").hidden && $("#noticeModal").hidden && $("#codeModal").hidden) {
+  if ($("#resultModal").hidden && $("#sealModal").hidden && $("#legalModal").hidden && $("#prizeModal").hidden && $("#noticeModal").hidden && $("#codeModal").hidden && $("#histModal").hidden) {
     lockScroll.release();
   }
   updatePickBar();
@@ -649,6 +649,41 @@ function pickNumber(n) {
   if (state.pick) queuePickBar();
 }
 
+/* 아무 번호나 골라줘 — 남은(미사용) 번호 중 하나를 무작위로 골라 선택하고,
+   바로 [동의하고 뜯기]를 누를 수 있는 자리로 이동한다. (서버 호출 없음) */
+function luckyPick() {
+  if (!state.redeemed) {
+    toast("교환코드를 먼저 확인해 주세요");
+    openCodeModal();
+    return;
+  }
+  if (stageMode() !== "ready") {
+    toast(state.qinfo && state.qinfo.active && !state.qinfo.turn ? "아직 내 차례가 아니에요" : "지금은 번호를 고를 수 없어요");
+    return;
+  }
+  const m = state.maps[state.sid];
+  if (!m) { toast("번호판을 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요"); return; }
+  const total = Number(m.total) || 0;
+  const free = [];
+  for (let i = 1; i <= total; i++) if (!m.taken.has(i)) free.push(i);
+  if (!free.length) { toast("지금은 남은 번호가 없어요"); return; }
+  const n = free[Math.floor(Math.random() * free.length)];
+  state.pick = n;
+  $$("#numgrid .n").forEach(b => b.classList.toggle("on", Number(b.dataset.n) === n));
+  $("#pickLabel").innerHTML = `선택 <b>${n}</b>`;
+  renderStage();
+  const cell = $(`#numgrid .n[data-n="${n}"]`);
+  if (cell) {
+    cell.classList.remove("pop"); void cell.offsetWidth; cell.classList.add("pop");
+    /* 고른 번호가 화면 위쪽에 남도록 스크롤 — 아래에 동의·뜯기 영역과 하단 `동의하고 뽑기` 바가 함께 보인다 */
+    const vh = window.innerHeight || 0;
+    const y = cell.getBoundingClientRect().top + window.scrollY - Math.round(vh * 0.3);
+    window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+  }
+  try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+  setTimeout(() => { queuePickBar(); if (!state.agree) toast(`${n}번을 골랐어요 · 아래 안내에 동의하고 뜯어 주세요`); }, 320);
+}
+
 /* ---------------- 선택 번호 하단 고정 바 ----------------
    번호를 고르면 화면 아래에 `선택한 N번 + 다음 단계` 바를 띄운다.
    동의·뽑기 영역이 이미 화면에 보이거나 모달이 열려 있으면 숨긴다(중복 방지). */
@@ -858,6 +893,53 @@ function renderCodeMsg() {
     el.className = "code-msg err";
     el.innerHTML = ICON_ERR + `<span>${r.multi > 1 ? `${r.multi}개 코드` : "이 코드"}는 <b>${r.tickets}회를 모두 사용</b>했어요. 새 코드를 입력해 주세요.</span>`;
   }
+}
+
+/* ---------------- 사용을 마친 코드 — 당첨 결과 다시 보기 ----------------
+   이미 모든 횟수를 쓴 코드를 넣으면 오류 문구 대신 그 코드로 뽑은 결과 카드를 보여 준다.
+   ?code= 딥링크로 같은 코드를 다시 열었을 때도 동작한다. */
+async function showCodeHistory(code) {
+  let res;
+  try {
+    res = await rpc("ck_code_results", { p_code: code });
+  } catch (e) {
+    return false;
+  }
+  if (!res || !res.ok) return false;
+  if (!Array.isArray(res.drawn) || !res.drawn.length) return false;
+  renderHistory(res);
+  if (!$("#codeModal").hidden) closeCodeModal();
+  openModal($("#histModal"));
+  const list = $("#histList");
+  if (list) list.scrollTop = 0;
+  return true;
+}
+
+function renderHistory(res) {
+  const drawn = Array.isArray(res.drawn) ? res.drawn : [];
+  $("#histSub").textContent =
+    `${res.series_vol}탄 ${res.series_short} · ${drawn.length}개 결과 · CODE ${res.code}`;
+  $("#histList").innerHTML = drawn.map(d => {
+    const isLast = d.grade === "last" || d.is_last === true;
+    const cls = isLast ? "last" : isSpGrade(d.grade) ? "sp" : d.grade === "A" ? "a" : d.grade === "B" ? "b" : "";
+    const gt = isLast ? `LAST<em>상</em>`
+      : isSpGrade(d.grade) ? `${esc(d.grade)}<em>등급</em>`
+      : `${esc(d.grade)}<em>상</em>`;
+    const raw = d.img_url || "";
+    const img = raw
+      ? `<img src="${esc(thumbSrc(raw))}" data-fb="${esc(raw)}" alt="" loading="lazy">`
+      : "";
+    const when = d.drawn_at ? timeLabel(d.drawn_at) : "";
+    return `<div class="hit${isLast ? " last" : ""}">
+      <span class="hit-g ${cls}">${gt}</span>
+      <span class="hit-img">${img}</span>
+      <span class="hit-tx"><b>${esc(d.prize_name || "")}</b><span>${d.ticket_no ? `No.${d.ticket_no}` : "LAST 보너스"}${when ? " · " + esc(when) : ""}</span></span>
+    </div>`;
+  }).join("");
+  $$("#histList img").forEach(im => im.addEventListener("error", () => {
+    const fb = im.dataset.fb;
+    if (fb && im.src !== fb) { im.src = fb; }
+  }, { once: true }));
 }
 
 /* ---------------- 다중 코드 입력 (최대 10개) ---------------- */
@@ -1105,6 +1187,13 @@ function renderVerifyBtn() {
   if (tip) tip.hidden = gate;
 }
 
+/* 동의 상태 한 곳에서 바꾸기 — 저장하지 않는다 */
+function setAgree(v) {
+  state.agree = !!v;
+  const c = $("#agreeChk");
+  if (c) c.checked = state.agree;
+}
+
 /* 번호판(티켓 선택 영역)으로 부드럽게 이동 — 상단 고정 바를 고려한 오프셋 */
 function scrollToBoard() {
   const head = $("#stage .pickhead");
@@ -1185,6 +1274,9 @@ async function verifyCode(auto) {
       const left = Number(res.left) || 0;
       if (left <= 0) {
         rememberUsedCodes([res.code || f.v]);
+        /* 이미 다 쓴 코드 — 오류 문구만 띄우지 않고 그 코드로 뽑은 당첨 결과를 다시 보여 준다 */
+        const shown = await showCodeHistory(res.code || f.v);
+        if (shown) return false;
         return fail(f.k, many ? `<b>${nthCode(f.k)}</b>는 이미 <b>${res.tickets}회를 모두 사용</b>했어요. 다른 코드를 넣어 주세요.`
                               : `이 코드는 <b>${res.tickets}회를 모두 사용</b>했어요. 새 코드를 입력해 주세요.`);
       }
@@ -1199,6 +1291,8 @@ async function verifyCode(auto) {
     }
 
     const first = rows[0];
+    /* 새 코드를 확인했으니 코드 사용 동의는 다시 받는다 (매번 직접 체크) */
+    setAgree(false);
     /* 이 기기에서 확인을 마친 코드는 기록해 둔다 — 같은 메시지를 다시 붙여넣을 때 걸러내기 위해 */
     rememberUsedCodes(rows.map(r => r.code));
     /* 라스트 10장 구간인데 대기열 자리를 못 얻은 경우 (다른 기기가 같은 코드로 이미 대기 중 등)
@@ -1484,6 +1578,12 @@ function updateDetailBar() {
   const stageOpen = state.redeemed && !$("#stage").hidden;
   const show = !!(state.view === "detail" && !$("#scDetail").hidden && !modalOpen && !footVisible && !stageOpen);
   bar.hidden = !show;
+  /* 스마트스토어 상품 URL이 아직 없으면 `스마트스토어 구매`는 숨기고
+     `코드 입력하고 뽑기`가 바 폭을 다 쓰게 한다 */
+  const storeUrl = seriesStoreUrl(seriesOf(state.sid));
+  const sb = $("#btnStore");
+  if (sb) sb.hidden = !storeUrl;
+  bar.classList.toggle("solo", !storeUrl);
 }
 
 async function openSeries(sid, opts) {
@@ -1690,6 +1790,87 @@ function spawnFx() {
   }
 }
 
+/* ---------------- 티켓 뜯기 연출 (0.9초 · SKIP) --------------
+   [동의하고 뜯기]로 ck_draw 응답을 받은 직후, 종이 티켓이 오른쪽에서 왼쪽으로 뜯기며
+   아래 상품이 드러나는 연출을 보여 준 뒤 결과 모달을 연다.
+   SKIP 버튼·Esc·Enter 로 즉시 넘어갈 수 있다. */
+function peelPoly(p, jit) {
+  const x = Math.max(0, Math.min(1, 1 - p)) * 100;
+  const n = (jit && jit.length) ? jit.length - 1 : 9;
+  const pts = ["0% 0%"];
+  for (let i = 0; i <= n; i++) {
+    const e = (i === 0 || i === n) ? 0 : (jit ? jit[i] : 0);
+    pts.push((x + e).toFixed(2) + "% " + (i / n * 100).toFixed(2) + "%");
+  }
+  pts.push("0% 100%");
+  return "polygon(" + pts.join(",") + ")";
+}
+
+function playReveal(res) {
+  return new Promise(resolve => {
+    const ov = $("#revealOv");
+    const cover = $("#rvCover");
+    const skip = $("#rvSkip");
+    if (!ov || !cover || !skip) { resolve(); return; }
+
+    const hi = res.grade === "last" || res.grade === "A" || res.grade === "B" || isSpGrade(res.grade);
+    ov.hidden = false;
+    ov.classList.remove("out");
+    ov.classList.toggle("hi", hi);
+    ov.classList.toggle("last", res.grade === "last");
+    ov.style.setProperty("--p", "0");
+    $("#rvK").textContent = `POKOCODE · ${res.series_vol}탄`;
+    $("#rvT").textContent = res.grade === "last" ? "마지막 티켓을 뜯는 중…" : "티켓을 뜯는 중…";
+    $("#rvNo").textContent = res.ticket_no ? `No. ${res.ticket_no}` : "No. —";
+    $("#rvSub").textContent = hi ? "좋은 기운이 느껴져요 · 결과가 곧 열립니다" : "번호판이 열리는 순간, 결과가 확정됩니다";
+    const img = $("#rvImg");
+    img.onerror = () => { img.onerror = null; img.src = res.img; };
+    img.src = thumbSrc(res.img);
+    img.alt = res.name || "";
+    try { if (navigator.vibrate) navigator.vibrate(res.grade === "last" ? [12, 24, 18] : 10); } catch (e) {}
+
+    const jit = Array.from({ length: 22 }, () => (Math.random() * 2 - 1) * 0.95);
+    const dur = 900;
+    const t0 = performance.now();
+    let raf = 0, done = false;
+
+    const cleanup = () => {
+      document.removeEventListener("keydown", onKey, true);
+      skip.removeEventListener("click", finish);
+    };
+    const finish = () => {
+      if (done) return;
+      done = true;
+      cancelAnimationFrame(raf);
+      cleanup();
+      ov.classList.add("out");
+      setTimeout(() => {
+        ov.hidden = true;
+        ov.classList.remove("out", "hi", "last");
+        cover.style.clipPath = "";
+        cover.style.removeProperty("--x");
+        ov.style.removeProperty("--p");
+        resolve();
+      }, 150);
+    };
+    const onKey = e => {
+      if (e.key === "Escape" || e.key === "Enter" || e.key === " ") { e.preventDefault(); finish(); }
+    };
+    const tick = now => {
+      const p = Math.min(1, (now - t0) / dur);
+      const e = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      cover.style.clipPath = peelPoly(e, jit);
+      cover.style.setProperty("--x", ((1 - e) * 100).toFixed(2) + "%");
+      ov.style.setProperty("--p", e.toFixed(3));
+      if (p >= 1) { finish(); return; }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    skip.addEventListener("click", finish);
+    document.addEventListener("keydown", onKey, true);
+  });
+}
+
 function showResult(res) {
   const isLast = res.grade === "last";
   const agg = state.redeemed;
@@ -1738,7 +1919,242 @@ function showResult(res) {
   $$(".ractions")[0].classList.toggle("single", again.hidden);
 
   spawnFx();
+  state.lastResult = res;
   openModal($("#resultModal"));
+}
+
+/* ---------------- 결과 이미지 저장 (Canvas → PNG 공유/다운로드) ---------------- */
+const CARD_FONT = '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR","Pretendard",sans-serif';
+
+function cvRound(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+function cvSpaced(ctx, text, cx, y, spacing) {
+  const chars = Array.from(text);
+  const widths = chars.map(c => ctx.measureText(c).width);
+  const total = widths.reduce((a, b) => a + b, 0) + spacing * Math.max(0, chars.length - 1);
+  let x = cx - total / 2;
+  chars.forEach((c, i) => { ctx.fillText(c, x, y); x += widths[i] + spacing; });
+}
+function cvWrap(ctx, text, maxW, maxLines) {
+  const words = String(text || "").split(/\s+/).filter(Boolean);
+  const lines = [];
+  let cur = "";
+  const flush = () => { if (cur) { lines.push(cur); cur = ""; } };
+  for (const w of words) {
+    const test = cur ? cur + " " + w : w;
+    if (ctx.measureText(test).width <= maxW) { cur = test; continue; }
+    flush();
+    if (lines.length >= maxLines) break;
+    if (ctx.measureText(w).width <= maxW) { cur = w; continue; }
+    let buf = "";
+    for (const ch of Array.from(w)) {
+      if (ctx.measureText(buf + ch).width > maxW && buf) {
+        lines.push(buf); buf = ch;
+        if (lines.length >= maxLines) break;
+      } else buf += ch;
+    }
+    cur = buf;
+    if (lines.length >= maxLines) break;
+  }
+  if (lines.length < maxLines) flush();
+  if (lines.length > maxLines) lines.length = maxLines;
+  return lines;
+}
+function loadImg(src) {
+  return new Promise(resolve => {
+    if (!src) { resolve(null); return; }
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = () => resolve(null);
+    im.src = src;
+  });
+}
+
+async function renderResultCard(res) {
+  const W = 1080, H = 1350;
+  const cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d");
+  const isLast = res.grade === "last";
+  const sp = isSpGrade(res.grade);
+
+  try { if (document.fonts && document.fonts.load) await document.fonts.load('26px Meta'); } catch (e) {}
+  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
+
+  /* 배경 */
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  if (isLast) { bg.addColorStop(0, "#fffdf6"); bg.addColorStop(.55, "#fdf5e2"); bg.addColorStop(1, "#f1e0b7"); }
+  else { bg.addColorStop(0, "#f8faff"); bg.addColorStop(.55, "#eef3fc"); bg.addColorStop(1, "#e3eaf8"); }
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  const halo = ctx.createRadialGradient(W / 2, 320, 30, W / 2, 320, 640);
+  halo.addColorStop(0, isLast ? "rgba(255,214,120,.55)" : "rgba(120,150,255,.26)");
+  halo.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = halo; ctx.fillRect(0, 0, W, H);
+
+  /* 카드 */
+  const C = { x: 60, y: 60, w: 960, h: 1230, r: 56 };
+  ctx.save();
+  ctx.shadowColor = "rgba(18,30,60,.16)"; ctx.shadowBlur = 46; ctx.shadowOffsetY = 18;
+  ctx.fillStyle = "#ffffff";
+  cvRound(ctx, C.x, C.y, C.w, C.h, C.r); ctx.fill();
+  ctx.restore();
+
+  const cx = W / 2;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+
+  /* 상단 악센트 */
+  ctx.fillStyle = isLast ? "#c99a2e" : "#2447f0";
+  cvRound(ctx, C.x + 44, C.y + 44, 92, 9, 5); ctx.fill();
+
+  /* POKOCODE */
+  ctx.fillStyle = "#8592a3";
+  ctx.font = '26px Meta, ' + CARD_FONT;
+  cvSpaced(ctx, "POKOCODE", cx, C.y + 112, 12);
+  ctx.textAlign = "center";
+  ctx.font = '700 25px ' + CARD_FONT;
+  ctx.fillStyle = "#4a5568";
+  ctx.fillText("포코코드 · 교환 티켓", cx, C.y + 152);
+
+  /* YOU GOT! */
+  ctx.font = '900 30px ' + CARD_FONT;
+  ctx.fillStyle = isLast ? "#a97c22" : "#2447f0";
+  cvSpaced(ctx, "YOU GOT!", cx, C.y + 216, 9);
+
+  /* 시리즈 */
+  ctx.textAlign = "center";
+  ctx.font = '800 38px ' + CARD_FONT;
+  ctx.fillStyle = "#0e1524";
+  ctx.fillText(`${res.series_vol}탄 ${res.series_short || ""}`.trim(), cx, C.y + 272);
+
+  /* 등급 배지 */
+  const bY = C.y + 372, bR = 84;
+  const ring = ctx.createLinearGradient(cx - bR, bY - bR, cx + bR, bY + bR);
+  if (isLast) { ring.addColorStop(0, "#f9e9b8"); ring.addColorStop(1, "#c9982d"); }
+  else if (sp) { ring.addColorStop(0, "#efeaff"); ring.addColorStop(1, "#c3b0ff"); }
+  else if (res.grade === "A") { ring.addColorStop(0, "#e6efff"); ring.addColorStop(1, "#a9c3ff"); }
+  else if (res.grade === "B") { ring.addColorStop(0, "#e9faf2"); ring.addColorStop(1, "#a9e0c9"); }
+  else { ring.addColorStop(0, "#f3f6fb"); ring.addColorStop(1, "#d2dbe9"); }
+  ctx.beginPath(); ctx.arc(cx, bY, bR, 0, Math.PI * 2); ctx.fillStyle = ring; ctx.fill();
+  ctx.lineWidth = 7; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+  const badgeInk = isLast ? "#3a2a08" : sp ? "#3b2a9c" : res.grade === "A" ? "#1c37c8" : res.grade === "B" ? "#0b7d5d" : "#0e1524";
+  ctx.fillStyle = badgeInk;
+  ctx.textBaseline = "middle";
+  if (isLast) {
+    ctx.font = '900 34px ' + CARD_FONT;
+    cvSpaced(ctx, "LAST", cx, bY - 10, 3);
+    ctx.font = '800 20px ' + CARD_FONT;
+    ctx.fillText("상", cx, bY + 30);
+  } else {
+    ctx.font = '900 62px ' + CARD_FONT;
+    ctx.fillText(String(res.grade || ""), cx, bY - (sp ? 4 : 0));
+    if (!sp) { ctx.font = '800 22px ' + CARD_FONT; ctx.fillText("상", cx, bY + 46); }
+  }
+  ctx.textBaseline = "alphabetic";
+
+  /* 상품 이미지 */
+  const P = { x: 120, y: C.y + 476, w: 840, h: 400 };
+  ctx.save();
+  ctx.shadowColor = "rgba(20,32,60,.07)"; ctx.shadowBlur = 26; ctx.shadowOffsetY = 8;
+  ctx.fillStyle = "#f7f9fe";
+  cvRound(ctx, P.x, P.y, P.w, P.h, 36); ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = "#e9eef8"; ctx.lineWidth = 2;
+  cvRound(ctx, P.x, P.y, P.w, P.h, 36); ctx.stroke();
+
+  const im = await loadImg(res.img);
+  if (im && im.width) {
+    const box = { x: P.x + 34, y: P.y + 26, w: P.w - 68, h: P.h - 52 };
+    const s = Math.min(box.w / im.width, box.h / im.height);
+    const dw = im.width * s, dh = im.height * s;
+    ctx.drawImage(im, box.x + (box.w - dw) / 2, box.y + (box.h - dh) / 2, dw, dh);
+  } else {
+    ctx.fillStyle = "#c8d2e3"; ctx.font = '700 28px ' + CARD_FONT; ctx.textAlign = "center";
+    ctx.fillText("이미지 준비 중", cx, P.y + P.h / 2);
+  }
+
+  /* LAST 보너스 — 이미지 패널 위 골드 라벨 */
+  if (res.bonus) {
+    ctx.font = '800 21px ' + CARD_FONT;
+    const label = "LAST상 추가 당첨";
+    const tw = ctx.measureText(label).width;
+    const pw = tw + 42, ph = 44;
+    const px = P.x + 26, py = P.y + 22;
+    ctx.fillStyle = "rgba(255,247,226,.96)";
+    cvRound(ctx, px, py, pw, ph, 12); ctx.fill();
+    ctx.strokeStyle = "#ecd9a8"; ctx.lineWidth = 2;
+    cvRound(ctx, px, py, pw, ph, 12); ctx.stroke();
+    ctx.fillStyle = "#8a6416"; ctx.textAlign = "center";
+    ctx.fillText(label, px + pw / 2, py + ph / 2 + 8);
+  }
+
+  /* 상품명 */
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#0e1524";
+  ctx.font = '900 44px ' + CARD_FONT;
+  const nameLines = cvWrap(ctx, res.name, 800, 2);
+  let ny = C.y + 950;
+  nameLines.forEach(ln => { ctx.fillText(ln, cx, ny); ny += 50; });
+
+  /* 티켓 번호 */
+  ctx.font = '800 27px ' + CARD_FONT;
+  ctx.fillStyle = "#4a5568";
+  const noTxt = res.ticket_no ? `TICKET No. ${res.ticket_no}` : "LAST BONUS";
+  ctx.fillText(`${noTxt}  ·  ${res.code || ""}`, cx, ny + 38);
+
+  /* 구분선 + 푸터 */
+  ctx.strokeStyle = "#eef1f6"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(C.x + 90, C.y + 1130); ctx.lineTo(C.x + C.w - 90, C.y + 1130); ctx.stroke();
+  ctx.font = '26px Meta, ' + CARD_FONT;
+  ctx.fillStyle = "#8592a3";
+  ctx.textAlign = "center";
+  cvSpaced(ctx, "POKOCODE.KR", cx, C.y + 1174, 6);
+
+  return await new Promise(r => {
+    try { cv.toBlob(b => r(b), "image/png"); } catch (e) { r(null); }
+  });
+}
+
+async function saveResultImage(res) {
+  const btn = $("#btnSaveImg"), tx = $("#btnSaveImgTx");
+  if (!res || !btn || btn.disabled) return;
+  const old = tx.textContent;
+  btn.disabled = true;
+  tx.textContent = "이미지 만드는 중…";
+  try {
+    const blob = await renderResultCard(res);
+    if (!blob) throw new Error("no_blob");
+    const fname = `pokocode-${res.series_vol || ""}tan-${res.ticket_no || 0}.png`;
+    const file = new File([blob], fname, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: "포코코드 당첨 결과" });
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+        /* 공유가 취소·실패해도 다운로드로 이어 간다 */
+      }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = fname;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast("결과 이미지를 저장했어요");
+  } catch (e) {
+    toast("이미지를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+  } finally {
+    btn.disabled = false;
+    tx.textContent = old;
+  }
 }
 
 async function doDraw() {
@@ -1829,6 +2245,7 @@ async function doDraw() {
   if ((Number(state.redeemed.left) || 0) <= 0) leaveQueue();
 
   renderAll();
+  await playReveal(res);
   showResult(res);
 
   // 뒤에서 최신 상태 동기화 (다른 손님의 뽑기·재고 반영)
@@ -1885,7 +2302,7 @@ const LEGAL = {
 
       <h3>5. 문의</h3>
       <p>네이버 스마트스토어 톡톡 또는 전자우편 <b>pokokuji.kr@gmail.com</b>으로 문의해 주세요. 주문 관련 문의는 주문번호를 함께 알려 주시면 더 빠르게 확인할 수 있습니다.</p>
-      <p class="legal-foot">시행일 2026년 12월 13일</p>`
+      <p class="legal-foot">시행일 2026년 12월 14일</p>`
   },
   faq: {
     title: "자주 묻는 질문",
@@ -1942,7 +2359,7 @@ const LEGAL = {
       <h3>제3조 (교환코드의 사용과 확정)</h3>
       <p>① 교환코드는 코드에 표시된 시리즈에서만 사용할 수 있으며, 코드에 적힌 횟수를 모두 사용하면 종료됩니다.</p>
       <p>② <b>미사용 교환코드는 사용 전까지</b> 스마트스토어 주문에서 취소할 수 있습니다. 일부만 사용한 경우 사용하지 않은 티켓 수량만큼 취소할 수 있습니다. <b>티켓을 열어 상품의 종류·등급이 확정된 뒤에는 단순 변심에 따른 취소·환불이 제한됩니다.</b></p>
-      <p>③ <b>상품 하자·오배송·표시·광고와 다른 경우</b>는 관련 법령(「전자상거래 등에서의 소비자보호에 관한 법률」 제18조 — 공급받은 날부터 <b>3개월 이내</b> 또는 그 사실을 안 날·알 수 있었던 날부터 <b>30일 이내</b>)에 따라 정상적인 교환·환불이 가능합니다. 스마트스토어 톡톡으로 알려 주시면 확인 후 처리해 드립니다.</p>
+      <p>③ <b>상품 하자·오배송·표시·광고와 다른 경우</b>는 관련 법령(「전자상거래 등에서의 소비자보호에 관한 법률」 제17조 제3항 — 공급받은 날부터 <b>3개월 이내</b> 또는 그 사실을 안 날·알 수 있었던 날부터 <b>30일 이내</b>)에 따라 정상적인 교환·환불이 가능합니다. 스마트스토어 톡톡으로 알려 주시면 확인 후 처리해 드립니다.</p>
       <p>④ 시리즈의 준비 수량이 모두 소진되면 남은 코드는 사용할 수 없으며, 이 경우 사용하지 않은 티켓 수량만큼 스마트스토어 주문에서 환불해 드립니다.</p>
 
       <h3>제4조 (마지막 10장 대기열)</h3>
@@ -1972,7 +2389,7 @@ const LEGAL = {
       통신판매업 신고 제2026-서울마포-1412호<br>
       서울특별시 마포구 마포대로 73, 에스케이허브그린 17층<br>
       네이버 스마트스토어 톡톡 · 전자우편 pokokuji.kr@gmail.com</p>
-      <p class="legal-foot">시행일 2026년 12월 13일</p>`
+      <p class="legal-foot">시행일 2026년 12월 14일</p>`
   },
   privacy: {
     title: "개인정보처리방침",
@@ -2012,7 +2429,7 @@ const LEGAL = {
 
       <h3>10. 개인정보 보호책임자</h3>
       <p>조미연 · 네이버 스마트스토어 톡톡 · 전자우편 pokokuji.kr@gmail.com · 네이버 스마트스토어 톡톡</p>
-      <p class="legal-foot">공고일 2026년 12월 13일 · 시행일 2026년 12월 13일</p>`
+      <p class="legal-foot">공고일 2026년 12월 14일 · 시행일 2026년 12월 14일</p>`
   },
   business: {
     title: "사업자 정보",
@@ -2029,7 +2446,7 @@ const LEGAL = {
         <div><dt>전자우편</dt><dd><a href="mailto:pokokuji.kr@gmail.com">pokokuji.kr@gmail.com</a></dd></div>
       </dl>
       <p>사업자 정보는 스마트스토어 판매자 정보와 동일하게 표시하고 있습니다. 정보가 다르거나 문의가 있으시면 스마트스토어 톡톡 또는 전자우편으로 알려 주세요.</p>
-      <p class="legal-foot">최종 확인 2026년 12월 13일</p>`
+      <p class="legal-foot">최종 확인 2026년 12월 14일</p>`
   }
 };
 
@@ -2538,12 +2955,14 @@ function openHomeCodeModal() {
 }
 
 async function bootCustomer() {
-  try { state.agree = localStorage.getItem("kujicode.agree.v2") === "1"; } catch (e) { state.agree = false; }
+  /* 동의 체크는 이제 저장하지 않는다 — 새로 열거나 새 코드를 넣을 때마다 직접 동의한다.
+     (예전에 저장된 값이 남아 있으면 지워서 항상 미체크로 시작) */
+  try { localStorage.removeItem("kujicode.agree.v2"); } catch (e) {}
+  setAgree(false);
   state.session = sessionId();
 
   $("#agreeChk").addEventListener("change", e => {
     state.agree = e.target.checked;
-    try { if (state.agree) localStorage.setItem("kujicode.agree.v2", "1"); else localStorage.removeItem("kujicode.agree.v2"); } catch (err) {}
     renderStage();
     if (state.agree && state.redeemed) toast("티켓 번호를 고를 수 있어요");
   });
@@ -2633,6 +3052,21 @@ async function bootCustomer() {
   // 결과 모달
   $("#resClose").addEventListener("click", closeResult);
   $("#btnHome").addEventListener("click", closeResult);
+  $("#btnSaveImg").addEventListener("click", () => saveResultImage(state.lastResult || null));
+
+  // 번호판 헤더 — 아무 번호나 골라줘
+  const luckyBtn = $("#btnLucky");
+  if (luckyBtn) luckyBtn.addEventListener("click", luckyPick);
+
+  // 사용 완료 코드 — 내 당첨 결과 다시 보기
+  $("#histClose").addEventListener("click", () => closeModal($("#histModal")));
+  $("#histModal").addEventListener("click", e => { if (e.target.id === "histModal") closeModal($("#histModal")); });
+  $("#histNewCode").addEventListener("click", () => {
+    closeModal($("#histModal"));
+    resetRedeem();
+    resetCodeInputs();
+    openCodeModal();
+  });
   $("#btnAgain").addEventListener("click", () => {
     const left = state.redeemed ? Number(state.redeemed.left) || 0 : 0;
     closeResult();
@@ -2685,6 +3119,7 @@ async function bootCustomer() {
       return;
     }
     if (!$("#prizeModal").hidden) closePrize();
+    else if (!$("#histModal").hidden) closeModal($("#histModal"));
     else if (!$("#codeModal").hidden) closeCodeModal();
     else if (!$("#legalModal").hidden) closeLegal();
     else if (!$("#sealModal").hidden) closeModal($("#sealModal"));
