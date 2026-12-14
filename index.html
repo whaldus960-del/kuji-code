@@ -22,10 +22,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="포코코드">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="favicon-32.png?v=1.0.2" sizes="32x32" type="image/png">
-<link rel="icon" href="icons/icon-192.png?v=1.0.2" sizes="192x192" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1.0.2" sizes="180x180">
-<link rel="stylesheet" href="styles.css?v=1.0.2">
+<link rel="icon" href="favicon-32.png?v=1.0.3" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/icon-192.png?v=1.0.3" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1.0.3" sizes="180x180">
+<link rel="stylesheet" href="styles.css?v=1.0.3">
 </head>
 <body>
 <div class="app" id="app">
@@ -148,7 +148,7 @@
       </dl>
       <p class="fnote">결제·배송·환불은 네이버 스마트스토어 주문 내역에서 처리됩니다.</p>
       <p class="foot-links"><a href="#" data-legal="guide">이용안내</a><span>·</span><a href="#" data-legal="terms">이용약관</a><span>·</span><a href="#" data-legal="privacy">개인정보처리방침</a><span>·</span><a href="#" data-legal="business">사업자정보</a></p>
-      <p class="foot-dim">교환코드 전용 페이지 · v1.0.2</p>
+      <p class="foot-dim">교환코드 전용 페이지 · v1.0.3</p>
     </footer>
   </section>
 
@@ -301,7 +301,7 @@
       </dl>
       <p class="fnote">결제·배송·환불은 네이버 스마트스토어 주문 내역에서 처리됩니다.</p>
       <p class="foot-links"><a href="#" data-legal="guide">이용안내</a><span>·</span><a href="#" data-legal="terms">이용약관</a><span>·</span><a href="#" data-legal="privacy">개인정보처리방침</a><span>·</span><a href="#" data-legal="business">사업자정보</a></p>
-      <p class="foot-dim">교환코드 전용 페이지 · v1.0.2</p>
+      <p class="foot-dim">교환코드 전용 페이지 · v1.0.3</p>
     </footer>
   </section>
 
@@ -399,6 +399,14 @@
       </div>
       <p class="rno" id="resNo">티켓 번호 —</p>
       <p class="rkeep" id="resKeep">코드를 다시 입력하면 언제든 내 결과를 볼 수 있어요. <b>코드를 꼭 보관해 주세요.</b></p>
+      <!-- 이번에 뽑은 N개 모아보기 (v1.0.3 · 2개 이상 + 마지막 회차 완료일 때) -->
+      <button class="btn-batch" id="btnBatch" type="button" hidden>
+        <span class="bb-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>
+        </span>
+        <span class="bb-tx" id="btnBatchTx">이번에 뽑은 0개 모아보기</span>
+        <span class="bb-arrow" aria-hidden="true">›</span>
+      </button>
       <!-- 결과 이미지 저장을 주 버튼으로 -->
       <button class="btn-save primary" id="btnSaveImg" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg>
@@ -427,7 +435,34 @@
       </div>
       <div class="hist-list" id="histList"></div>
       <p class="hist-note">이 기록은 코드를 가진 분만 볼 수 있어요. <b>코드를 다시 입력하면 언제든 내 결과를 볼 수 있으니 코드를 꼭 보관해 주세요.</b> 새 코드를 입력하면 계속 뽑을 수 있어요.</p>
+      <button class="btn-dark hist-more hist-batch" id="histBatch" type="button" hidden>모아보기</button>
       <button class="btn-dark hist-more" id="histNewCode" type="button">새 코드 입력하고 뽑기</button>
+    </div>
+  </div>
+
+  <!-- ======================================= BATCH (뽑은 상품 모아보기) -->
+  <div class="modal center" id="batchModal" hidden>
+    <div class="sheet batch-sheet" role="dialog" aria-modal="true" aria-labelledby="batchTitle">
+      <div class="batch-top">
+        <div>
+          <p class="batch-k">모아보기</p>
+          <h2 id="batchTitle">이번에 뽑은 상품 한눈에 보기</h2>
+          <p class="batch-sub" id="batchSub">—</p>
+        </div>
+        <button class="icon-btn" id="batchClose" type="button" aria-label="닫기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="batch-chips" id="batchChips"></div>
+      <div class="batch-grid" id="batchGrid"></div>
+      <button class="btn-save primary batch-save" id="btnBatchImg" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg>
+        <span id="btnBatchImgTx">전체 결과 이미지 저장</span>
+      </button>
+      <div class="batch-foot">
+        <button class="btn-ghost" id="batchLookup" type="button" hidden>다른 코드로 결과 조회하기</button>
+        <button class="btn-ghost" id="btnBatchClose" type="button">닫기</button>
+      </div>
     </div>
   </div>
 
@@ -721,6 +756,6 @@
 
   <div class="toast" id="toast" hidden></div>
 </div>
-<script src="app.js?v=1.0.2"></script>
+<script src="app.js?v=1.0.3"></script>
 </body>
 </html>

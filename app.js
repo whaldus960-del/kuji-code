@@ -7,7 +7,7 @@
 
 const CONFIG = {
   supabaseUrl: "https://upkwqbooknasjqdjmjhb.supabase.co",
-  version: "1.0.2",
+  version: "1.0.3",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
   operator: "포코코드",
   appUrl: "https://code.pokokuji.kr/",
@@ -189,6 +189,9 @@ const state = {
   agree: false,
   pick: null,
   busy: false,
+  /* v1.0.3 — 이번 연속 뽑기(코드 확인 1회)에서 뽑은 결과를 순서대로 쌓는다.
+     마지막 회차까지 끝나면 결과 모달의 「이번에 뽑은 N개 모아보기」로 한눈에 보여 준다. */
+  sessionBatchDraws: [],
   loading: {}
 };
 const params = new URLSearchParams(location.search);
@@ -266,7 +269,7 @@ function openModal(el) {
 }
 function closeModal(el) {
   el.hidden = true;
-  if ($("#resultModal").hidden && $("#sealModal").hidden && $("#legalModal").hidden && $("#prizeModal").hidden && $("#noticeModal").hidden && $("#codeModal").hidden && $("#histModal").hidden) {
+  if ($("#resultModal").hidden && $("#sealModal").hidden && $("#legalModal").hidden && $("#prizeModal").hidden && $("#noticeModal").hidden && $("#codeModal").hidden && $("#histModal").hidden && $("#batchModal").hidden) {
     lockScroll.release();
   }
   updatePickBar();
@@ -1024,6 +1027,7 @@ function renderCodeMsg() {
 /* ---------------- 사용을 마친 코드 — 당첨 결과 다시 보기 ----------------
    이미 모든 횟수를 쓴 코드를 넣으면 오류 문구 대신 그 코드로 뽑은 결과 카드를 보여 준다.
    ?code= 딥링크로 같은 코드를 다시 열었을 때도 동작한다. */
+let histSrc = null;      // 지금 #histModal 에 그려진 결과 (모아보기용 · v1.0.3)
 async function showCodeHistory(code) {
   let res;
   try {
@@ -1077,6 +1081,21 @@ function renderHistory(res) {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
     });
   });
+  /* 2개 이상이면 「모아보기」로 같은 카드 그리드를 연다 (v1.0.3) */
+  histSrc = {
+    code: res.code,
+    series_id: res.series_id,
+    series_vol: res.series_vol,
+    series_short: res.series_short,
+    items: drawn.map(d => ({
+      grade: d.grade, name: d.prize_name, img: d.img_url || "",
+      ticket_no: d.ticket_no || null, code: res.code,
+      series_id: res.series_id, series_vol: res.series_vol, series_short: res.series_short,
+      is_last: d.is_last === true || d.grade === "last", is_bonus: false
+    }))
+  };
+  const hb = $("#histBatch");
+  if (hb) hb.hidden = drawn.length < 2;
 }
 
 /* 다시 보기 목록의 한 줄 → 결과 모달 재열람 (결과 이미지 저장 버튼 그대로 사용) */
@@ -1168,6 +1187,19 @@ async function openHistoryFor(code) {
 }
 /* 「내 뽑기」 메뉴 — 저장된 결과 → 서버 기록 → 코드 입력(조회) 순으로 안내 */
 async function openMyDraw() {
+  /* v1.0.3 — 이 기기 기록이 2개 이상이면 마지막 1건만 보여 주지 않고
+     「내가 뽑은 상품 한눈에 보기」로 이 기기에서 뽑은 결과를 모아 보여 준다.
+     (1장짜리 코드를 10개 연속으로 뽑으면 「내 뽑기」에 마지막 1개만 보이던 문제) */
+  const all = localResults();
+  if (all.length >= 2) {
+    const items = all.slice().reverse().map(r => ({
+      grade: r.grade, name: r.prize_name, img: r.img_url || "",
+      ticket_no: r.ticket_no || null, code: r.code || "",
+      series_id: r.series_id || "", series_vol: r.series_vol || 0, series_short: r.series_short || "",
+      is_last: r.is_last === true || r.grade === "last", is_bonus: false
+    }));
+    if (openBatchModal(items, { title: "내가 뽑은 상품 한눈에 보기", lookup: true })) return;
+  }
   const used = usedCodes();
   /* v1.0.2 부터 used 에는 '뽑기를 끝낸 코드'만 들어간다. 일부만 뽑고 앱을 나간 경우처럼
      used 가 비어 있어도, 이 기기에 남은 당첨 기록(kujicode.results)의 최근 코드로 찾아 간다. */
@@ -1429,6 +1461,7 @@ function resetRedeem() {
   state.redeemed = null;
   state.queue = [];
   state.pick = null;
+  state.sessionBatchDraws = [];
   state.qinfo = null;
   state.qWarn = null;
   state.qSeen = false;
@@ -1612,6 +1645,8 @@ async function verifyCode(auto) {
     state.queue = rows;
     state.redeemed = aggregateQueue(rows);
     state.pick = null;
+    /* 새 뽑기 세션 — 이번에 뽑은 결과 모아보기 기록을 여기서 비운다 (v1.0.3) */
+    state.sessionBatchDraws = [];
     state.qWarn = null;
     if (!qres) state.qSeen = false;
     state.qinfo = qres;
@@ -2366,6 +2401,21 @@ function showResult(res) {
     again.hidden = true;
     if (other) other.hidden = false;
   }
+  /* 이번에 뽑은 N개 모아보기 — 마지막 회차까지 끝났고 2개 이상 뽑았을 때만 (v1.0.3) */
+  const batchBtn = $("#btnBatch");
+  if (batchBtn) {
+    const recs = Array.isArray(state.sessionBatchDraws) ? state.sessionBatchDraws : [];
+    /* N 은 티켓 수 — LAST 보너스는 그리드에 한 장 더 붙지만 개수에는 세지 않는다 */
+    const n = recs.filter(d => !d.is_bonus).length;
+    const done = hist ? true : (left <= 0 || stock <= 0);
+    const showBatch = !hist && n >= 2 && done;
+    batchBtn.hidden = !showBatch;
+    if (showBatch) {
+      const tx = $("#btnBatchTx");
+      if (tx) tx.textContent = `이번에 뽑은 ${n}개 모아보기`;
+      batchBtn.setAttribute("aria-label", `이번에 뽑은 ${n}개 상품 한눈에 모아보기`);
+    }
+  }
   $("#btnHome").textContent = "확인";
   const act = $$(".ractions")[0];
   if (act) act.classList.toggle("single", again.hidden && (!other || other.hidden));
@@ -2644,9 +2694,344 @@ async function saveResultImage(res) {
   }
 }
 
+/* ---------------- 이번에 뽑은 상품 모아보기 (v1.0.3) ----------------
+   여러 장을 연속으로 뽑았을 때 결과를 2열 카드 그리드로 한눈에 모아 본다.
+   · 결과 모달 「이번에 뽑은 N개 모아보기」 — 이번 배치(코드 확인 1회)가 끝났을 때
+   · 「내 뽑기」 「모아보기」 — 이 기기에서 뽑은 기록 전체
+   이미지에는 교환코드를 넣지 않는다(티켓 번호만). */
+const batchState = { items: [], lookup: false };
+
+/* 등급 정렬 순서 — LAST 보너스 → LAST → SP → A~Z */
+function batchRank(key) {
+  const k = String(key || "");
+  if (k === "PLUS") return -1;
+  if (k === "last") return 0;
+  const m = /^SP(\d+)$/.exec(k);
+  if (m) return 1 + Number(m[1]) / 1000;
+  return 2 + (k.charCodeAt(0) || 0) / 10000;
+}
+const batchGradeKey = it => (it && it.is_bonus ? "PLUS" : String((it && it.grade) || ""));
+function batchGradeLabel(key) {
+  const k = String(key || "");
+  if (k === "PLUS") return "LAST+";
+  if (k === "last") return "LAST";
+  if (!k) return "—";
+  return isSpGrade(k) ? k : k + "상";
+}
+function batchChipCls(key) {
+  const k = String(key || "");
+  if (k === "PLUS" || k === "last") return " last";
+  if (isSpGrade(k)) return " sp";
+  if (k === "A" || k === "B") return " hi";
+  return "";
+}
+function batchChipsHtml(items) {
+  const count = new Map();
+  items.forEach(it => {
+    const k = batchGradeKey(it);
+    count.set(k, (count.get(k) || 0) + 1);
+  });
+  const keys = Array.from(count.keys()).sort((a, b) => batchRank(a) - batchRank(b));
+  return keys.map(k =>
+    `<span class="bchip${batchChipCls(k)}"><b>${esc(batchGradeLabel(k))}</b> ${count.get(k)}</span>`
+  ).join("");
+}
+/* 카드 좌상단 등급 배지 — LAST 는 금색, 상위 등급은 색으로 구분 */
+function batchBadgeHtml(it) {
+  const g = String(it.grade || "");
+  if (it.is_bonus) return `LAST<em>+</em>`;
+  if (g === "last" || it.is_last) return `LAST<em>상</em>`;
+  if (isSpGrade(g)) return `${esc(g)}<em>등급</em>`;
+  if (!g) return `—`;
+  return `${esc(g)}<em>상</em>`;
+}
+function batchNormItems(items) {
+  return (items || []).filter(it => it && (it.name || it.prize_name)).map(it => ({
+    grade: String(it.grade || ""),
+    name: it.name || it.prize_name || "",
+    img: it.img || it.img_url || "",
+    ticket_no: it.ticket_no || null,
+    code: it.code || "",
+    series_id: it.series_id || "",
+    series_vol: it.series_vol || 0,
+    series_short: it.series_short || "",
+    is_last: it.is_last === true || it.grade === "last",
+    is_bonus: it.is_bonus === true
+  }));
+}
+
+function openBatchModal(items, opts) {
+  const o = opts || {};
+  const list = batchNormItems(items);
+  if (!list.length) return false;
+  batchState.items = list;
+  batchState.lookup = !!o.lookup;
+  const n = list.length;
+  const series = [];
+  list.forEach(it => {
+    const k = `${it.series_vol || ""}탄 ${it.series_short || ""}`.replace(/^탄\s*/, "").trim();
+    if (k && series.indexOf(k) < 0) series.push(k);
+  });
+  $("#batchTitle").textContent = o.title || "이번에 뽑은 상품 한눈에 보기";
+  const bonusN = list.filter(it => it.is_bonus).length;
+  const subParts = [];
+  if (series.length) subParts.push(series.length === 1 ? series[0] : "여러 시리즈");
+  subParts.push(`총 ${n}개` + (bonusN ? " (LAST 보너스 포함)" : ""));
+  $("#batchSub").textContent = subParts.join(" · ");
+  $("#batchChips").innerHTML = batchChipsHtml(list);
+  $("#batchGrid").innerHTML = list.map((it) => {
+    const cls = it.is_last || it.is_bonus ? " last" : isSpGrade(it.grade) ? " sp" : it.grade === "A" ? " a" : it.grade === "B" ? " b" : "";
+    const img = it.img
+      ? `<img src="${esc(thumbSrc(it.img))}" data-fb="${esc(it.img)}" alt="" loading="eager">`
+      : "";
+    const no = it.is_bonus ? "LAST 보너스" : (it.ticket_no ? `#${it.ticket_no}번` : "—");
+    return `<div class="bcard${cls}">
+      <div class="bcard-img">
+        <span class="bcard-g${cls}">${batchBadgeHtml(it)}</span>
+        ${img}
+      </div>
+      <p class="bcard-n">${esc(it.name)}</p>
+      <p class="bcard-no">${esc(no)}</p>
+    </div>`;
+  }).join("");
+  $$("#batchGrid img").forEach(im => im.addEventListener("error", () => {
+    const fb = im.dataset.fb;
+    if (fb && im.src !== fb) { im.src = fb; }
+  }, { once: true }));
+  const lk = $("#batchLookup");
+  if (lk) lk.hidden = !batchState.lookup;
+  const grid = $("#batchGrid");
+  if (grid) grid.scrollTop = 0;
+  openModal($("#batchModal"));
+  /* 저장 버튼을 누른 순간 곧바로 공유 시트를 열 수 있게 미리 그려 둔다 */
+  setTimeout(() => { prepareBatchCard(list); }, 320);
+  return true;
+}
+function closeBatchModal() {
+  closeModal($("#batchModal"));
+}
+
+/* ---------- 모아보기 이미지 (Canvas → PNG) ---------- */
+function batchKey(items) {
+  return items.map(it => [it.is_bonus ? "B" : "N", it.code || "", it.ticket_no || "",
+    it.grade || "", it.name || "", it.img || ""].join("~")).join("|");
+}
+let batchCache = null;     // { key, blob }
+async function prepareBatchCard(items) {
+  const list = items || [];
+  if (!list.length) return null;
+  const key = batchKey(list);
+  if (batchCache && batchCache.key === key) return batchCache.blob;
+  try {
+    const blob = await renderBatchCard(list);
+    if (blob) batchCache = { key, blob };
+    return blob;
+  } catch (e) { return null; }
+}
+function batchBadgeBox(ctx, x, y, text) {
+  const has = /[가-힣]/.test(text);
+  ctx.font = '800 21px ' + CARD_FONT;
+  const tw = ctx.measureText(text).width;
+  const pw = tw + (has ? 18 : 26), ph = 38;
+  cvRound(ctx, x, y, pw, ph, 10); ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(text, x + pw / 2, y + ph / 2 + 1);
+  ctx.textBaseline = "alphabetic";
+  return pw;
+}
+
+async function renderBatchCard(items) {
+  const list = items.slice(0, 60);
+  const W = 1080;
+  const cols = list.length >= 7 ? 3 : 2;
+  const padX = 56, gap = 22;
+  const cardW = Math.floor((W - padX * 2 - gap * (cols - 1)) / cols);
+  const imgH = Math.round(cardW * 0.86);
+  const cardH = imgH + 100;
+  const rows = Math.ceil(list.length / cols);
+  const hasLast = list.some(it => it.is_last || it.is_bonus);
+
+  const count = new Map();
+  list.forEach(it => { const k = batchGradeKey(it); count.set(k, (count.get(k) || 0) + 1); });
+  const chipKeys = Array.from(count.keys()).sort((a, b) => batchRank(a) - batchRank(b));
+  const chipText = chipKeys.map(k => `${batchGradeLabel(k)} ${count.get(k)}`).join("  ·  ");
+
+  const headTop = 60;
+  const chipY = headTop + 268;
+  const chipW = W - padX * 2;
+
+  /* 임시 캔버스로 요약 줄 높이를 먼저 잰다 */
+  const probe = document.createElement("canvas").getContext("2d");
+  probe.font = '800 27px ' + CARD_FONT;
+  const chipLines = cvWrap(probe, chipText, chipW, 2);
+  const chipH = chipLines.length * 38;
+  const gridTop = chipY + chipH + 34;
+  const H = Math.round(gridTop + rows * cardH + (rows - 1) * gap + 150);
+
+  const cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d");
+  try { if (document.fonts && document.fonts.load) await document.fonts.load('26px Meta'); } catch (e) {}
+  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
+
+  /* 배경 */
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  if (hasLast) { bg.addColorStop(0, "#fffdf6"); bg.addColorStop(.5, "#f8fafd"); bg.addColorStop(1, "#eef2fa"); }
+  else { bg.addColorStop(0, "#f8faff"); bg.addColorStop(.55, "#eef3fc"); bg.addColorStop(1, "#e3eaf8"); }
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  const halo = ctx.createRadialGradient(W / 2, 210, 30, W / 2, 210, 620);
+  halo.addColorStop(0, hasLast ? "rgba(255,214,120,.42)" : "rgba(120,150,255,.22)");
+  halo.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = halo; ctx.fillRect(0, 0, W, H);
+
+  const cx = W / 2;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+
+  /* 상단 악센트 */
+  ctx.fillStyle = hasLast ? "#c99a2e" : "#2447f0";
+  cvRound(ctx, cx - 46, headTop, 92, 9, 5); ctx.fill();
+
+  /* 포코코드 */
+  ctx.fillStyle = "#6f7d90";
+  ctx.font = '26px Meta, ' + CARD_FONT;
+  cvSpaced(ctx, "포코코드", cx, headTop + 58, 12);
+  ctx.textAlign = "center";
+
+  /* 제목 */
+  ctx.font = '900 40px ' + CARD_FONT;
+  ctx.fillStyle = "#0e1524";
+  ctx.fillText("이번에 뽑은 상품", cx, headTop + 124);
+
+  /* 시리즈 · 총 N개 */
+  const series = [];
+  list.forEach(it => {
+    const k = `${it.series_vol || ""}탄 ${it.series_short || ""}`.replace(/^탄\s*/, "").trim();
+    if (k && series.indexOf(k) < 0) series.push(k);
+  });
+  const sub = (series.length === 1 ? series[0] + " · " : series.length ? "여러 시리즈 · " : "")
+    + `총 ${list.length}개`;
+  ctx.font = '800 30px ' + CARD_FONT;
+  ctx.fillStyle = hasLast ? "#8a6416" : "#2447f0";
+  ctx.fillText(sub, cx, headTop + 176);
+
+  /* 등급 요약 */
+  ctx.font = '800 27px ' + CARD_FONT;
+  ctx.fillStyle = "#4a5568";
+  ctx.textAlign = "center";
+  chipLines.forEach((ln, i) => ctx.fillText(ln, cx, chipY + 30 + i * 38));
+
+  /* 카드 그리드 */
+  const imgs = await Promise.all(list.map(it => loadImg(it.img)));
+  list.forEach((it, i) => {
+    const r = Math.floor(i / cols), c = i % cols;
+    const x = padX + c * (cardW + gap);
+    const y = gridTop + r * (cardH + gap);
+
+    ctx.save();
+    ctx.shadowColor = "rgba(18,30,60,.10)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+    ctx.fillStyle = it.is_last || it.is_bonus ? "#fffdf7" : "#ffffff";
+    cvRound(ctx, x, y, cardW, cardH, 22); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = it.is_last || it.is_bonus ? "#ecd9a8" : "#e6ecf7"; ctx.lineWidth = 2;
+    cvRound(ctx, x, y, cardW, cardH, 22); ctx.stroke();
+
+    /* 이미지 패널 */
+    const p = { x: x + 12, y: y + 12, w: cardW - 24, h: imgH - 24 };
+    ctx.fillStyle = "#f6f9fe";
+    cvRound(ctx, p.x, p.y, p.w, p.h, 16); ctx.fill();
+    const im = imgs[i];
+    if (im && im.width) {
+      const box = { x: p.x + 12, y: p.y + 12, w: p.w - 24, h: p.h - 24 };
+      const s = Math.min(box.w / im.width, box.h / im.height);
+      ctx.drawImage(im, box.x + (box.w - im.width * s) / 2, box.y + (box.h - im.height * s) / 2,
+        im.width * s, im.height * s);
+    } else {
+      ctx.fillStyle = "#c8d2e3"; ctx.font = '700 20px ' + CARD_FONT; ctx.textAlign = "center";
+      ctx.fillText("이미지 준비 중", p.x + p.w / 2, p.y + p.h / 2);
+    }
+
+    /* 등급 배지 */
+    const g = String(it.grade || "");
+    let bgc = "rgba(51,65,85,.92)";
+    if (it.is_last || g === "last") bgc = "rgba(58,42,8,.93)";
+    else if (isSpGrade(g)) bgc = "rgba(74,55,184,.95)";
+    else if (g === "A") bgc = "rgba(36,71,240,.95)";
+    else if (g === "B") bgc = "rgba(11,125,93,.95)";
+    ctx.fillStyle = bgc;
+    ctx.textAlign = "left";
+    batchBadgeBox(ctx, p.x + 10, p.y + 10, it.is_bonus ? "LAST+" : batchGradeLabel(g));
+
+    /* 상품명 */
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#0e1524";
+    ctx.font = '800 25px ' + CARD_FONT;
+    const nameLines = cvWrap(ctx, it.name, cardW - 32, 2);
+    let ny = y + imgH + 2;
+    nameLines.forEach(ln => { ctx.fillText(ln, x + 16, ny); ny += 31; });
+
+    /* 티켓 번호 */
+    ctx.font = '700 20px ' + CARD_FONT;
+    ctx.fillStyle = "#8592a3";
+    const no = it.is_bonus ? "LAST 보너스" : (it.ticket_no ? `TICKET No. ${it.ticket_no}` : "");
+    ctx.fillText(no, x + 16, y + cardH - 16);
+  });
+
+  /* 푸터 */
+  ctx.strokeStyle = "#e4e9f2"; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(padX, H - 108); ctx.lineTo(W - padX, H - 108); ctx.stroke();
+  ctx.textAlign = "center";
+  ctx.font = '26px Meta, ' + CARD_FONT;
+  ctx.fillStyle = "#8592a3";
+  cvSpaced(ctx, "code.pokokuji.kr", cx, H - 56, 6);
+
+  return await new Promise(r => {
+    try { cv.toBlob(b => r(b), "image/png"); } catch (e) { r(null); }
+  });
+}
+
+/* 결과 이미지와 같은 방식 — 터치 기기는 공유 시트, 그 밖에는 파일 다운로드 */
+async function saveBatchImage() {
+  const btn = $("#btnBatchImg"), tx = $("#btnBatchImgTx");
+  if (!btn || btn.disabled || !batchState.items.length) return;
+  const old = tx.textContent;
+  btn.disabled = true;
+  tx.textContent = "이미지 만드는 중…";
+  try {
+    let blob = batchCache && batchCache.key === batchKey(batchState.items) ? batchCache.blob : null;
+    if (!blob) blob = await prepareBatchCard(batchState.items);
+    if (!blob) throw new Error("no_blob");
+    const fname = `pokocode-batch-${batchState.items.length}ea.png`;
+    const file = new File([blob], fname, { type: "image/png" });
+    const touch = (navigator.maxTouchPoints || 0) > 0
+      && !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+    if (touch && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: "포코코드 뽑은 상품" });
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+      }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = fname;
+    a.rel = "noopener";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast("모아보기 이미지를 저장했어요");
+  } catch (e) {
+    toast("이미지를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+  } finally {
+    btn.disabled = false;
+    tx.textContent = old;
+  }
+}
+
 async function doDraw() {
-  if (state.busy) return;
-  const r = state.redeemed;
+  if (state.busy) return;  const r = state.redeemed;
   if (!r) { toast("교환코드를 먼저 확인해 주세요"); return; }
   // 큐에서 아직 횟수가 남았고 기한이 지나지 않은 첫 코드로 뽑는다 (앞 코드부터 순서대로 소모)
   const active = usableCode();
@@ -2725,6 +3110,23 @@ async function doDraw() {
   // 성공
   state.busy = false;
   state.pick = null;
+  /* 이번 배치 기록 — 마지막 회차 뒤 「이번에 뽑은 N개 모아보기」에 쓴다 (v1.0.3) */
+  if (!Array.isArray(state.sessionBatchDraws)) state.sessionBatchDraws = [];
+  const drawRec = {
+    grade: res.grade, name: res.prize_name || res.name || "", img: res.img || "",
+    ticket_no: res.ticket_no || null, code: res.code || active.code,
+    series_id: res.series_id, series_vol: res.series_vol, series_short: res.series_short,
+    is_last: res.grade === "last", is_bonus: false
+  };
+  state.sessionBatchDraws.push(drawRec);
+  if (res.bonus) {
+    state.sessionBatchDraws.push({
+      grade: "last", name: res.bonus.name || "", img: res.bonus.img || "",
+      ticket_no: null, code: drawRec.code,
+      series_id: res.series_id, series_vol: res.series_vol, series_short: res.series_short,
+      is_last: true, is_bonus: true
+    });
+  }
   if (state.maps[state.sid]) {
     state.maps[state.sid].taken.add(Number(res.ticket_no));
     state.maps[state.sid].today = (state.maps[state.sid].today || 0) + 1;
@@ -3761,6 +4163,24 @@ async function bootCustomer() {
   $("#btnHome").addEventListener("click", closeResult);
   $("#btnSaveImg").addEventListener("click", () => saveResultImage(state.lastResult || null));
 
+  // 이번에 뽑은 N개 모아보기 (v1.0.3)
+  const batchBtnEl = $("#btnBatch");
+  if (batchBtnEl) batchBtnEl.addEventListener("click", () => {
+    openBatchModal(state.sessionBatchDraws || [], { title: "이번에 뽑은 상품 한눈에 보기" });
+  });
+  $("#batchClose").addEventListener("click", closeBatchModal);
+  $("#btnBatchClose").addEventListener("click", closeBatchModal);
+  $("#batchModal").addEventListener("click", e => { if (e.target.id === "batchModal") closeBatchModal(); });
+  $("#btnBatchImg").addEventListener("click", saveBatchImage);
+  $("#batchLookup").addEventListener("click", () => {
+    closeBatchModal();
+    openCodeModal({ mode: "lookup" });
+  });
+  $("#histBatch").addEventListener("click", () => {
+    if (!histSrc) return;
+    openBatchModal(histSrc.items, { title: "뽑은 상품 한눈에 보기", lookup: true });
+  });
+
   // 번호판 헤더 — 아무 번호나 골라줘
   const luckyBtn = $("#btnLucky");
   if (luckyBtn) luckyBtn.addEventListener("click", luckyPick);
@@ -3832,6 +4252,7 @@ async function bootCustomer() {
       return;
     }
     if (!$("#prizeModal").hidden) closePrize();
+    else if (!$("#batchModal").hidden) closeBatchModal();
     else if (!$("#histModal").hidden) closeModal($("#histModal"));
     else if (!$("#codeModal").hidden) closeCodeModal();
     else if (!$("#legalModal").hidden) closeLegal();
