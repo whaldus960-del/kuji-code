@@ -7,12 +7,12 @@
 
 const CONFIG = {
   supabaseUrl: "https://upkwqbooknasjqdjmjhb.supabase.co",
-  version: "1.0.3",
+  version: "1.1.0",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
   operator: "포코코드",
   appUrl: "https://code.pokokuji.kr/",
   shipDays: "1~3영업일",
-  shipText: "국내 보유분 영업일 1~3일 · 직수입 최대 3주"
+  shipText: "1~3일 · 직수입 최대 3주"
 };
 
 const GRADE_COLOR = {
@@ -356,13 +356,12 @@ function leftValueHtml(g) {
 }
 
 /* 카드 제목 2줄 — 윗줄 말머리('일본한정!') / 아랫줄 시리즈명.
-   둘째 줄이 카드 폭을 넘으면 끝의 '컬렉션'을 떼어 2줄 안에 담는다 */
+   끝의 '컬렉션'은 네 장이 같은 단어로 끝나 정보가 없고 14px에서 잘리므로 항상 뗀다(v1.1) */
 function seriesTitleLines(s) {
   const full = String(s.name || s.short || "").trim();
   const m = full.match(/^(.{1,14}?[!！])\s*(.+)$/);
-  if (!m) return [full, ""];
-  let body = m[2];
-  if (/\s컬렉션$/.test(body) && body.replace(/\s/g, "").length > 13) body = body.replace(/\s*컬렉션$/, "");
+  if (!m) return [full.replace(/\s*컬렉션$/, ""), ""];
+  let body = m[2].replace(/\s*컬렉션$/, "");
   return [m[1], body];
 }
 /* 카드 폭에 맞춰 제목 글씨 크기를 줄인다 — 4장 모두 2줄로 꼭 맞게(칼라인), 넘치면 말줄임 */
@@ -399,7 +398,7 @@ function renderSeries() {
       <span class="nm"><b class="ln1">${esc(t1)}</b><span class="ln2">${esc(t2)}</span></span>
       <span class="ga">
         <span class="ga-h"><span class="ga-k">잔여 수량</span><span class="ga-v">${leftValueHtml(g)}</span></span>
-        <span class="gauge" aria-hidden="true"><i style="width:${g.pct}%"></i></span>
+        <span class="gauge" aria-hidden="true"${g.pct >= 100 ? ' style="display:none"' : ""}><i style="width:${g.pct}%"></i></span>
       </span>
       <span class="pr">${Number(s.price_krw) > 0 ? `<b>${fmt(s.price_krw)}원</b> / 회` : ""}</span>
     </button>`;
@@ -423,6 +422,9 @@ function applySeriesCard(el, s) {
     const w = g.pct + "%";
     if (bar.style.width !== w) bar.style.width = w;
   }
+  /* 잔여가 100%면 3px 막대가 카드 폭을 다 채워 '잔여 수량 99/99' 밑줄처럼 보인다 — 그리지 않는다 */
+  const gw = el.querySelector(".gauge");
+  if (gw) gw.style.display = g.pct >= 100 ? "none" : "";
   return true;
 }
 
@@ -505,10 +507,10 @@ function renderPrizes() {
         <b class="nm">${esc(g.name)}</b>
         <div class="pl-r2">
           <span class="prob">${prizeProbHtml(g, totalRemain)}</span>
+          <span class="pl-rem">잔여 ${fmt(rem)}/${fmt(tot)}</span>
         </div>
-        <div class="pl-bar">
+        <div class="pl-bar"${barPct >= 100 ? " hidden" : ""}>
           <span class="tr"><i style="width:${barPct}%"></i></span>
-          <span class="tx">잔여 ${fmt(rem)}/${fmt(tot)}</span>
         </div>
       </div>
     </div>`;
@@ -536,10 +538,13 @@ function applyPrizeRow(el, g, totalRemain) {
     const w = prizeBarPct(g) + "%";
     if (bar.style.width !== w) bar.style.width = w;
   }
-  const tx = el.querySelector(".pl-bar .tx");
-  if (tx) {
+  /* 잔여 100%인 등급은 막대를 그리지 않는다(14행이 전부 밑줄처럼 보이던 문제) */
+  const barWrap = el.querySelector(".pl-bar");
+  if (barWrap) barWrap.hidden = prizeBarPct(g) >= 100;
+  const remTx = el.querySelector(".pl-rem");
+  if (remTx) {
     const html = `잔여 ${fmt(rem)}/${fmt(tot)}`;
-    if (tx.textContent !== html) tx.textContent = html;
+    if (remTx.textContent !== html) remTx.textContent = html;
   }
   return true;
 }
@@ -1893,7 +1898,7 @@ function applyCodeMode() {
   const intro = $("#codeIntro");
   if (intro) intro.innerHTML = look
     ? "사용한 코드를 입력하시면 <b>당첨된 결과를 언제든 다시 확인</b>하실 수 있어요."
-    : "스마트스토어에서 안내받으신 <b>상품 확인 코드(교환코드)</b>를 입력해 주세요.";
+    : "받으신 교환코드를 입력해 주세요.";
   const gate = $("#codeGateTip");
   if (gate) gate.textContent = look
     ? "코드를 다시 입력하면 언제든 내 결과를 볼 수 있으니 코드를 꼭 보관해 주세요."
@@ -1903,6 +1908,8 @@ function applyCodeMode() {
   renderVerifyBtn();
 }
 function openCodeModal(opts) {
+  /* 이전 시도에서 남은 빨간 오류 문구를 즉시 지운다(검수 4-1) */
+  clearCodeErr();
   codeMode = opts && opts.mode === "lookup" ? "lookup" : "use";
   /* 사용을 모두 마친 코드는 칸을 비우고 새 코드를 받는다 */
   if (state.redeemed && (Number(state.redeemed.left) || 0) <= 0) {

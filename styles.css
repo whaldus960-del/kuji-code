@@ -2037,3 +2037,219 @@ h1 em{font-style:normal;color:var(--blue)}
 .batch-foot{display:flex;gap:8px;margin-top:8px;flex:0 0 auto}
 .batch-foot .btn-ghost{flex:1 1 0;min-width:0;height:44px;font-size:12px}
 .batch-foot .btn-ghost[hidden]{display:none}
+
+
+/* ============================================================================
+   v1.1.0 · 타이포 스케일 · 배지/칩 통일 (2026-12-14 디자인 검수 반영)
+   근거: Impeccable craft-floor/typeset · Hallmark gates 54·63·66·67·75
+   이 아래는 위 선언을 뒤에서 덮어쓰는 v1.1 패치입니다. (같은 선택자는 나중 것이 이깁니다)
+   ============================================================================ */
+/* ============================================================
+   포코코드 v1.1 — 타이포 스케일 · 배지/칩 통일 패치 (제안 · 390 실측 검증본)
+   근거: Impeccable 4.13 (craft-floor, typeset) · Hallmark 2.0 (gates 54·63·66·67·75)
+   적용: styles.css 맨 끝에 그대로 붙여넣기 (같은 선택자를 뒤에서 덮어씀)
+   검증: https://code.pokokuji.kr/ v1.0.3 라이브에 390×844로 이 CSS만 주입해
+         전 화면을 캡처해 확인했습니다. 사이트·DB는 변경하지 않았습니다.
+   ============================================================ */
+
+:root{
+  /* 타입 스케일 — 390 기준. 하한 11.5px (법정 고지용 11px만 예외) */
+  --fs-title:18px;      /* 화면·모달 제목 */
+  --fs-section:15px;    /* 섹션 제목 */
+  --fs-item:15px;       /* 목록 항목 이름 */
+  --fs-card:14px;       /* 홈 카드 상품명 */
+  --fs-price:17px;      /* 가격 */
+  --fs-body:13px;       /* 본문 */
+  --fs-sub:12.5px;      /* 보조 설명 */
+  --fs-meta:11.5px;     /* 캡션·메타·법정 고지 */
+
+  /* 배지·칩 — 형태는 하나만 쓴다 (반지름 6px, 자간 0) */
+  --badge-r:6px;
+  --badge-fs:11.5px;
+}
+
+/* ---------- 0. 모든 배지가 같은 형상을 쓰게 ---------- */
+.vol,.dvol,.pz-badge,.seal-badge,.pl-r1 .g,.pbig .g,.rbonus,.rleft,.pill{
+  border-radius:var(--badge-r);
+  letter-spacing:0;
+}
+
+/* ---------- 1. 헤더 ---------- */
+.bt b{font-size:14px}
+.bt i{display:none}                  /* 6.5px '포코코드' — 'POKOCODE'와 같은 말 중복 */
+.seal{
+  min-height:30px;padding:0 10px;border-radius:8px;
+  font-size:12px;font-weight:800;letter-spacing:-.01em;
+}
+.seal .dot{display:none}              /* 장식 상태 점 제거 */
+.seal .chev{width:10px;height:10px;opacity:.6}
+.tnav .tn{font-size:12px}
+
+/* ---------- 2. 신뢰 스트립: 3칸 한 줄 · 아이콘 없음 · 가운뎃점 없음 ----------
+   HTML 카피도 함께 줄여야 한 줄에 들어갑니다(권고):
+     정품 매입·외관 검수        → 정품 검수
+     국내 1~3영업일 · 직수입 최대 3주 → 출고 1~3일   (칸 분리)
+     확정된 실물 상품 배송      → 직수입 최대 3주
+   즉 3칸을 '정품 검수 / 출고 1~3일 / 직수입 최대 3주'로.               */
+.trust{height:auto;padding:9px 18px;justify-content:center;gap:0}
+.trust div{font-size:var(--fs-meta);padding:0;color:#5a6678;white-space:nowrap;letter-spacing:-.01em}
+.trust svg{display:none}
+.trust div + div{border-left:1px solid var(--line);margin-left:9px;padding-left:9px}
+.trust div.ship{flex:0 0 auto;font-size:var(--fs-meta);padding:0}
+.trust.seal-note{font-size:12px;padding:10px 12px;color:#5f7d75}  /* 또는 이 블록 삭제 권고 */
+
+/* ---------- 3. 홈: 교환코드 카드 ---------- */
+.hc-tx{font-size:13px}
+.hc-tx em{font-size:var(--fs-meta);color:#64707f}
+.hc-go{font-size:12.5px}
+.hc-age{font-size:var(--fs-meta);color:#5c6878}
+
+/* ---------- 4. 홈: 시리즈 카드 ---------- */
+.shead h2{font-size:var(--fs-section)}
+.shead .r,.shead .r b{font-size:var(--fs-meta)}
+.scard{border-radius:14px;padding:7px 7px 12px}
+.scard .cv{border-radius:10px}
+.scard .vol{font-size:var(--badge-fs);font-weight:800;padding:2px 6px;background:#eef1f6;color:#475467}
+.scard .nm{height:auto;min-height:39px;font-size:var(--fs-card)}
+.scard .nm b,.scard .nm .ln2{line-height:1.4}
+.scard .ga{margin-top:7px}
+.scard .ga-h{margin-bottom:5px}
+.scard .ga-k{font-size:var(--fs-meta);font-weight:700;color:#64707f}
+.scard .ga-v{font-size:12.5px;color:#64707f}
+.scard .ga-v b{font-size:14px;color:#1c2531}
+.scard .gauge{height:3px;border-radius:2px}
+.scard .pr{font-size:12.5px;color:#64707f;margin-top:8px}
+.scard .pr b{font-size:var(--fs-price);color:#12192a;letter-spacing:-.035em}
+
+/* ---------- 5. 홈: 이용안내·푸터 ---------- */
+.guide summary{font-size:13.5px}
+.guide p{font-size:12.5px;line-height:1.7;color:#4a5568}
+.guide-note{font-size:12px;color:#64707f}
+.fstore b{font-size:13px}
+.fstore span{font-size:11px;letter-spacing:.1em;color:#8b96a6}
+.finfo div{font-size:var(--fs-meta)}
+.fnote{font-size:var(--fs-meta) !important;color:#64707f !important}
+.foot-links{font-size:var(--fs-meta) !important}
+.foot-dim{font-size:11px !important;color:#8b96a6 !important}
+
+/* ---------- 6. 상세 ---------- */
+.dback{height:34px;padding:0 11px 0 8px;border-radius:8px;font-size:12.5px;background:#fff}
+.dvol{font-size:var(--badge-fs);padding:2px 6px}
+.dinfo h2{font-size:15.5px}
+.dstats{font-size:12.5px;gap:8px}
+.dstats b{font-size:var(--fs-price)}
+.dstats i{font-size:12px}
+.lnote{font-size:12px;color:#5a6678}
+.pl-r1 .g{font-size:13px;padding:4px 9px}
+.pl-r1 .nm,.pl-r1 .nm b{font-size:var(--fs-item)}
+.pl-r1 .st{font-size:var(--fs-meta)}
+.pl-r1 .st i{display:none}            /* 상태 점 제거 */
+.pl-r2{font-size:12px}
+.pl-r2 .prob b{font-size:12.5px}
+.pl-bar .tr{height:3px}
+.pl-bar .tx{font-size:var(--fs-meta);margin-left:auto}
+.db-code{font-size:15px}
+.db-code svg{display:none}            /* 버튼 글자에 붙은 화살표 제거 */
+
+/* ---------- 7. 코드 입력 모달 ---------- */
+#codeTitle{font-size:var(--fs-title)}
+#codeSub{font-size:12.5px;color:#64707f;text-wrap:balance;word-break:keep-all}
+#codeIntro{font-size:13px;line-height:1.6;word-break:keep-all}
+.pastebtn{height:46px;border-radius:10px;font-size:13px;gap:5px}
+.pastebtn em{display:none}            /* 캡션 삭제 권고: 버튼 라벨과 같은 말 */
+.addcode{height:46px;border-radius:10px;font-size:13px;justify-content:flex-start;padding:0 12px}
+.addcode .pc{border:0;width:auto;height:auto;font-size:16px;line-height:1;margin:0 4px 0 0}
+.addcode em{margin-left:auto;font-size:12px;color:#64707f}
+.code-gate{font-size:12.5px;color:#66707e;word-break:keep-all;text-wrap:pretty}
+.code-sheet .cta{height:52px;font-size:16px;border-radius:10px}
+.cta .vgo{display:none}
+.code-more b{font-size:14.5px}
+.code-more span{font-size:12px}
+.code-sheet .age,.code-age{font-size:12px;color:#5c6878}
+.code-sheet b.age{display:block;margin-top:3px}   /* '·'로 붙인 두 사실을 두 줄로 */
+.code-help{font-size:12.5px;color:#64707f;line-height:1.6}
+.code-msg{font-size:12.5px}
+.code-foot span,#metaLeft{font-size:12px;color:#64707f}
+
+/* ---------- 8. 경품 상세 모달 ---------- */
+.pz-top span,.pz-top b{font-size:11px;letter-spacing:.04em}
+.pz-badge{font-size:12px;padding:3px 8px}
+.pz-count{font-family:inherit;font-size:12.5px;letter-spacing:-.01em;color:#475467}
+.pz-name{font-size:16.5px}
+.pz-info .h{display:none}             /* 'INFO' 7.5px 눈썹 캡션 삭제 */
+.pz-row dt{font-size:12px;color:#64707f}
+.pz-row dd{font-size:12.5px;word-break:keep-all;text-wrap:pretty}
+.pz-row dd em{font-size:12px}
+.pz-note{font-size:12px;line-height:1.65;color:#64707f}
+
+/* ---------- 9. 자체 검수 모달 ---------- */
+.seal-badge{height:26px;padding:0 9px;background:var(--seal-bg)}
+.seal-badge b{font-family:inherit;font-size:12px;letter-spacing:0;font-weight:800;color:#0a6b50}
+.seal-badge .dot{display:none}
+.seal-sub{font-size:12.5px;color:#64707f}
+.seal-list b{font-size:13.5px}
+.seal-list span{font-size:12.5px;line-height:1.65;color:#4a5568}
+.seal-foot{font-size:12px;color:#64707f}
+
+/* ---------- 10. 필독 안내(첫 진입) ---------- */
+.notice-sheet .nt-badge b{font-size:11px;letter-spacing:0}
+.notice-sheet h2{font-size:17.5px}
+.nt-list li{font-size:12.5px;line-height:1.6}
+.nt-list li i{font-size:11px}
+.nt-age{font-size:var(--fs-meta);color:#5c6878}
+.nt-ghost{font-size:13.5px}
+.nt-main{font-size:14px}
+
+/* ---------- 11. 결과·내 뽑기·뽑기 연출 (CSS 값 기준, 화면 실측 불가) ---------- */
+.rk{font-size:11px;letter-spacing:.02em}
+.result-sheet h2{font-size:17.5px}
+.rmeta{font-size:12px}
+.rleft{font-size:12px;padding:6px 12px}
+.rbonus{font-size:12px}
+.rship-head{font-size:12px}
+.rship p{font-size:12px}
+.rno{font-size:var(--fs-meta);letter-spacing:0}
+.rkeep{font-size:12px}
+.hist-k{font-size:11px;letter-spacing:.02em}
+.hist-sub{font-size:12px}
+.hist-note{font-size:12px}
+.stage-head .k{font-size:var(--fs-meta);letter-spacing:.02em}
+.pill{font-size:var(--badge-fs);padding:4px 8px}
+.pill .dot{display:none}
+.agree-tx b{font-size:12px}
+.agree-tx em{font-size:var(--fs-meta)}
+.stage-hint{font-size:var(--fs-meta)}
+.btn-draw .ct{font-size:12.5px;letter-spacing:.04em}
+.pb-k{font-size:11px;letter-spacing:.02em}
+.pb-n em{font-size:12px}
+.numgrid .n{font-size:15px}
+
+
+/* ---------- 12. v1.1 추가: 푸터 사업자정보 문단 · 만 19세 줄바꿈 ---------- */
+.foot .finfo-p{
+  font-size:var(--fs-meta);line-height:1.55;color:#6b7686;
+  margin:6px 0 0;letter-spacing:-.01em;word-break:keep-all;
+  text-align:left;text-wrap:pretty;
+}
+.foot .finfo-p + .finfo-p{margin-top:3px}
+.pz-top i{display:none}                 /* '포코코드 · 상품 정보' 사이 장식 가운뎃점 */
+.code-sheet .code-safe .age{display:block;margin-top:2px}
+
+/* ---------- 13. v1.1 추가: 라인업 잔여값은 확률 줄 오른쪽으로 · 100% 막대 숨김 ---------- */
+.pl-r2 .pl-rem{
+  margin-left:auto;font-size:var(--fs-meta);font-weight:800;color:var(--ink2);
+  font-variant-numeric:tabular-nums;letter-spacing:-.01em;
+}
+.pline.out .pl-rem{color:var(--ink3)}
+.pl-bar[hidden]{display:none}
+.code-sheet .code-safe{align-items:flex-start;text-align:left}
+.code-sheet .code-safe svg{margin-top:2px}
+
+/* ---------- 14. v1.1 추가: 신뢰 스트립은 3등분 그리드로(360에서 칸 폭이 어긋나던 문제) ---------- */
+.trust{display:grid;grid-template-columns:1fr 1fr 1fr;padding:9px 10px;align-items:center}
+.trust div{display:flex;align-items:center;justify-content:center;padding:0 6px;font-size:var(--fs-meta);white-space:nowrap}
+.trust div + div{border-left:1px solid var(--line);margin-left:0;padding-left:0}
+.hc-tx,.hc-tx em{word-break:keep-all}
+.trust.seal-note{word-break:keep-all}
+.foot .fnote,.guide-note{word-break:keep-all}
+.foot .fnote{text-align:left}
