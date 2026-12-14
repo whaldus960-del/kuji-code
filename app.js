@@ -7,7 +7,7 @@
 
 const CONFIG = {
   supabaseUrl: "https://upkwqbooknasjqdjmjhb.supabase.co",
-  version: "1.0.1",
+  version: "1.0.2",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
   operator: "포코코드",
   appUrl: "https://code.pokokuji.kr/",
@@ -1169,17 +1169,22 @@ async function openHistoryFor(code) {
 /* 「내 뽑기」 메뉴 — 저장된 결과 → 서버 기록 → 코드 입력(조회) 순으로 안내 */
 async function openMyDraw() {
   const used = usedCodes();
-  const latest = used.length ? used[used.length - 1] : null;
-  const local = localHistoryFor(latest);
-  if (local) {
-    renderHistory(local);
-    openModal($("#histModal"));
-    const list = $("#histList");
-    if (list) list.scrollTop = 0;
-    return;
-  }
-  if (latest) {
-    const shown = await showCodeHistory(latest);
+  /* v1.0.2 부터 used 에는 '뽑기를 끝낸 코드'만 들어간다. 일부만 뽑고 앱을 나간 경우처럼
+     used 가 비어 있어도, 이 기기에 남은 당첨 기록(kujicode.results)의 최근 코드로 찾아 간다. */
+  const seen = localResults();
+  const candidates = [];
+  if (used.length) candidates.push(used[used.length - 1]);
+  if (seen.length) candidates.push(seen[seen.length - 1].code);
+  for (const code of candidates.filter((c, i, a) => c && a.indexOf(c) === i)) {
+    const local = localHistoryFor(code);
+    if (local) {
+      renderHistory(local);
+      openModal($("#histModal"));
+      const list = $("#histList");
+      if (list) list.scrollTop = 0;
+      return;
+    }
+    const shown = await showCodeHistory(code);
     if (shown) return;
   }
   openCodeModal({ mode: "lookup" });
@@ -1199,7 +1204,9 @@ function toggleRowClear() { $("#codeClear").hidden = $("#codeInput").value.lengt
    카톡·문자로 받은 안내문을 통째로 복사해 두고 누르면, 그 안의 교환코드만 골라
    입력칸에 한 줄씩 채운다. 이 기기에서 이미 사용한 코드와 중복 코드는 거르고
    한 번에 10개까지만 넣은 뒤, 남은 개수와 이어서 넣는 방법을 알려 준다. */
-const USED_CODES_KEY = "kujicode.used.v1";
+/* v1.0.2 — 키를 v2로 올려 리셋했다. v1 은 '확인만 하고 아직 뽑지 않은 코드'까지 저장돼
+   붙여넣기 때 멀쩡한 코드가 빠지는 원인이었다. 이제는 실제로 뽑기를 끝내(left=0) 쓴 코드만 적는다. */
+const USED_CODES_KEY = "kujicode.used.v2";
 function usedCodes() {
   try {
     const a = JSON.parse(localStorage.getItem(USED_CODES_KEY) || "[]");
@@ -1244,19 +1251,25 @@ function setCodeRows(list) {
 function applyPastedCodes(found) {
   const used = usedCodes();
   const current = codeInputs().map(i => normalize(i.value)).filter(Boolean);
-  const fresh = found.filter(c => !used.includes(c) && !current.includes(c));
-  const usedLocal = found.filter(c => used.includes(c));
+  /* 붙여넣은 안내문의 코드를 세 갈래로 나눈다 — 새 코드 · 이미 입력칸에 있는 코드 · 이미 뽑기를 끝낸 코드 */
+  const inInput = found.filter(c => current.includes(c));
+  const usedLocal = found.filter(c => !current.includes(c) && used.includes(c));
+  const fresh = found.filter(c => !current.includes(c) && !used.includes(c));
   const keep = current.slice(0, CODE_MAX);
   const take = fresh.slice(0, Math.max(0, CODE_MAX - keep.length));
   const rest = Math.max(0, fresh.length - take.length);      // 10개를 넘겨 못 넣은 수
-  const skipped = found.length - fresh.length;               // 이미 사용했거나 이미 들어 있는 수
+  /* 뺀 코드가 '입력칸 중복'인지 '사용 완료'인지 뭉뚱그리지 않고 정확히 나눠 안내한다 */
+  const skipParts = [];
+  if (inInput.length) skipParts.push(`이미 입력된 코드 <b>${inInput.length}개</b>`);
+  if (usedLocal.length) skipParts.push(`이미 사용한 코드 <b>${usedLocal.length}개</b>`);
+  const skipTxt = skipParts.length ? skipParts.join(", ") + "는 빼고 " : "";
   if (take.length) {
     setCodeRows(keep.concat(take));
     if (state.redeemed) resetRedeem();
     toggleRowClear();
   }
   if (rest > 0) {
-    setMsg("info", ICON_INFO + `<span><b>한 번에 최대 ${CODE_MAX}개까지 가능해요.</b> ${CODE_MAX}개까지만 먼저 입력했어요. 나머지 <b>${rest}개</b>는 뽑기 완료 후 같은 메시지를 다시 붙여넣으면 이어서 입력돼요.</span>`);
+    setMsg("info", ICON_INFO + `<span><b>한 번에 최대 ${CODE_MAX}개까지 가능해요.</b> ${skipTxt}${take.length}개를 먼저 입력했어요. 나머지 <b>${rest}개</b>는 뽑기 완료 후 같은 메시지를 다시 붙여넣으면 이어서 입력돼요.</span>`);
   } else if (!take.length) {
     /* 넣은 코드가 이미 이 기기에서 쓴 코드뿐이면, 막지 않고 그 코드의 당첨 결과를 바로 보여 준다 */
     if (usedLocal.length) {
@@ -1269,9 +1282,9 @@ function applyPastedCodes(found) {
       });
       return;
     }
-    setMsg("info", ICON_INFO + `<span>이미 입력한 코드${skipped ? ` <b>${skipped}개</b>` : ""}예요. 다른 코드를 넣거나 바로 코드 확인을 눌러 주세요.</span>`);
-  } else if (skipped) {
-    setMsg("ok", ICON_OK + `<span>이미 입력했거나 사용한 코드 <b>${skipped}개</b>는 빼고 <b>${take.length}개</b>를 넣었어요.</span>`);
+    setMsg("info", ICON_INFO + `<span>이미 입력된 코드 <b>${inInput.length}개</b>예요. 다른 코드를 넣거나 바로 코드 확인을 눌러 주세요.</span>`);
+  } else if (skipTxt) {
+    setMsg("ok", ICON_OK + `<span>${skipTxt}<b>${take.length}개</b>를 넣었어요. ${codeMode === "lookup" ? "<b>내 결과 확인하기</b>를 누르면 결과를 보여 드려요." : "아래 버튼을 눌러 코드를 확인해 주세요."}</span>`);
   } else {
     setMsg("ok", ICON_OK + `<span>교환코드 <b>${take.length}개</b>를 넣었어요. ${codeMode === "lookup" ? "<b>내 결과 확인하기</b>를 누르면 결과를 보여 드려요." : "아래 버튼을 눌러 코드를 확인해 주세요."}</span>`);
   }
@@ -1580,8 +1593,10 @@ async function verifyCode(auto) {
     const first = rows[0];
     /* 새 코드를 확인했으니 코드 사용 동의는 다시 받는다 (매번 직접 체크) */
     setAgree(false);
-    /* 이 기기에서 확인을 마친 코드는 기록해 둔다 — 같은 메시지를 다시 붙여넣을 때 걸러내기 위해 */
-    rememberUsedCodes(rows.map(r => r.code));
+    /* 확인만 한 코드는 '사용 완료'로 적지 않는다 (v1.0.2 수정).
+       예전에는 여기서 확인한 코드를 전부 kujicode.used 에 넣어서, 아직 뽑지 않은 코드가
+       [전체 메시지 붙여넣기] 때 '이미 사용한 코드'로 걸러지는 버그가 있었다.
+       이제는 실제로 뽑기를 끝내 남은 횟수가 0이 된 코드만 doDraw 에서 기록한다. */
     /* 라스트 10장 구간인데 대기열 자리를 못 얻은 경우 (다른 기기가 같은 코드로 이미 대기 중 등)
        — 티켓을 열어도 서버가 뽑기를 막으므로, 여기서 이유를 먼저 알려 준다 */
     const needQueue = Number(first.series_remaining) >= 1 && Number(first.series_remaining) <= 10;
@@ -2674,6 +2689,7 @@ async function doDraw() {
       expired: "사용기한이 지나 코드가 중지되었어요. " + REFUND_SHORT
     };
     toast(res && res.__err ? errText(res.__err) : (map[reason] || "뽑기에 실패했어요. 다시 시도해 주세요."));
+    if (reason === "exhausted") rememberUsedCodes([active.code]);   // 서버가 '횟수 다 씀'이라고 한 코드
     if (reason === "ticket_taken" || reason === "bad_ticket") state.pick = null;
     // 대기열 응답이 오면 화면을 바로 대기 상태로 맞춘다
     if (res && res.queue) {
@@ -2697,6 +2713,8 @@ async function doDraw() {
         state.queue = fresh;
         state.redeemed = aggregateQueue(fresh) || state.redeemed;
         if (seriesOf(fresh[0].series_id)) seriesOf(fresh[0].series_id).remaining = Number(fresh[0].series_remaining) || 0;
+        /* 서버 기준으로 남은 횟수가 0이 된 코드만 '사용 완료'로 기록 (v1.0.2) */
+        fresh.filter(c => (Number(c.left) || 0) <= 0).forEach(c => rememberUsedCodes([c.code]));
       }
     } catch (e) { /* ignore */ }
     await Promise.all([loadMap(state.sid), ensureLineup(state.sid), loadSeries()]);
@@ -2717,6 +2735,9 @@ async function doDraw() {
   active.series_remaining = Number(res.series_remaining) || 0;
   state.queue.forEach(c => { c.series_remaining = active.series_remaining; });
   state.redeemed = aggregateQueue(state.queue) || r;
+  /* 이 코드로 마지막 뽑기를 끝냈으면 그때만 '사용 완료'로 기록한다 (v1.0.2)
+     — 같은 안내문을 다시 붙여넣을 때 이미 다 쓴 코드를 걸러내기 위한 기록이다. */
+  if (active.left <= 0) rememberUsedCodes([active.code]);
   const s = seriesOf(res.series_id);
   if (s) s.remaining = Number(res.series_remaining) || 0;
 
