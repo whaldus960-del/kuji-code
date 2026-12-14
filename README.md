@@ -110,6 +110,9 @@
   - **아이콘 8종(픽셀 요정 캡슐 B안)**: `favicon.ico`(16/24/32/48/64) · `favicon-16.png` · `favicon-32.png` · `apple-touch-icon.png`(180) · `icons/icon-192.png` · `icons/icon-512.png` · `icons/maskable-512.png` · `icons/icon-1024.png`. `index.html`의 `<link rel="icon">` 4종·`apple-touch-icon`·`og:image`(1024x1024 + alt)와 `manifest.webmanifest` 아이콘 목록을 최신화.
   - **검증**: `tests/v1.1-ui-check.py` — 390×844·360×640 두 화면에서 **합계 90개 항목 PASS(실패 0)** + `tools/check_badge_black_v110.py` 배지 검정 9항목 PASS, 콘솔·페이지·HTTP 오류 0건, 11px 미만 텍스트 0개(홈 86→0 · 상세 91→0 · 경품/검수/필독 모달 0), 가로 넘침 0. 홈 문서 높이 1,769→1,568px, 상세 2,384→2,338px(글자를 키우고도 FAQ·푸터 압축으로 줄었습니다). 스크린샷 `downloads/pokocode-v1.1-preview/`(before/ 포함). 모든 RPC는 가짜 응답으로 대체해 **실DB·실재고 무변화**.
   - **라이브 확인(2026-12-14)**: `main` `f6b40bf` FF 머지 · 태그 **`1.1.0`** · GitHub Pages **built(`f6b40bf`)** · https://code.pokokuji.kr/ **HTTP 200**, `styles.css?v=1.1.0`·`icons/icon-1024.png` 200, `CONFIG.version 1.1.0`·자산 `?v=1.1.0`·푸터 `v1.1.0` 확인. `tools/live-check-v1.1.0.py` — 390×844·360×640 **52항목 전부 PASS**: 라인업 14행 등급 배지(`LAST`·`A상`~`M상`) 전부 `rgb(14,21,36)` 배경 + `rgb(255,255,255)` 글씨, 경품 모달 `LAST`·`A상` 배지 같은 검정, 「자체 정품 검수」·「재고 있음」 초록 유지, 홈 100% 게이지 숨김, 가로 넘침 0, **콘솔·페이지·요청 실패·HTTP 오류 0건**. 호출된 RPC는 `ck_series_list`·`ck_public_lineup`·`ck_ticket_map`·`ck_recent_draws` 읽기 4종뿐(쓰기 RPC 0회) — 라이브 재고는 **1탄 99/99 · 2탄 99/99 · 3탄 120/120 · 4탄 199/199** 그대로이고 코드 제출·뽑기 0회. 스크린샷 `downloads/pokocode-v1.1-live/`(홈·상세 라인업·경품 모달 LAST/A상).
+- **2026-12-14 v1.1.1 (네온 퍼플 리프레시 · 헤더 워드마크 둥근 산세리프 · 태그 `1.1.1` 라이브)** — 조미연 님 지시로 헤더 `POKOCODE` 글씨체를 교체해 `main`에 머지·배포했습니다.
+  - **로고 글씨체 교체(조미연 님 지시)**: 이전에는 `.bt b`가 본문 스택을 상속해 **각진 세리프(명조)로 렌더**되어 하단 `POKOCODE` 표지·본문과 따로 놀았습니다. **Nunito ExtraBold 800**(라틴 서브셋 39KB 자체 호스팅)을 `Brand`로 등록해 둥근 라운드 산세리프·자간 `-.01em`·17.5px로 고정하고 `preload`로 FOUT를 막았습니다. 후보 4종 비교 후 선택(`downloads/pokocode-logo-font-pick/`).
+  - 나머지 4건(헤더 로고 아이콘·전 화면 +3px·히어로 카피·네온 퍼플)과 라이브 58항목 결과는 아래 「v1.1.1 네온 퍼플 리프레시」 절 참고. 로컬 `tests/v1.1.1-ui-check.py` **130건 PASS**, 라이브 `tools/live-check-v1.1.1.py` **58건 PASS**, 실DB 쓰기 0회.
 - 뽑기 결과는 **박스 잔여 수량 가중 랜덤**입니다. 등급이 소진되면 나오지 않습니다.- **티켓 번호**는 자리를 표시하는 번호이고, 이미 뜯긴 번호는 비활성(뜯김)으로 표시됩니다. 어떤 번호를 골라도 배정 확률은 같습니다.- 박스의 마지막 티켓을 뽑으면 **라스트원상(LAST)** 이 결과 화면에 함께 표시되고, 발송 목록에 별도 줄로 남습니다.
 
 ## 2. 화면 구성 (v2 · 모던 화이트 컬렉터 + 봉인/실시간)
@@ -193,22 +196,24 @@
 - 실패 **8회/10분**은 **접속 IP별**로 셉니다(v1.0.1). `ck_check_pin` 이 ① `cf-connecting-ip`(Cloudflare 엣지가 넣고, 클라이언트가 보내면 403) ② `x-forwarded-for` 의 **마지막 값**(엣지가 덧붙인 실제 IP — 앞값은 클라이언트가 임의로 넣을 수 있어 쓰지 않음) ③ 헤더가 전혀 없는 내부/테스트에서만 화면이 보낸 세션 id 순서로 버킷 키를 만듭니다. 그래서 화면이 `p_client` 를 바꿔 보내도 같은 IP면 8회에서 잠깁니다. 성공하면 그 IP 버킷의 실패 기록만 지웁니다.
 - 패스프레이즈 변경: `update ck_admin_pin set pin_hash = extensions.crypt('새비밀번호', extensions.gensalt(10)), updated_at = now() where id = 1;`
 
-### v1.1.1 네온 퍼플 리프레시 (2026-12-14 · 브랜치 `feature/1.1.1-purple-refresh` · **미배포**)
+### v1.1.1 네온 퍼플 리프레시 (2026-12-14 · `main` 머지·태그 `1.1.1` · **라이브 배포 완료**)
 
-동그리모 님 요청 + 조미연 님 승인 4건을 `main` 이 아닌 작업 브랜치에만 반영했습니다. 라이브 배포 전 확인용입니다.
+동그리모 님 요청 + 조미연 님 승인 4건에, 조미연 님 지시로 **헤더 워드마크 글씨체 교체**까지 더해 2026-12-14 23:46 KST 라이브에 올렸습니다(브랜치 `feature/1.1.1-purple-refresh` → `main` FF 머지).
 
 | # | 항목 | 내용 |
 |---|---|---|
 | 1 | 헤더 로고 | 상단 좌측 `POKOCODE` 옆 검정 티켓 SVG → **픽셀 요정 캡슐 앱 아이콘**(`icons/icon-192.png?v=1.1.1`, 32px 라운드 9px). 파비콘·`apple-touch-icon`·manifest 아이콘과 한 형상 |
+| 1-1 | **로고 글씨체** | `POKOCODE`가 본문 스택(`-apple-system`·`system-ui`) 상속이라 기기·브라우저에 따라 **각진 세리프(명조)**로 떨어져 헤더만 다른 사이트처럼 보였습니다. **브랜드 전용 웹폰트 `Brand` = Nunito ExtraBold 800**(라틴 서브셋 39KB 자체 호스팅 `fonts/Nunito-ExtraBold.woff2`, `@font-face` weight 800)로 고정 — 둥근 라운드 산세리프, 굵기 800, 자간 `-.01em`, 17→**17.5px**, `font-synthesis-weight:none`(가짜 볼드 금지), `index.html`에 `<link rel="preload" as="font" crossorigin>`. 후보 4종(Nunito 800/900 · Plus Jakarta Sans 800 · Quicksand 700 · Baloo 2 800)을 실물 헤더로 렌더해 비교한 뒤 선택(`downloads/pokocode-logo-font-pick/`) |
 | 2 | 폰트 | 전 화면 텍스트 **+3px**(CSS `font-size` 전량 + 타입 스케일 변수: 본문 13→16 · 메타 11.5→14.5 · 카드명 14→17 · 가격 17→20 · 제목 18→21 · 배지 11.5→14.5). 카드명 자동 축소(`fitCardTitles`)는 17px에서 시작해 15.5px까지만 줄임 |
 | 3 | 히어로 | `교환코드로 여는, 나만의 Collection` → **1행 `번호 고르고 바로 확인하는,` / 2행 `치이카와 정품 시리즈`**(2행 포인트 컬러). 390·360 모두 2행 유지 — 새 문구가 길어져 h1은 31px(360은 28px), `max-width` 제거 |
 | 4 | 브랜드 컬러 | 블루 계열 → **네온 퍼플/비비드 바이올렛**: `--blue #6d28d9` · `--blue-d #5b21b6` · `--blue-soft #f3eeff` · 그라데이션 `#7c3aed→#a78bfa` · rgba(109,40,217). 버튼·게이지·포커스·확률·상단 메뉴·모달 포인트 전반. **유지**: `자체 정품 검수`·`재고 있음` 초록, 등급 배지 전부 검정(#0e1524), LAST 골드 하이라이트 |
 
 - 버전 토큰 `CONFIG.version`·`styles.css?v=`·`app.js?v=`·아이콘 `?v=`·manifest·푸터 = **1.1.1**.
 - 글자가 커진 만큼 생긴 좁은 폭 문제만 손봤습니다: 상단 메뉴 좌우 여백 8px, 신뢰 스트립 3칸 여백, 홈 교환코드 카드 3행 구성(안내 한 줄이 아이콘 아래로, 360에서는 `코드 입력하기`가 아래 전체 폭 칩), 필독 안내 **하단 고정 버튼 바**(`[확인]`이 늘 화면 안), 결과 모달 이미지 196→172px(390×844에서 저장·다시 뽑기 버튼까지 한 화면), 푸터 링크 가운뎃점 → 간격.
-- 검증: `python3 tests/v1.1.1-ui-check.py` — **118건 전부 PASS**(390×844·360×640). 홈·상세·코드 모달·경품 모달·자체 검수·필독 안내에서 **14px 미만 텍스트 0개**, 가로 넘침 0, 콘솔 오류 0. `ck_*` RPC는 네트워크 단계에서 가짜 응답으로 막아 **실DB 쓰기 0회**.
+- 검증: `python3 tests/v1.1.1-ui-check.py` — **130건 전부 PASS**(390×844·360×640). 새로 넣은 로고 항목 6건: `Brand` 적용·굵기 800·`document.fonts.check` 통과 / 폰트 파일 200(39,152B) / preload 링크 / 한 줄·넘침 없음 / 17.5px·자간 `-0.175px` / 아이콘·검수 버튼 여백(360에서 로고 100.6px, 검수 버튼과 50.1px 여유). 홈·상세·코드 모달·경품 모달·자체 검수·필독 안내에서 **14px 미만 텍스트 0개**, 가로 넘침 0, 콘솔 오류 0. `ck_*` RPC는 네트워크 단계에서 가짜 응답으로 막아 **실DB 쓰기 0회**.
 - 추가 확인: `tools/diag_111.py`(전 화면 오버플로 스캔) · `tools/diag_111_draw.py`(가짜 뽑기 성공으로 연출·결과·모아보기) · `tools/diag_111_admin.py`(관리자 게이트·패널 껍데기). 결과 모달은 390×844에서 주 버튼까지 한 화면, 360×640에서는 시트 내부 스크롤(기존과 동일).
-- 스크린샷: `downloads/pokocode-v1.1.1-preview/` — 390×844·360×640 각 14장 + `*-cmp-0N-*`(v1.1.0 ↔ v1.1.1 좌우 비교 6종), `before/`(v1.1.0 원본), `diag/`(진단 캡처).
+- 스크린샷: `downloads/pokocode-v1.1.1-preview/`(배포 전) · `downloads/pokocode-v1.1.1-logo-preview/`(로고 교체 후 로컬) · **`downloads/pokocode-v1.1.1-live/`(라이브)** — 390×844·360×640 홈 상단·홈 헤더·홈 카드·상세 상단·상세 라인업.
+- **라이브 확인(2026-12-14 23:52 KST)**: `main` `21a3286` FF 머지 · 태그 **`1.1.1`** · `git push origin main --tags` · GitHub Pages **built(`21a3286`)** · https://code.pokokuji.kr/ **HTTP 200**, `fonts/Nunito-ExtraBold.woff2?v=1.1.1` **200 `font/woff2` 39,152B**. `tools/live-check-v1.1.1.py` — 390×844·360×640 **58항목 전부 PASS**: `CONFIG.version 1.1.1`·자산 `?v=1.1.1`·푸터 `v1.1.1`, 헤더 = 앱 아이콘 32px + **워드마크 `Brand` 800 로딩·한 줄·17.5px**(390 여백 80.1px / 미만 없음), `--blue #6d28d9`·`--blue-d #5b21b6`, 히어로 2행 + 2행 포인트 컬러, 카드 가격 20px·배지 14.5px, 상세 라인업 14행 등급 배지(`LAST`·`A상`~`M상`) 전부 `rgb(14,21,36)`+흰 글씨, 「자체 정품 검수」·「재고 있음」 초록 유지, 14px 미만 텍스트 0, 가로 넘침 0, **콘솔·페이지·요청 실패·HTTP 오류 0건**. 호출된 RPC는 `ck_series_list`·`ck_public_lineup`·`ck_ticket_map`·`ck_recent_draws` 읽기 4종뿐(**쓰기 RPC 0회**) — 라이브 재고 1탄 99/99 · 2탄 99/99 · 3탄 120/120 · 4탄 199/199 그대로.
 
 ## 5. 운영 메모
 
