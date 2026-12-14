@@ -22,10 +22,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="포코코드">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="favicon-32.png?v=1.0" sizes="32x32" type="image/png">
-<link rel="icon" href="icons/icon-192.png?v=1.0" sizes="192x192" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1.0" sizes="180x180">
-<link rel="stylesheet" href="styles.css?v=1.0">
+<link rel="icon" href="favicon-32.png?v=1.0.1" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/icon-192.png?v=1.0.1" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1.0.1" sizes="180x180">
+<link rel="stylesheet" href="styles.css?v=1.0.1">
 </head>
 <body>
 <div class="app" id="app">
@@ -43,7 +43,7 @@
         <span class="bt"><b>POKOCODE</b><i>포코코드</i></span>
       </div>
       <button class="seal" id="btnSeal" type="button">
-        <span class="dot"></span><b>자체</b><span>정품 검수</span>
+        <span class="dot"></span>자체 정품 검수
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </button>
     </header>
@@ -148,7 +148,7 @@
       </dl>
       <p class="fnote">결제·배송·환불은 네이버 스마트스토어 주문 내역에서 처리됩니다.</p>
       <p class="foot-links"><a href="#" data-legal="guide">이용안내</a><span>·</span><a href="#" data-legal="terms">이용약관</a><span>·</span><a href="#" data-legal="privacy">개인정보처리방침</a><span>·</span><a href="#" data-legal="business">사업자정보</a></p>
-      <p class="foot-dim">교환코드 전용 페이지 · v1.0</p>
+      <p class="foot-dim">교환코드 전용 페이지 · v1.0.1</p>
     </footer>
   </section>
 
@@ -160,7 +160,7 @@
         전체 시리즈
       </button>
       <button class="seal" id="btnSealDetail" type="button">
-        <span class="dot"></span><b>자체</b><span>정품 검수</span>
+        <span class="dot"></span>자체 정품 검수
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </button>
     </div>
@@ -301,7 +301,7 @@
       </dl>
       <p class="fnote">결제·배송·환불은 네이버 스마트스토어 주문 내역에서 처리됩니다.</p>
       <p class="foot-links"><a href="#" data-legal="guide">이용안내</a><span>·</span><a href="#" data-legal="terms">이용약관</a><span>·</span><a href="#" data-legal="privacy">개인정보처리방침</a><span>·</span><a href="#" data-legal="business">사업자정보</a></p>
-      <p class="foot-dim">교환코드 전용 페이지 · v1.0</p>
+      <p class="foot-dim">교환코드 전용 페이지 · v1.0.1</p>
     </footer>
   </section>
 
@@ -367,7 +367,7 @@
     </details>
 
     <p class="code-safe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg><span>코드 확인만으로는 상품이 확정되지 않아요 · <b class="age">만 19세 이상 이용 가능</b></span></p>
-    <p class="code-help"><b>주문 확인 후</b> 보내드린 코드예요. 주문번호 없이 코드만 넣으면 됩니다. 이전에 받은 <b>CHII-</b> 코드도 그대로 사용할 수 있어요. <a href="#" data-legal="terms">이용약관</a> · <a href="#" data-legal="guide">이용안내</a></p>
+    <p class="code-help"><b>주문 확인 후</b> 보내드린 코드예요. 주문번호 없이 코드만 넣으면 됩니다. <a href="#" data-legal="terms">이용약관</a> · <a href="#" data-legal="guide">이용안내</a></p>
     <div class="meta2" id="codeMeta">
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>결제·배송은 스마트스토어에서</span>
       <span id="metaLeft">코드 확인 전</span>
@@ -494,7 +494,7 @@
       <h2>관리자 비밀번호</h2>
       <p>코드 발급과 발송 관리는 운영자만 사용합니다.</p>
       <div class="field">
-        <input id="adminPw" type="password" inputmode="text" autocomplete="current-password" placeholder="비밀번호" aria-label="관리자 비밀번호">
+        <input id="adminPw" type="password" inputmode="text" autocomplete="current-password" autocapitalize="none" spellcheck="false" maxlength="32" placeholder="비밀번호" aria-label="관리자 비밀번호">
       </div>
       <button class="cta" id="btnGate" type="button">들어가기</button>
       <p class="gate-hint">비밀번호를 잊으면 운영자에게 문의하세요.</p>
@@ -721,6 +721,6 @@
 
   <div class="toast" id="toast" hidden></div>
 </div>
-<script src="app.js?v=1.0"></script>
+<script src="app.js?v=1.0.1"></script>
 </body>
 </html>

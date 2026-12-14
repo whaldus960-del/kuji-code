@@ -85,10 +85,9 @@ img{display:block}
 .seal{
   display:inline-flex;align-items:center;gap:5px;min-height:40px;
   padding:8px 11px;border-radius:9px;
-  font-size:9.5px;font-weight:700;color:var(--seal-2);
+  font-size:10px;font-weight:800;letter-spacing:-.01em;color:#0a6b50;
   background:var(--seal-bg);border:1px solid var(--seal-line);
 }
-.seal b{font-family:Meta;font-size:10.5px;letter-spacing:.14em;font-weight:400;color:#0a6b50}
 .seal .chev{width:9px;height:9px;color:#0a6b50;opacity:.55;margin-left:-1px}
 .seal .dot,.pill .dot{
   width:5px;height:5px;border-radius:50%;background:#12b98c;

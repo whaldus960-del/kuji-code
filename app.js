@@ -7,7 +7,7 @@
 
 const CONFIG = {
   supabaseUrl: "https://upkwqbooknasjqdjmjhb.supabase.co",
-  version: "1.0",
+  version: "1.0.1",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
   operator: "포코코드",
   appUrl: "https://code.pokokuji.kr/",
@@ -133,7 +133,7 @@ function errText(e) {
 
 /* 사용기한 만료·환불 안내 — 화면·약관·FAQ가 같은 문장을 쓴다 */
 const REFUND_SHORT = "기한이 지나면 코드가 중지되고 미사용 회차가 환불됩니다.";
-const REFUND_FULL = "사용기한이 지나면 코드가 중지되며, 배송비를 포함한 결제금액 전액을 환불해 드립니다.";
+const REFUND_FULL = "배송비를 포함한 결제금액 전액을 환불해 드립니다.";
 const REFUND_PART = "이미 확정된 상품은 정상 출고되며, 배송비 4,000원은 유지되고 미사용 회차 금액만 환불해 드립니다.";
 function refundTxt(used) { return Number(used) > 0 ? REFUND_PART : REFUND_FULL; }
 /* 발급 단위 — 이용안내·FAQ·약관·관리자 발송 문구가 같은 문장을 쓴다 */
@@ -800,10 +800,18 @@ function pickBarGo() {
 }
 
 /* ---------------- stage ---------------- */
-/* 지금 당장 쓸 수 있는 코드 — 남은 횟수가 있고 기한이 지나지 않은 첫 코드 */
+/* 지금 당장 쓸 수 있는 코드 — 남은 횟수가 있고 기한이 지나지 않은 첫 코드.
+   기한이 지났어도 만료 전에 1순위가 되어 서버가 준 보호 시간(grace_until) 안이면 쓸 수 있다. */
+function graceLeft(c) {
+  const t = c && c.grace_until ? new Date(c.grace_until).getTime() : 0;
+  return t > Date.now() ? t - Date.now() : 0;
+}
 function usableCode() {
-  return (state.queue || []).find(c => (Number(c.left) || 0) > 0
-    && !(c.expires_at && new Date(c.expires_at).getTime() <= Date.now())) || null;
+  return (state.queue || []).find(c => {
+    if (!c || (Number(c.left) || 0) <= 0) return false;
+    if (!c.expires_at || new Date(c.expires_at).getTime() > Date.now()) return true;
+    return !!c.protected && graceLeft(c) > 0;
+  }) || null;
 }
 
 function stageMode() {
@@ -811,9 +819,11 @@ function stageMode() {
   if (!state.redeemed) return "code";
   if (state.busy) return "drawing";
   if ((Number(state.redeemed.left) || 0) <= 0) return "used";
-  /* 남은 횟수는 있는데 기한이 지나 쓸 수 있는 코드가 하나도 없으면 만료 */
-  if (!usableCode() && (state.queue || []).length) return "expired";
-  if (isExpired(state.redeemed)) return "expired";
+  /* 남은 횟수는 있는데 기한이 지나 쓸 수 있는 코드가 하나도 없으면 만료.
+     만료 2분 보호 중인 코드는 usableCode() 가 살아 있는 것으로 보므로 여기서 걸리지 않는다. */
+  const usable = usableCode();
+  if (!usable && (state.queue || []).length) return "expired";
+  if (isExpired(state.redeemed) && !usable) return "expired";
   const s = seriesOf(state.redeemed.series_id);
   if (s && (Number(s.remaining) || 0) <= 0) return "soldout";
   const q = state.qinfo;
@@ -825,6 +835,8 @@ function renderStage() {
   const s = seriesOf(state.sid);
   const r = state.redeemed;
   const mode = stageMode();
+  /* 사용기한이 지났지만 서버가 준 2분 보호 시간이 남아 있는 상태 (만료 2분 보호 복원) */
+  const prot = !!(r && r.protected && graceLeft(r) > 0);
   const stage = $("#stage");
   const hint = $("#stageHint");
   const btn = $("#btnDraw");
@@ -861,11 +873,12 @@ function renderStage() {
     expEl.hidden = !(r && (r.expires_at || usedUp));
     if (r && (r.expires_at || usedUp)) {
       const k = $("#tkExp .k");
-      if (k) k.textContent = usedUp ? "상태" : "사용기한";
-      $("#tkExpWhen").textContent = usedUp ? "사용 완료" : fmtExpiry(r.expires_at);
-      $("#tkExpLeft").textContent = usedUp ? "" : remainText(r.expires_at);
-      expEl.classList.toggle("over", usedUp || isExpired(r));
-      expEl.classList.toggle("soon", !usedUp && !isExpired(r) && new Date(r.expires_at).getTime() - Date.now() <= 6 * 3600 * 1000);
+      /* 보호 시간 안에서는 기한 지남(over) 대신 보호 종료 시각을 보여 준다 */
+      if (k) k.textContent = usedUp ? "상태" : (prot ? "보호 시간" : "사용기한");
+      $("#tkExpWhen").textContent = usedUp ? "사용 완료" : fmtExpiry(prot ? r.grace_until : r.expires_at);
+      $("#tkExpLeft").textContent = usedUp ? "" : remainText(prot ? r.grace_until : r.expires_at);
+      expEl.classList.toggle("over", usedUp || (!prot && isExpired(r)));
+      expEl.classList.toggle("soon", !usedUp && !prot && !isExpired(r) && new Date(r.expires_at).getTime() - Date.now() <= 6 * 3600 * 1000);
     }
   }
 
@@ -933,13 +946,17 @@ function renderStage() {
     ct.textContent = `남은 ${r.left}회`;
     if (!state.agree) {
       tx.textContent = "동의 후 뜯을 수 있어요";
-      hint.textContent = "아래 안내에 동의해 주세요";
+      hint.textContent = "위 안내에 동의해 주세요";
     } else if (!state.pick) {
       tx.textContent = "번호를 골라 주세요";
-      hint.textContent = "뜯고 싶은 티켓 번호를 탭하세요";
+      hint.textContent = prot
+        ? "만료 2분 보호 중이에요 · 보호 시간 안에 번호를 골라 주세요"
+        : "뜯고 싶은 티켓 번호를 탭하세요";
     } else {
       tx.textContent = `${state.pick}번 티켓 뜯기`;
-      hint.textContent = `${state.pick}번 티켓을 뜯으면 바로 당첨 결과가 열립니다`;
+      hint.textContent = prot
+        ? `${state.pick}번 티켓을 뜯으면 바로 당첨 결과가 열립니다 · 보호 시간 안이에요`
+        : `${state.pick}번 티켓을 뜯으면 바로 당첨 결과가 열립니다`;
       btn.disabled = false;
       btn.classList.add("ready");
     }
@@ -962,6 +979,17 @@ function setMsg(type, html) {
   el.hidden = false;
   el.className = "code-msg " + type;
   el.innerHTML = html;
+}
+/* 새 코드를 입력·붙여넣기 시작하면 이전 오류·안내 문구를 즉시 지운다
+   (고치고 있는데 예전 빨간 박스가 남아 있으면 고객이 헷갈린다) */
+function clearCodeErr() {
+  const el = $("#codeMsg");
+  if (!el) return;
+  if (el.classList.contains("err") || el.classList.contains("info")) {
+    el.hidden = true;
+    el.className = "code-msg";
+    el.innerHTML = "";
+  }
 }
 function renderCodeMeta() {
   const el = $("#metaLeft");
@@ -1376,6 +1404,10 @@ function aggregateQueue(queue) {
     /* 여러 코드를 묶었을 때는 가장 먼저 끝나는 기한을 보여 준다 */
     expires_at: live[0] || exps[0] || null,
     expired_codes: list.filter(c => c.expires_at && new Date(c.expires_at).getTime() <= now).length,
+    /* 만료 2분 보호 중인 코드 — 보호 종료 시각이 남아 있으면 화면은 만료가 아니라 이어서 뽑기 상태 */
+    protected: list.some(c => c.protected && c.grace_until && new Date(c.grace_until).getTime() > now),
+    grace_until: list.filter(c => c.protected && c.grace_until && new Date(c.grace_until).getTime() > now)
+      .map(c => c.grace_until).sort()[0] || null,
     series_remaining: Number(first.series_remaining) || 0
   };
 }
@@ -1537,6 +1569,8 @@ async function verifyCode(auto) {
         series_vol: res.series_vol, series_short: res.series_short,
         tickets: Number(res.tickets) || 0, used: Number(res.used) || 0, left,
         expires_at: res.expires_at || null,
+        /* 사용기한이 지난 코드라도 서버가 보호 시간을 주면 이어서 뽑을 수 있다 */
+        protected: !!res.protected, grace_until: res.grace_until || null,
         series_remaining: Number(res.series_remaining) || 0,
         queue: res.queue || null,
         queue_reason: res.queue_reason || null
@@ -1584,6 +1618,7 @@ async function verifyCode(auto) {
       await Promise.all([ensureLineup(state.sid), loadMap(state.sid), loadRecent(state.sid)]);
       renderAll();
     }
+    if (rows.some(r => r.protected)) toast("사용기한이 지난 코드지만 보호 시간 안이에요 · 남은 뽑기를 이어서 할 수 있어요");
     if (rows.length > 1) toast(`${rows.length}개 코드 · 총 ${state.redeemed.tickets}회 확인 완료`);
     if (qres) { toast("라스트 10장 구간이에요 · 대기열로 진행합니다"); refreshQueue(); }
     /* 코드 확인이 끝나면 입력 모달을 닫고 번호판으로 넘긴다 */
@@ -1975,6 +2010,21 @@ function setQueue(q) {
   if (cur && cur.joined) state.qSeen = true;
   if (cur && cur.turn) state.qDeadline = Date.now() + (Number(cur.expires_in) || 120) * 1000;
   else state.qDeadline = 0;
+  /* 만료 2분 보호 상태를 서버 대기열과 맞춘다 — 내 차례가 끝나면 보호도 끝난 것으로 본다 */
+  if (state.queue && state.queue.some(c => c && c.protected)) {
+    const until = (cur && cur.turn && cur.deadline) ? cur.deadline : null;
+    state.queue.forEach(c => {
+      if (!c || !c.protected) return;
+      if (until) c.grace_until = until;
+      else { c.protected = false; c.grace_until = null; }
+    });
+    if (state.redeemed) {
+      const kept = state.queue.filter(c => c && c.protected && c.grace_until
+        && new Date(c.grace_until).getTime() > Date.now());
+      state.redeemed.protected = kept.length > 0;
+      state.redeemed.grace_until = kept.length ? kept[0].grace_until : null;
+    }
+  }
   if (cur && cur.turn && !(prev && prev.turn)) {
     state.qExpiring = false;
     if (prev) toast("내 차례예요! 2분 안에 티켓을 골라 주세요");
@@ -2709,7 +2759,6 @@ const LEGAL = {
       <p>교환코드는 <b>주문을 확인한 뒤 그 주문에 맞춰 발급</b>됩니다. 코드를 받으셨다면 이미 주문과 연결된 상태이므로, 페이지에는 <b>코드만 입력</b>하시면 됩니다. 주문번호·수령인·연락처를 따로 입력하지 않습니다.</p>
       <p>코드가 확인되지 않거나 다른 시리즈로 나오면, <b>네이버 스마트스토어 톡톡</b>으로 주문번호와 함께 알려 주세요. 운영자가 주문 내역과 대조해 바로 처리해 드립니다.</p>
       <p><b>${ISSUE_UNIT_TXT}</b> 전용 링크도 코드 1개당 1개이며, 여러 개를 구매하신 경우 <b>+ 코드 추가</b> 버튼으로 최대 10개까지 한 번에 입력해 연속으로 뜯으실 수 있습니다. 코드는 타인에게 양도하거나 재판매할 수 없습니다.</p>
-      <p>이전에 발급된 <b>CHII-</b> 코드도 그대로 사용할 수 있습니다. 코드 앞자리만 다르고 확인·뽑기 절차는 같습니다.</p>
       <p><b>잔여 티켓이 10장 이하</b>가 되면 그 시리즈는 순번 대기열로 진행됩니다. 11장 이상일 때는 대기 없이 바로 뽑을 수 있습니다.<br>
       · 코드를 확인한 순서대로 줄을 서고, <b>차례가 된 사람만</b> 번호판이 열립니다. 한 차례에 <b>2분</b> 안에 티켓을 골라 주세요.<br>
       · <b>교환코드 1개당 대기열 1자리</b>입니다. 같은 코드로 다른 기기·탭에서 동시에 줄을 설 수 없습니다.<br>
@@ -3351,7 +3400,9 @@ function msgText(rec) {
       + `${vol}탄 ${short} · 1장 = 1코드${many ? ` (${codes.length}개)` : ""}` + exp
       + `\n${ISSUE_UNIT_TXT}`
       + `\n\n아래 주소를 열면 코드가 자동으로 입력됩니다.\n\n`
-      + (many ? urlListText(rec) : "▶ " + urlFor(codes[0] || ""));
+      + (many ? urlListText(rec) : "▶ " + urlFor(codes[0] || ""))
+      /* 여러 장일 때는 안내문 전체를 붙여넣어 한 번에 뽑는 길을 같이 적어 준다 */
+      + (many ? `\n\n💡 한 번에 뽑고 싶으시다면 이 메시지 전체를 복사한 뒤 ${CONFIG.appUrl.replace(/\/$/, "")} 에서 [코드 입력하기] → [전체 메시지 붙여넣기]를 눌러 주세요.` : "");
     return head + foot;
   }
 
@@ -3576,6 +3627,7 @@ async function bootCustomer() {
     if (!inp) return;
     inp.value = normalize(inp.value);
     try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (err) {}
+    clearCodeErr();
     if (state.redeemed) resetRedeem();
     if (inp.id === "codeInput") toggleRowClear();
   });
@@ -3591,6 +3643,7 @@ async function bootCustomer() {
   $("#codeFields").addEventListener("paste", e => {
     const inp = e.target.closest("input");
     if (!inp) return;
+    clearCodeErr();
     const dt = e.clipboardData || window.clipboardData;
     const text = dt ? dt.getData("text") : "";
     const found = extractCodes(text);
