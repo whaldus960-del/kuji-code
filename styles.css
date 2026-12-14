@@ -1998,7 +1998,7 @@ h1 em{font-style:normal;color:var(--blue)}
 .batch-grid{
   flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
   display:grid;grid-template-columns:1fr 1fr;gap:9px;
-  margin-top:11px;padding-right:2px;
+  margin-top:11px;padding-right:2px;padding-bottom:8px;
 }
 .bcard{
   border:1px solid var(--line);border-radius:13px;background:#fff;
