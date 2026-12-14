@@ -435,8 +435,6 @@ function renderPrizes() {
         </div>
         <b class="nm">${esc(g.name)}</b>
         <div class="pl-r2">
-          <span>참고가 <b>${fmt(g.value_krw)}원</b></span>
-          <span class="sep" aria-hidden="true"></span>
           <span class="prob">${prizeProbHtml(g, totalRemain)}</span>
         </div>
         <div class="pl-bar">
@@ -575,7 +573,6 @@ function openPrize(i) {
   const rem = Number(g.remaining) || 0, tot = Number(g.total) || 0;
   $("#pzBrand").textContent = s ? (s.name || s.short) : "포코코드";
   $("#pzPrice").textContent = s && Number(s.price_krw) > 0 ? fmt(s.price_krw) + "원 / 회" : "—";
-  $("#pzValue").innerHTML = `<b>${fmt(g.value_krw)}원</b>`;
   const p = probOf(rows, g);
   $("#pzProb").innerHTML = `초기 ${pctTxt(p.init)}<em>→</em>현재 <span class="cur">${pctTxt(p.cur)}</span>`;
   $("#pzShip").textContent = CONFIG.shipText + " · 합배송";
@@ -1691,7 +1688,7 @@ function showResult(res) {
   img.src = thumbSrc(res.img);
   img.alt = res.name;
   $("#resName").textContent = res.name;
-  $("#resMeta").textContent = `${res.series_vol}탄 ${res.series_short} · 참고가 ${fmt(res.value_krw)}원`;
+  $("#resMeta").textContent = `${res.series_vol}탄 ${res.series_short}`;
   $("#resNo").textContent = `티켓 번호 ${res.ticket_no ? res.ticket_no + "번" : "—"} · CODE ${res.code}`
     + (codeIdx ? ` · ${codeIdx}번째 코드` : "")
     + (agg && agg.multi > 1 ? ` · 남은 ${totalLeft}회` : "");
