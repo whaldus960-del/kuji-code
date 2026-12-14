@@ -829,39 +829,54 @@ h1 em{font-style:normal;color:var(--blue)}
 .sheet.legal-sheet{max-height:86vh;padding-bottom:14px}
 .icon-btn.x-close{position:absolute;right:14px;top:14px;z-index:3}
 
-/* 첫 진입 필독 안내 — 화면 정중앙 카드 (바텀시트 아님) */
+/* 첫 진입 필독 안내 — 화면 정중앙에 뜨는 컴팩트한 '창' (바텀시트 아님) */
 .modal.notice-modal{
   align-items:center;justify-content:center;
-  padding:calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
+  padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
   background:rgba(10,16,30,.56);backdrop-filter:blur(4px);
+  overflow:hidden;      /* 창이 화면보다 길어져도 윗부분이 잘려 사라지지 않게 */
 }
+/* v1.1.2: 화면을 꽉 채우지 않는 창 형태 — 카톡 인앱(390×660)에서도 사방으로 백드롭이 보인다.
+   제목·버튼은 고정, 가운데 안내 목록(.nt-body)만 내부 스크롤. */
 .notice-sheet{
-  width:100%;max-width:372px;background:#fff;border-radius:20px;
-  padding:22px 20px 18px;position:relative;text-align:left;
-  box-shadow:0 36px 80px -34px rgba(9,15,29,.7),0 0 0 1px rgba(14,21,36,.04);
-  max-height:calc(100vh - 48px);overflow-y:auto;-webkit-overflow-scrolling:touch;
+  width:min(90vw,360px);max-width:360px;background:#fff;border-radius:18px;
+  padding:15px 16px 0;position:relative;text-align:left;
+  display:flex;flex-direction:column;min-height:0;
+  box-shadow:0 30px 68px -30px rgba(9,15,29,.62),0 0 0 1px rgba(14,21,36,.05);
+  max-height:min(72vh,520px);
+  max-height:min(72dvh,520px);   /* 주소창·카톡 상하 바를 뺀 '실제 보이는 높이' 기준 */
+  overflow:hidden;               /* 스크롤은 가운데 목록만 */
   animation:noticeIn .28s cubic-bezier(.2,.9,.3,1);
 }
 @keyframes noticeIn{from{transform:translateY(10px) scale(.975);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.notice-sheet{animation:none}}
 .notice-sheet .nt-badge{
-  display:inline-flex;align-items:center;gap:5px;height:23px;padding:0 9px 0 8px;
+  display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px 0 7px;
   border-radius:6px;background:var(--blue-soft);color:var(--blue);
   font-size:11px;font-weight:900;letter-spacing:.1em;
+  align-self:flex-start;flex:0 0 auto;
 }
 .notice-sheet .nt-badge svg{width:11.5px;height:11.5px}
 .notice-sheet .nt-badge b{font-weight:900}
 .notice-sheet h2{
-  margin:11px 0 0;font-size:20.5px;font-weight:900;letter-spacing:-.05em;line-height:1.3;
-  color:var(--ink);word-break:keep-all;
+  margin:8px 0 0;font-size:20.5px;font-weight:900;letter-spacing:-.05em;line-height:1.3;
+  color:var(--ink);word-break:keep-all;flex:0 0 auto;
 }
-.nt-list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:9px}
+/* 가운데 안내 목록만 스크롤 — 제목·하단 버튼은 늘 제자리 */
+.nt-body{
+  margin:11px 0 0;padding:0 0 13px;flex:1 1 auto;min-height:0;
+  overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  /* 아래로 더 있다는 신호 — 목록이 창 끝에서 뚝 끊기지 않고 부드럽게 사라진다 */
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 9px),rgba(0,0,0,0));
+  mask-image:linear-gradient(#000 calc(100% - 9px),rgba(0,0,0,0));
+}
+.nt-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .nt-list li{display:flex;gap:8px;align-items:flex-start;
-  font-size:13.5px;line-height:1.66;letter-spacing:-.02em;color:#3d4959;word-break:keep-all}
+  font-size:13.5px;line-height:1.62;letter-spacing:-.02em;color:#3d4959;word-break:keep-all}
 .nt-list li i{
-  flex:0 0 16px;width:16px;height:16px;margin-top:2px;border-radius:5px;
+  flex:0 0 17px;width:17px;height:17px;margin-top:1.5px;border-radius:5px;
   background:#f1f4fb;color:#6b7a92;font-style:normal;
-  font-size:11px;font-weight:900;line-height:16px;text-align:center;
+  font-size:13px;font-weight:900;line-height:17px;text-align:center;
 }
 .nt-list li b{font-weight:800;color:var(--ink)}
 .nt-list li b.nt-key{
@@ -870,10 +885,14 @@ h1 em{font-style:normal;color:var(--blue)}
 }
 .nt-age{
   display:flex;align-items:center;gap:5px;
-  margin:14px 0 0;padding-top:11px;border-top:1px solid var(--line-2);
+  margin:11px 0 0;padding-top:9px;border-top:1px solid var(--line-2);
   font-size:11.5px;font-weight:700;letter-spacing:-.01em;color:var(--ink3);
 }
-.nt-actions{display:flex;gap:8px;margin-top:16px}
+.nt-actions{
+  display:flex;gap:8px;flex:0 0 auto;margin:0 -16px;
+  padding:10px 16px 13px;border-top:1px solid var(--line-2);background:#fff;
+  border-radius:0 0 18px 18px;
+}
 .nt-ghost{
   flex:0 1 auto;height:46px;padding:0 12px;border-radius:10px;white-space:nowrap;
   background:#f2f4f8;color:#5c6778;font-size:13px;font-weight:800;letter-spacing:-.04em;
@@ -885,16 +904,17 @@ h1 em{font-style:normal;color:var(--blue)}
   box-shadow:0 12px 22px -16px rgba(109,40,217,.95);
 }
 .nt-main:active{transform:scale(.99);background:var(--blue-d)}
-/* 작은 화면(360×640 등)에서도 필독 안내가 잘리지 않고 한 장에 들어오게 */
+/* 작은 화면(카톡 인앱 390×660·360×640)에서는 창을 조금 더 조여 목록이 더 보이게 */
 @media (max-height:700px){
-  .modal.notice-modal{padding:12px 14px}
-  .notice-sheet{padding:18px 18px 14px;max-height:calc(100vh - 24px)}
-  .notice-sheet h2{font-size:19.5px;margin-top:9px}
-  .nt-list{margin-top:11px;gap:7px}
-  .nt-list li{font-size:13px;line-height:1.6}
-  .nt-age{margin-top:11px;padding-top:9px}
-  .nt-actions{margin-top:12px}
-  .nt-ghost,.nt-main{height:44px}
+  .modal.notice-modal{padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom))}
+  .notice-sheet{padding:13px 14px 0}
+  .notice-sheet h2{font-size:19px;margin-top:7px}
+  .nt-body{margin-top:9px;padding-bottom:10px}
+  .nt-list{gap:7px}
+  .nt-list li{font-size:13px;line-height:1.58}
+  .nt-age{margin-top:9px;padding-top:8px}
+  .nt-actions{margin:0 -14px;padding:9px 14px 11px}
+  .nt-ghost,.nt-main{height:43px}
 }
 
 /* result */
@@ -2176,11 +2196,8 @@ h1 em{font-style:normal;color:var(--blue)}
 .seal-list span{font-size:14.5px;line-height:1.65;color:#4a5568}
 .seal-foot{font-size:14px;color:#64707f}
 
-/* ---------- 10. 필독 안내(첫 진입) ---------- */
+/* ---------- 10. 필독 안내(첫 진입) — v1.1.2에서 '창' 형태로 축소 ---------- */
 .notice-sheet .nt-badge b{font-size:13px;letter-spacing:0}
-.notice-sheet h2{font-size:20.5px}
-.nt-list li{font-size:14.5px;line-height:1.6}
-.nt-list li i{font-size:13px}
 .nt-age{font-size:var(--fs-meta);color:#5c6878}
 .nt-ghost{font-size:15.5px}
 .nt-main{font-size:16px}
@@ -2284,14 +2301,5 @@ h1 em{font-style:normal;color:var(--blue)}
 .result-sheet .rship{margin-top:12px}
 .result-sheet .rkeep{margin-top:9px}
 
-/* ---------- 7. 필독 안내: 글이 길어져도 [확인]이 늘 화면 안에 머문다 (하단 고정 바) ---------- */
-.notice-sheet{padding-bottom:0}
-.notice-sheet .nt-actions{
-  position:sticky;bottom:0;z-index:3;background:#fff;
-  margin:12px 0 0;padding:10px 0 calc(16px + env(safe-area-inset-bottom));
-  border-top:1px solid var(--line-2);border-radius:0 0 20px 20px;
-}
-@media (max-height:700px){
-  .notice-sheet{padding-bottom:0}
-  .notice-sheet .nt-actions{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
-}
+/* ---------- 7. 필독 안내: v1.1.2에서 상단 제목·하단 버튼이 flex로 고정되고
+   가운데 목록(.nt-body)만 스크롤하는 창 형태로 바뀌었습니다(위 기본 규칙 참고). ---------- */
