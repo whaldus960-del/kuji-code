@@ -1921,6 +1921,9 @@ function showResult(res) {
   spawnFx();
   state.lastResult = res;
   openModal($("#resultModal"));
+  /* 결과 카드 PNG를 미리 만들어 둔다 — 저장 버튼을 누른 순간 곧바로 공유 시트를 열 수 있게
+     (iOS Safari는 클릭 제스처 안에서만 navigator.share를 허용한다) */
+  setTimeout(() => { prepareResultCard(res); }, 350);
 }
 
 /* ---------------- 결과 이미지 저장 (Canvas → PNG 공유/다운로드) ---------------- */
@@ -2123,6 +2126,22 @@ async function renderResultCard(res) {
   });
 }
 
+let cardCache = null;   // { key, blob } — 결과 모달이 열릴 때 미리 렌더
+function cardKey(res) {
+  return [res && res.code, res && res.ticket_no, res && res.grade, res && res.img].join("|");
+}
+async function prepareResultCard(res) {
+  if (!res) return null;
+  if (cardCache && cardCache.key === cardKey(res)) return cardCache.blob;
+  try {
+    const blob = await renderResultCard(res);
+    if (blob) cardCache = { key: cardKey(res), blob };
+    return blob;
+  } catch (e) {
+    return null;
+  }
+}
+
 async function saveResultImage(res) {
   const btn = $("#btnSaveImg"), tx = $("#btnSaveImgTx");
   if (!res || !btn || btn.disabled) return;
@@ -2130,7 +2149,8 @@ async function saveResultImage(res) {
   btn.disabled = true;
   tx.textContent = "이미지 만드는 중…";
   try {
-    const blob = await renderResultCard(res);
+    let blob = cardCache && cardCache.key === cardKey(res) ? cardCache.blob : null;
+    if (!blob) blob = await prepareResultCard(res);
     if (!blob) throw new Error("no_blob");
     const fname = `pokocode-${res.series_vol || ""}tan-${res.ticket_no || 0}.png`;
     const file = new File([blob], fname, { type: "image/png" });
