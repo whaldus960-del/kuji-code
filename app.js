@@ -274,6 +274,44 @@ function renderTicker() {
 }
 
 /* ---------------- series ---------------- */
+/* 남은 수량 → 게이지 비율 */
+function seriesGauge(s) {
+  const left = Number(s.remaining) || 0;
+  const total = Number(s.total) || 0;
+  const pct = total > 0 ? Math.max(0, Math.min(100, Math.round(left / total * 100))) : 0;
+  return { left, total, pct };
+}
+/* 게이지 오른쪽 잔여 수량 값 — 남은 장수 / 전체 장수 (완판이면 '완판') */
+function leftValueHtml(g) {
+  return g.left > 0 ? `<b>${fmt(g.left)}</b> / ${fmt(g.total)}` : "완판";
+}
+
+/* 카드 제목 2줄 — 윗줄 말머리('일본한정!') / 아랫줄 시리즈명.
+   둘째 줄이 카드 폭을 넘으면 끝의 '컬렉션'을 떼어 2줄 안에 담는다 */
+function seriesTitleLines(s) {
+  const full = String(s.name || s.short || "").trim();
+  const m = full.match(/^(.{1,14}?[!！])\s*(.+)$/);
+  if (!m) return [full, ""];
+  let body = m[2];
+  if (/\s컬렉션$/.test(body) && body.replace(/\s/g, "").length > 13) body = body.replace(/\s*컬렉션$/, "");
+  return [m[1], body];
+}
+/* 카드 폭에 맞춰 제목 글씨 크기를 줄인다 — 4장 모두 2줄로 꼭 맞게(칼라인), 넘치면 말줄임 */
+function fitCardTitles(wrap) {
+  const host = wrap || $("#seriesList");
+  if (!host) return;
+  $$(".scard .nm", host).forEach(nm => {
+    const lines = $$("b, .ln2", nm);
+    if (!lines.length) return;
+    const fits = () => lines.every(l => l.scrollWidth <= l.clientWidth + 0.5);
+    let size = 13.5;                    // CSS 기본값과 같게 시작
+    for (let i = 0; i < 20 && !fits() && size > 9.5; i++) {
+      size -= 0.25;
+      nm.style.fontSize = size.toFixed(2) + "px";
+    }
+  });
+}
+
 function renderSeries() {
   const wrap = $("#seriesList");
   if (!state.series.length) {
@@ -284,19 +322,39 @@ function renderSeries() {
     return;
   }
   wrap.innerHTML = state.series.map(s => {
-    const left = Number(s.remaining) || 0;
-    const total = Number(s.total) || 0;
-    const pct = total > 0 ? Math.max(0, Math.min(100, Math.round(left / total * 100))) : 0;
-    return `<button class="scard${left > 0 ? "" : " out"}" data-sid="${esc(s.id)}" type="button">
+    const g = seriesGauge(s);
+    const [t1, t2] = seriesTitleLines(s);
+    return `<button class="scard${g.left > 0 ? "" : " out"}" data-sid="${esc(s.id)}" type="button">
       <span class="stop"><span class="vol">${s.vol}탄</span><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5" /></svg></span></span>
       <span class="cv"><img src="${esc(s.cover)}" alt="${esc(s.name || s.short)}" loading="lazy"></span>
-      <span class="nm">${esc(s.name || s.short)}</span>
-      <span class="gauge" aria-hidden="true"><i style="width:${pct}%"></i></span>
+      <span class="nm"><b class="ln1">${esc(t1)}</b><span class="ln2">${esc(t2)}</span></span>
+      <span class="ga">
+        <span class="ga-h"><span class="ga-k">잔여 수량</span><span class="ga-v">${leftValueHtml(g)}</span></span>
+        <span class="gauge" aria-hidden="true"><i style="width:${g.pct}%"></i></span>
+      </span>
       <span class="pr">${Number(s.price_krw) > 0 ? `<b>${fmt(s.price_krw)}원</b> / 회` : ""}</span>
-      <span class="rm${left > 0 ? "" : " out"}">${left > 0 ? `<b>${fmt(left)}</b> / ${fmt(total)}장` : "완판"}</span>
     </button>`;
   }).join("");
   $$(".scard", wrap).forEach(b => b.addEventListener("click", () => openSeries(b.dataset.sid)));
+  fitCardTitles(wrap);
+  try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitCardTitles(wrap)); } catch (e) {}
+}
+
+/* 홈 카드 한 장의 수치(잔여 수량·게이지 폭·완판 상태)만 갱신한다 */
+function applySeriesCard(el, s) {
+  const g = seriesGauge(s);
+  el.classList.toggle("out", !(g.left > 0));
+  const v = el.querySelector(".ga-v");
+  if (v) {
+    const html = leftValueHtml(g);
+    if (v.innerHTML !== html) v.innerHTML = html;
+  }
+  const bar = el.querySelector(".gauge > i");
+  if (bar) {
+    const w = g.pct + "%";
+    if (bar.style.width !== w) bar.style.width = w;
+  }
+  return true;
 }
 
 /* ---------------- prizes (detail view) ---------------- */
@@ -323,6 +381,18 @@ function prizeBar(rem, tot) {
   const pct = tot > 0 ? Math.max(0, Math.min(100, Math.round(rem / tot * 100))) : 0;
   return `<div class="bar"><span class="tr"><i style="width:${pct}%"></i></span><span class="tx">${rem > 0 ? `${rem} / ${tot}` : "완판"}</span></div>`;
 }
+/* 라인업 카드 수치 — 실시간 당첨 확률 문구 / 잔여 게이지 폭 (전체 렌더와 부분 갱신이 같은 값을 쓴다) */
+function prizeProbHtml(g, totalRemain) {
+  if (g.grade === "last") return "마지막 1장 보너스";
+  const rem = Number(g.remaining) || 0;
+  const prob = totalRemain > 0 ? (rem * 100 / totalRemain) : 0;
+  return `당첨 확률 <b>${(prob || 0).toFixed(1)}%</b>`;
+}
+function prizeBarPct(g) {
+  const rem = Number(g.remaining) || 0, tot = Number(g.total) || 0;
+  return tot > 0 ? Math.max(0, Math.min(100, Math.round(rem / tot * 100))) : 0;
+}
+
 function renderPrizes() {
   const rows = state.lineup[state.sid] || [];
   const s = seriesOf(state.sid);
@@ -353,9 +423,7 @@ function renderPrizes() {
     const rem = Number(g.remaining) || 0, tot = Number(g.total) || 0;
     const cls = g.grade === "last" ? "g-last" : isSpGrade(g.grade) ? "g-sp" : g.grade === "A" ? "g-a" : g.grade === "B" ? "g-b" : "g-plain";
     const isLast = g.grade === "last";
-    const prob = isLast ? null : (totalRemain > 0 ? (rem * 100 / totalRemain) : 0);
-    const probTx = isLast ? "마지막 1장 보너스" : `${(prob || 0).toFixed(1)}%`;
-    const barPct = tot > 0 ? Math.max(0, Math.min(100, Math.round(rem / tot * 100))) : 0;
+    const barPct = prizeBarPct(g);
     return `<div class="pline${rem > 0 ? "" : " out"}" data-i="${i}" role="button" tabindex="0" aria-label="${esc(gradeLabel(g.grade))} ${esc(g.name)} 상세 보기">
       <div class="pli">
         <img src="${esc(thumbSrc(g.img))}" alt="${esc(g.name)}" width="92" height="92" decoding="async" loading="eager" onerror="this.onerror=null;this.src='${esc(g.img)}'">
@@ -369,7 +437,7 @@ function renderPrizes() {
         <div class="pl-r2">
           <span>참고가 <b>${fmt(g.value_krw)}원</b></span>
           <span class="sep" aria-hidden="true"></span>
-          <span class="prob">${isLast ? "마지막 1장 보너스" : `당첨 확률 <b>${probTx}</b>`}</span>
+          <span class="prob">${prizeProbHtml(g, totalRemain)}</span>
         </div>
         <div class="pl-bar">
           <span class="tr"><i style="width:${barPct}%"></i></span>
@@ -378,6 +446,35 @@ function renderPrizes() {
       </div>
     </div>`;
   }).join("") || `<div class="empty">라인업을 불러오는 중…</div>`;
+}
+
+/* 라인업 카드 한 장의 수치(재고 상태·당첨 확률·게이지 폭·잔여 수량)만 갱신한다 */
+function applyPrizeRow(el, g, totalRemain) {
+  const rem = Number(g.remaining) || 0, tot = Number(g.total) || 0;
+  const has = rem > 0;
+  el.classList.toggle("out", !has);
+  const st = el.querySelector(".st");
+  if (st) {
+    st.classList.toggle("out", !has);
+    const html = `<i></i>${has ? "재고 있음" : "소진 완료"}`;
+    if (st.innerHTML !== html) st.innerHTML = html;
+  }
+  const prob = el.querySelector(".prob");
+  if (prob) {
+    const html = prizeProbHtml(g, totalRemain);
+    if (prob.innerHTML !== html) prob.innerHTML = html;
+  }
+  const bar = el.querySelector(".pl-bar .tr > i");
+  if (bar) {
+    const w = prizeBarPct(g) + "%";
+    if (bar.style.width !== w) bar.style.width = w;
+  }
+  const tx = el.querySelector(".pl-bar .tx");
+  if (tx) {
+    const html = `잔여 ${fmt(rem)}/${fmt(tot)}`;
+    if (tx.textContent !== html) tx.textContent = html;
+  }
+  return true;
 }
 
 /* ---------------- PRIZE INFO 상세 모달 ---------------- */
@@ -728,6 +825,7 @@ function renderStage() {
 /* ---------------- code / verify ---------------- */
 const ICON_ERR = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>`;
 const ICON_OK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>`;
+const ICON_INFO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6h.01"/></svg>`;
 
 function setMsg(type, html) {
   const el = $("#codeMsg");
@@ -773,6 +871,98 @@ const nthCode = k => `${k + 1}번째 코드`;
 function codeInputs() { return Array.from($$("#codeFields input")); }
 function toggleRowClear() { $("#codeClear").hidden = $("#codeInput").value.length === 0; }
 
+/* 필수 확인 2개 — 둘 다 체크해야 코드 확인(제출) 버튼이 열린다 */
+function codeConsented() {
+  const a = $("#chkTerms"), b = $("#chkAssign");
+  return !!(a && b && a.checked && b.checked);
+}
+
+/* ---------------- 전체 메시지 붙여넣기 ----------------
+   카톡·문자로 받은 안내문을 통째로 복사해 두고 누르면, 그 안의 교환코드만 골라
+   입력칸에 한 줄씩 채운다. 이 기기에서 이미 사용한 코드와 중복 코드는 거르고
+   한 번에 10개까지만 넣은 뒤, 남은 개수와 이어서 넣는 방법을 알려 준다. */
+const USED_CODES_KEY = "kujicode.used.v1";
+function usedCodes() {
+  try {
+    const a = JSON.parse(localStorage.getItem(USED_CODES_KEY) || "[]");
+    return Array.isArray(a) ? a.map(normalize) : [];
+  } catch (e) { return []; }
+}
+function rememberUsedCodes(codes) {
+  const list = usedCodes();
+  (codes || []).forEach(c => {
+    const v = normalize(c);
+    if (v && CODE_RE.test(v) && !list.includes(v)) list.push(v);
+  });
+  try { localStorage.setItem(USED_CODES_KEY, JSON.stringify(list.slice(-300))); } catch (e) {}
+}
+/* 안내문에서 교환코드만 추출 — 대소문자·줄바꿈·하이픈 유무와 상관없이 */
+function extractCodes(text) {
+  const raw = String(text || "").toUpperCase();
+  const out = [];
+  const re = /(?:POKO|CHII)-?[A-Z0-9]{4}-?[A-Z0-9]{4}/g;
+  let m;
+  while ((m = re.exec(raw))) {
+    const tail = raw.charAt(m.index + m[0].length);
+    if (/[A-Z0-9]/.test(tail)) continue;          // 더 긴 글자의 일부면 코드가 아니다
+    const c = normalize(m[0]);
+    if (CODE_RE.test(c) && !out.includes(c)) out.push(c);
+  }
+  return out;
+}
+function setCodeRows(list) {
+  const vals = list.slice(0, CODE_MAX);
+  while (codeInputs().length > Math.max(1, vals.length)) {
+    const extra = $$("#codeFields .field.extra");
+    if (!extra.length) break;
+    extra[extra.length - 1].remove();
+  }
+  while (codeInputs().length < vals.length) appendCodeRow();
+  codeInputs().forEach((inp, k) => { inp.value = vals[k] || ""; });
+  renumberRows();
+  syncAddBtn();
+  toggleRowClear();
+}
+function applyPastedCodes(found) {
+  const used = usedCodes();
+  const current = codeInputs().map(i => normalize(i.value)).filter(Boolean);
+  const fresh = found.filter(c => !used.includes(c) && !current.includes(c));
+  const keep = current.slice(0, CODE_MAX);
+  const take = fresh.slice(0, Math.max(0, CODE_MAX - keep.length));
+  const rest = Math.max(0, fresh.length - take.length);      // 10개를 넘겨 못 넣은 수
+  const skipped = found.length - fresh.length;               // 이미 사용했거나 이미 들어 있는 수
+  if (take.length) {
+    setCodeRows(keep.concat(take));
+    if (state.redeemed) resetRedeem();
+    toggleRowClear();
+  }
+  if (rest > 0) {
+    setMsg("info", ICON_INFO + `<span><b>한 번에 최대 ${CODE_MAX}개까지 가능해요.</b> ${CODE_MAX}개까지만 먼저 입력했어요. 나머지 <b>${rest}개</b>는 뽑기 완료 후 같은 메시지를 다시 붙여넣으면 이어서 입력돼요.</span>`);
+  } else if (!take.length) {
+    setMsg("info", ICON_INFO + `<span>새로 넣을 코드가 없어요. 이미 입력했거나 사용을 마친 코드${skipped ? ` <b>${skipped}개</b>` : ""}입니다.</span>`);
+  } else if (skipped) {
+    setMsg("ok", ICON_OK + `<span>이미 입력했거나 사용한 코드 <b>${skipped}개</b>는 빼고 <b>${take.length}개</b>를 넣었어요.</span>`);
+  } else {
+    setMsg("ok", ICON_OK + `<span>교환코드 <b>${take.length}개</b>를 넣었어요. 아래 필수 항목 2개를 체크해 주세요.</span>`);
+  }
+}
+async function pasteFromClipboard() {
+  let text = "";
+  try {
+    text = await navigator.clipboard.readText();
+  } catch (e) {
+    setMsg("err", ICON_ERR + "<span>클립보드를 읽을 수 없어요. 입력칸을 길게 눌러 <b>붙여넣기</b> 해 주세요.</span>");
+    try { codeInputs()[0].focus(); } catch (err) {}
+    return;
+  }
+  const found = extractCodes(text);
+  if (!found.length) {
+    setMsg("err", ICON_ERR + "<span>복사한 메시지에서 교환코드를 찾지 못했어요. <b>POKO-XXXX-XXXX</b> 형태인지 확인해 주세요.</span>");
+    return;
+  }
+  applyPastedCodes(found);
+}
+
 function syncAddBtn() {
   const n = codeInputs().length;
   const btn = $("#btnAddCode");
@@ -793,9 +983,8 @@ function renumberRows() {
   });
 }
 
-function addCodeRow() {
+function appendCodeRow() {
   const n = codeInputs().length;
-  if (n >= CODE_MAX) { toast(`코드는 최대 ${CODE_MAX}개까지 입력할 수 있어요`); return; }
   const no = n + 1;
   const row = document.createElement("div");
   row.className = "field extra";
@@ -809,6 +998,12 @@ function addCodeRow() {
   $("#codeFields").appendChild(row);
   renumberRows();
   syncAddBtn();
+  return row;
+}
+
+function addCodeRow() {
+  if (codeInputs().length >= CODE_MAX) { toast(`한 번에 최대 ${CODE_MAX}개까지 가능해요`); return; }
+  const row = appendCodeRow();
   const inp = $("input", row);
   inp.focus();
   try { inp.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
@@ -906,6 +1101,11 @@ function renderVerifyBtn() {
   const tx = $("#btnVerifyTx");
   if (tx) tx.textContent = done ? "티켓 번호 선택하기" : "코드 확인하고 뽑기 시작";
   btn.setAttribute("aria-label", done ? "티켓 번호 선택하기 — 번호판으로 이동" : "코드 확인하고 뽑기 시작");
+  /* 필수 확인 2개를 체크하기 전에는 코드를 제출할 수 없다 (이미 확인한 코드는 그대로 둔다) */
+  const gate = done || codeConsented();
+  btn.disabled = !gate || !!state.verifying;
+  const tip = $("#codeGateTip");
+  if (tip) tip.hidden = gate;
 }
 
 /* 번호판(티켓 선택 영역)으로 부드럽게 이동 — 상단 고정 바를 고려한 오프셋 */
@@ -922,6 +1122,15 @@ async function verifyCode(auto) {
   const btn = $("#btnVerify");
   const vals = inputs.map(i => normalize(i.value));
   inputs.forEach((i, k) => { if (i.value !== vals[k]) i.value = vals[k]; });
+
+  /* 필수 확인 2개 없이는 확인(제출)을 진행하지 않는다 — ?code= 딥링크 자동 확인은 제외
+     (딥링크는 안내 링크로 바로 넘어오는 길이고, 실제 뽑기는 번호판의 동의 체크로 한 번 더 막힌다) */
+  if (!auto && !codeConsented()) {
+    setMsg("err", ICON_ERR + "<span><b>[필수]</b> 이용약관 동의와 상품 배정 방식 확인, 2가지를 체크해 주세요.</span>");
+    const a = $("#chkTerms");
+    if (a) { try { a.focus({ preventScroll: true }); } catch (e) {} }
+    return false;
+  }
 
   // 값이 있는 칸만 검증 (빈 칸은 무시)
   const filled = vals.map((v, k) => ({ v, k })).filter(f => !!f.v);
@@ -949,6 +1158,7 @@ async function verifyCode(auto) {
   }
 
   btn.disabled = true;
+  state.verifying = true;
   const vtx = $("#btnVerifyTx");
   if (vtx) vtx.textContent = "확인 중…";
   else btn.textContent = "확인 중…";
@@ -977,6 +1187,7 @@ async function verifyCode(auto) {
       }
       const left = Number(res.left) || 0;
       if (left <= 0) {
+        rememberUsedCodes([res.code || f.v]);
         return fail(f.k, many ? `<b>${nthCode(f.k)}</b>는 이미 <b>${res.tickets}회를 모두 사용</b>했어요. 다른 코드를 넣어 주세요.`
                               : `이 코드는 <b>${res.tickets}회를 모두 사용</b>했어요. 새 코드를 입력해 주세요.`);
       }
@@ -991,6 +1202,8 @@ async function verifyCode(auto) {
     }
 
     const first = rows[0];
+    /* 이 기기에서 확인을 마친 코드는 기록해 둔다 — 같은 메시지를 다시 붙여넣을 때 걸러내기 위해 */
+    rememberUsedCodes(rows.map(r => r.code));
     /* 라스트 10장 구간인데 대기열 자리를 못 얻은 경우 (다른 기기가 같은 코드로 이미 대기 중 등)
        — 티켓을 열어도 서버가 뽑기를 막으므로, 여기서 이유를 먼저 알려 준다 */
     const needQueue = Number(first.series_remaining) >= 1 && Number(first.series_remaining) <= 10;
@@ -1036,26 +1249,28 @@ async function verifyCode(auto) {
     setMsg("err", ICON_ERR + "<span>" + esc(errText(e)) + "</span>");
     return false;
   } finally {
-    btn.disabled = false;
+    state.verifying = false;
     renderVerifyBtn();
   }
 }
 
 /* ---------------- data loads ---------------- */
-async function loadSeries() {
+async function loadSeries(opts) {
+  const silent = !!(opts && opts.silent);
   try {
     const rows = await rpc("ck_series_list");
     state.series = Array.isArray(rows)
       ? rows.map(r => ({ ...r, remaining: Number(r.remaining) || 0, total: Number(r.total) || 0 }))
       : [];
     if (!state.series.length) {
-      $("#seriesList").innerHTML = `<div class="empty">현재 열린 시리즈가 없습니다.</div>`;
+      if (!silent) $("#seriesList").innerHTML = `<div class="empty">현재 열린 시리즈가 없습니다.</div>`;
       return;
     }
     if (!state.sid || !seriesOf(state.sid)) state.sid = state.series[0].id;
-    renderSeries();
+    /* 주기 갱신에서는 여기서 다시 그리지 않는다 — renderLive()가 수치만 바꿔 넣는다 */
+    if (!silent) renderSeries();
   } catch (e) {
-    $("#seriesList").innerHTML = `<div class="empty">${esc(errText(e))}</div>`;
+    if (!silent) $("#seriesList").innerHTML = `<div class="empty">${esc(errText(e))}</div>`;
   }
 }
 
@@ -1103,7 +1318,7 @@ async function refreshBoard() {
     renderGrid();
     renderStage();
     renderCodeMeta();
-    Promise.all([loadRecent(sid), loadSeries()]).then(() => { renderAll(); renderTicker(); }).catch(() => {});
+    Promise.all([loadRecent(sid), loadSeries({ silent: true })]).then(() => { renderLive(); renderTicker(); }).catch(() => {});
   } catch (e) { /* 조용히 넘어가고 다음 주기에 다시 시도 */ }
 }
 
@@ -1121,6 +1336,86 @@ function renderAll() {
   renderSeries();
   renderPrizes();
   renderGrid();
+  renderStage();
+  renderCodeMeta();
+  renderCodeMsg();
+  renderVerifyBtn();
+  updateDetailBar();
+}
+
+/* ---------------- 주기적 갱신: 이미 그린 DOM의 수치만 부분 업데이트 ----------------
+   renderAll()은 시리즈 카드·라인업 카드의 innerHTML을 다시 만들어 상품 이미지를 매번
+   새로 요청한다. 주기 갱신으로 데이터만 바뀔 때는 그 구조는 그대로 두고 잔여 수량·
+   게이지 폭·당첨 확률·재고 상태 같은 수치만 갱신한다(이미지 재요청·깜빡임 없음).
+   화면 구조가 아직 맞지 않으면(첫 렌더·시리즈 이동 직후) 전체 렌더로 넘긴다. */
+function updateSeriesLive() {
+  const wrap = $("#seriesList");
+  if (!wrap) return false;
+  const cards = $$(".scard", wrap);
+  if (!state.series.length || cards.length !== state.series.length) return false;
+  for (let i = 0; i < cards.length; i++) {
+    if (cards[i].dataset.sid !== String(state.series[i].id)) return false;
+  }
+  state.series.forEach((s, i) => applySeriesCard(cards[i], s));
+  return true;
+}
+
+function updatePrizesLive() {
+  const s = seriesOf(state.sid);
+  if (s) {
+    const dl = $("#dLeft");
+    if (dl) dl.textContent = fmt(Number(s.remaining) || 0);
+  }
+  const rows = state.lineup[state.sid] || [];
+  const grid = $("#prizeGrid");
+  if (!grid) return false;
+  const els = $$(".pline", grid);
+  if (!els.length) return true;            // 라인업이 아직 안 그려졌으면 건드리지 않는다
+  if (rows.length !== els.length) return false;
+  for (let i = 0; i < els.length; i++) {
+    if (els[i].dataset.i !== String(i)) return false;
+  }
+  const totalRemain = rows.filter(r => r.grade !== "last").reduce((a, r) => a + (Number(r.remaining) || 0), 0);
+  rows.forEach((g, i) => applyPrizeRow(els[i], g, totalRemain));
+  return true;
+}
+
+function updateGridLive() {
+  const grid = $("#numgrid");
+  const m = state.maps[state.sid];
+  if (!grid) return false;
+  if (!m || !m.total) return true;         // 번호판이 열려 있지 않으면 그대로 둔다
+  const btns = $$(".n", grid);
+  if (btns.length !== m.total) return false;
+  btns.forEach(b => {
+    const n = Number(b.dataset.n);
+    const taken = m.taken.has(n);
+    if (b.classList.contains("taken") === taken) return;
+    b.classList.toggle("taken", taken);
+    if (taken) {
+      b.setAttribute("tabindex", "-1");
+      b.setAttribute("aria-disabled", "true");
+      b.setAttribute("aria-label", `${n}번 티켓 뜯김`);
+    } else {
+      b.removeAttribute("tabindex");
+      b.removeAttribute("aria-disabled");
+      b.setAttribute("aria-label", `${n}번 티켓`);
+    }
+  });
+  return true;
+}
+
+function renderLive() {
+  /* 다른 분이 먼저 뜯은 번호를 고르고 있었으면 선택을 비운다 (전체 렌더였던 예전과 같은 동작) */
+  const m = state.maps[state.sid];
+  if (state.pick && m && m.taken.has(state.pick)) {
+    state.pick = null;
+    toast("방금 다른 분이 뜯은 번호예요. 다른 번호를 골라 주세요");
+  }
+  let ok = updateSeriesLive();
+  if (state.view === "detail") ok = updatePrizesLive() && ok;
+  if (state.view === "detail") ok = updateGridLive() && ok;
+  if (!ok) { renderAll(); return; }
   renderStage();
   renderCodeMeta();
   renderCodeMsg();
@@ -1193,7 +1488,6 @@ async function openSeries(sid, opts) {
   const prevSid = state.sid;
   state.sid = sid;
   state.pick = null;
-  resetHomeCode();
   /* 시리즈를 옮기면 이전 탄에서 확인하지 않은 입력값·추가 칸은 남기지 않는다
      (방금 코드를 확인해 그 코드의 탄으로 넘어온 경우에는 입력값을 그대로 둔다) */
   const switched = !!prevSid && prevSid !== sid;
@@ -1223,7 +1517,6 @@ async function openSeries(sid, opts) {
 
 function goHome(opts) {
   const o = opts || {};
-  resetHomeCode();
   state.view = "home";
   showScreen("home");
   renderAll();
@@ -1575,7 +1868,7 @@ const LEGAL = {
       <p><b>티켓이 먼저 소진된 경우</b> — 판매 마지막 구간에서 구매와 코드 입력 사이 시차로 실제 티켓이 먼저 소진되면, <b>사용하지 못한 코드는 스마트스토어를 통해 환불 처리</b>됩니다. 판매 코드와 실제 사용 수량이 맞지 않을 경우, <b>LAST 보너스 공정성을 위해 추가 코드가 발행·판매</b>될 수 있으며, 모든 구성이 소진되어 판이 종료된 후 사용되지 않은 코드는 <b>판매 채널을 통해 전액 환불</b> 처리됩니다.</p>
 
       <h3>5. 문의</h3>
-      <p>네이버 스마트스토어 톡톡, 고객센터 <b>02-716-7778</b>, 전자우편 <b>pokokuji.kr@gmail.com</b>으로 문의해 주세요. 주문 관련 문의는 주문번호를 함께 알려 주시면 더 빠르게 확인할 수 있습니다.</p>
+      <p>네이버 스마트스토어 톡톡 또는 전자우편 <b>pokokuji.kr@gmail.com</b>으로 문의해 주세요. 주문 관련 문의는 주문번호를 함께 알려 주시면 더 빠르게 확인할 수 있습니다.</p>
       <p class="legal-foot">시행일 2026년 12월 13일</p>`
   },
   faq: {
@@ -1615,7 +1908,7 @@ const LEGAL = {
       <h3>Q. 만 19세 미만도 이용할 수 있나요?</h3>
       <p>교환권은 <b>만 19세 이상</b>만 구매·이용할 수 있습니다.</p>
 
-      <p class="legal-foot">더 자세한 내용은 <b>이용안내</b>·<b>이용약관</b>에서 확인해 주세요. 문의는 네이버 스마트스토어 톡톡 또는 고객센터 02-716-7778로 주세요.</p>`
+      <p class="legal-foot">더 자세한 내용은 <b>이용안내</b>·<b>이용약관</b>에서 확인해 주세요. 문의는 네이버 스마트스토어 톡톡 또는 전자우편 pokokuji.kr@gmail.com으로 주세요.</p>`
   },
   terms: {
     title: "이용약관",
@@ -1656,13 +1949,13 @@ const LEGAL = {
       <p>타인의 교환코드 사용, 코드의 무단 복제·재판매, 자동화 프로그램을 이용한 비정상적 접근을 금지하며, 적발 시 해당 코드의 사용을 중지할 수 있습니다.</p>
 
       <h3>제8조 (문의·분쟁)</h3>
-      <p>서비스 이용에 관한 문의는 네이버 스마트스토어 톡톡 또는 아래 고객센터로 연락해 주세요. 분쟁은 관계 법령 및 소비자분쟁해결기준에 따릅니다.</p>
+      <p>서비스 이용에 관한 문의는 네이버 스마트스토어 톡톡 또는 전자우편(pokokuji.kr@gmail.com)으로 연락해 주세요. 분쟁은 관계 법령 및 소비자분쟁해결기준에 따릅니다.</p>
 
       <h3>사업자 정보</h3>
       <p class="corp-mini">상호 초연 · 스토어 포코코드 · 대표 조미연 · 사업자등록번호 396-21-01389<br>
       통신판매업 신고 제2026-서울마포-1412호<br>
-      서울특별시 마포구 마포대로 73, 에스케이허브그린 1714호<br>
-      고객센터 02-716-7778 · 전자우편 pokokuji.kr@gmail.com</p>
+      서울특별시 마포구 마포대로 73, 에스케이허브그린 17층<br>
+      네이버 스마트스토어 톡톡 · 전자우편 pokokuji.kr@gmail.com</p>
       <p class="legal-foot">시행일 2026년 12월 13일</p>`
   },
   privacy: {
@@ -1690,7 +1983,7 @@ const LEGAL = {
       호스팅 사업자는 페이지 파일만 제공하며, 교환코드 데이터는 서울 리전 데이터베이스에 저장됩니다.</p>
 
       <h3>6. 정보주체의 권리</h3>
-      <p>교환코드 사용 기록의 열람·정정·삭제를 원하시면 네이버 스마트스토어 톡톡 또는 고객센터로 요청해 주세요. 요청 시 본인 확인 후 지체 없이 처리합니다.</p>
+      <p>교환코드 사용 기록의 열람·정정·삭제를 원하시면 네이버 스마트스토어 톡톡 또는 전자우편(pokokuji.kr@gmail.com)으로 요청해 주세요. 요청 시 본인 확인 후 지체 없이 처리합니다.</p>
 
       <h3>7. 공개되는 정보</h3>
       <p>실시간 당첨 피드에는 <b>티켓 번호·당첨 등급·상품명·시각</b>만 표시되며, 교환코드·주문번호·닉네임은 표시되지 않습니다.</p>
@@ -1702,7 +1995,7 @@ const LEGAL = {
       <p>운영자는 만 14세 미만 아동의 개인정보를 수집하지 않습니다. 교환권은 만 19세 이상만 구매할 수 있습니다.</p>
 
       <h3>10. 개인정보 보호책임자</h3>
-      <p>조미연 · 고객센터 02-716-7778 · 전자우편 pokokuji.kr@gmail.com · 네이버 스마트스토어 톡톡</p>
+      <p>조미연 · 네이버 스마트스토어 톡톡 · 전자우편 pokokuji.kr@gmail.com · 네이버 스마트스토어 톡톡</p>
       <p class="legal-foot">공고일 2026년 12월 13일 · 시행일 2026년 12월 13일</p>`
   },
   business: {
@@ -1715,11 +2008,11 @@ const LEGAL = {
         <div><dt>대표자</dt><dd>조미연</dd></div>
         <div><dt>사업자등록번호</dt><dd>396-21-01389</dd></div>
         <div><dt>통신판매업</dt><dd>제2026-서울마포-1412호</dd></div>
-        <div><dt>사업장 주소</dt><dd>서울특별시 마포구 마포대로 73, 에스케이허브그린&nbsp;1714호</dd></div>
-        <div><dt>고객센터</dt><dd><a href="tel:027167778">02-716-7778</a> · 네이버 스마트스토어 톡톡</dd></div>
+        <div><dt>사업장 주소</dt><dd>서울특별시 마포구 마포대로 73, 에스케이허브그린&nbsp;17층</dd></div>
+        <div><dt>고객센터</dt><dd>네이버 스마트스토어 톡톡</dd></div>
         <div><dt>전자우편</dt><dd><a href="mailto:pokokuji.kr@gmail.com">pokokuji.kr@gmail.com</a></dd></div>
       </dl>
-      <p>사업자 정보는 스마트스토어 판매자 정보와 동일하게 표시하고 있습니다. 정보가 다르거나 문의가 있으시면 스마트스토어 톡톡, 고객센터 또는 전자우편으로 알려 주세요.</p>
+      <p>사업자 정보는 스마트스토어 판매자 정보와 동일하게 표시하고 있습니다. 정보가 다르거나 문의가 있으시면 스마트스토어 톡톡 또는 전자우편으로 알려 주세요.</p>
       <p class="legal-foot">최종 확인 2026년 12월 13일</p>`
   }
 };
@@ -2221,63 +2514,11 @@ async function copyText(text, okMsg) {
 }
 
 /* ---------------- customer boot ---------------- */
-/* 홈 바로가기에서 코드 확인 → 성공하면 시리즈 상세로 들어가며 코드칸이 채워진 확인 완료 상태가 된다 */
-function homeMsg(type, html) {
-  const el = $("#homeCodeMsg");
-  if (!el) return;
-  el.hidden = false;
-  el.className = "hc-msg " + type;
-  el.innerHTML = html;
-}
-
-/* 홈 교환코드 패널을 처음 상태로 — 확인하지 않은 입력값·오류 문구는 상세를 다녀오거나 다른 시리즈로 넘어가면 남기지 않는다 */
-function resetHomeCode() {
-  const inp = $("#homeCodeInput");
-  if (inp) inp.value = "";
-  const msg = $("#homeCodeMsg");
-  if (msg) { msg.hidden = true; msg.innerHTML = ""; msg.className = "hc-msg"; }
-}
-
-/* 홈 바로가기 접힘/펼침 — 열면 라벨·화살표도 상태에 맞게 바꾼다 */
-function setHomePanelOpen(open) {
-  const panel = $("#hcPanel");
-  const btn = $("#btnHomeCode");
-  const tx = $("#hcGoTx");
-  if (panel) panel.hidden = !open;
-  if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
-  if (tx) tx.textContent = open ? "접기" : "코드 입력하기";
-}
-
-async function homeVerify() {
-  const inp = $("#homeCodeInput");
-  const go = $("#btnHomeCodeGo");
-  if (!inp || !go || go.disabled) return;
-  const v = normalize(inp.value);
-  if (inp.value !== v) inp.value = v;
-  if (!v) { homeMsg("err", "교환코드를 입력해 주세요."); inp.focus(); return; }
-  if (!CODE_RE.test(v)) {
-    homeMsg("err", "형식이 올바르지 않아요. <b>POKO-XXXX-XXXX</b> 형태로 입력해 주세요.");
-    inp.focus();
-    return;
-  }
-  go.disabled = true;
-  go.textContent = "확인 중…";
-  // 상세 화면 입력칸에 같은 코드를 넣고 기존 확인 절차를 그대로 태운다
-  clearExtraRows();
-  $("#codeInput").value = v;
-  $("#codeClear").hidden = true;
-  toggleRowClear();
-  const ok = await verifyCode(false);
-  go.disabled = false;
-  go.textContent = "코드 확인";
-  if (ok) {
-    inp.value = "";
-    $("#homeCodeMsg").hidden = true;
-    setHomePanelOpen(false);
-    return;
-  }
-  const m = $("#codeMsg");
-  homeMsg("err", (m && m.innerHTML) ? m.innerHTML : "코드를 확인하지 못했어요. 다시 시도해 주세요.");
+/* 홈 화면의 '교환코드가 있으신가요?' — 페이지를 내려 인라인으로 입력받지 않고,
+   상세 화면과 같은 코드 입력 모달을 화면 중앙에 바로 띄운다 */
+function openHomeCodeModal() {
+  openCodeModal();
+  setTimeout(() => { try { $("#codeInput").focus({ preventScroll: true }); } catch (e) {} }, 220);
 }
 
 async function bootCustomer() {
@@ -2309,6 +2550,14 @@ async function bootCustomer() {
     if (rm) removeCodeRow(rm.closest(".field"));
   });
   $("#btnAddCode").addEventListener("click", addCodeRow);
+  const pasteBtn = $("#btnPasteMsg");
+  if (pasteBtn) pasteBtn.addEventListener("click", pasteFromClipboard);
+  ["#chkTerms", "#chkAssign"].forEach(sel => {
+    const el = $(sel);
+    if (el) el.addEventListener("change", renderVerifyBtn);
+  });
+  const termsView = $("#btnTermsView");
+  if (termsView) termsView.addEventListener("click", () => openLegal("terms"));
   syncAddBtn();
   toggleRowClear();
   $("#codeClear").addEventListener("click", () => {
@@ -2327,27 +2576,9 @@ async function bootCustomer() {
     verifyCode(false);
   });
 
-  /* ---------------- 홈 교환코드 바로가기 ---------------- */
-  const hInp = $("#homeCodeInput");
-  const hPanel = $("#hcPanel");
+  /* ---------------- 홈 교환코드 바로가기 → 코드 입력 모달 ---------------- */
   const hOpen = $("#btnHomeCode");
-  const hGo = $("#btnHomeCodeGo");
-  if (hOpen && hPanel) {
-    hOpen.addEventListener("click", () => {
-      const open = hPanel.hidden;
-      setHomePanelOpen(open);
-      if (open) setTimeout(() => { try { hInp.focus(); } catch (err) {} }, 60);
-    });
-    hInp.addEventListener("input", () => {
-      hInp.value = normalize(hInp.value);
-      try { hInp.setSelectionRange(hInp.value.length, hInp.value.length); } catch (err) {}
-      $("#homeCodeMsg").hidden = true;
-    });
-    hInp.addEventListener("keydown", e => {
-      if (e.key === "Enter") { e.preventDefault(); homeVerify(); }
-    });
-    hGo.addEventListener("click", homeVerify);
-  }
+  if (hOpen) hOpen.addEventListener("click", openHomeCodeModal);
 
   // 경품 카드 탭 → PRIZE INFO 상세 모달
   bindPrizeCards();
@@ -2454,12 +2685,18 @@ async function bootCustomer() {
   renderAll();
   renderTicker();
 
-  // 다른 손님의 뽑기·재고를 주기적으로 반영
+  // 다른 손님의 뽑기·재고를 주기적으로 반영 — 수치만 바꿔 넣고 이미지는 다시 받지 않는다
   setInterval(async () => {
     if (document.visibilityState !== "visible" || state.busy) return;
     if (state.view === "detail" && !$("#scDetail").hidden || state.view === "home" && !$("#scHome").hidden) {
-      await Promise.all([loadMap(state.sid), loadRecent(state.sid)]);
-      renderAll();
+      const sid = state.sid;
+      await Promise.all([
+        loadSeries({ silent: true }),
+        loadMap(sid),
+        loadRecent(sid),
+        state.view === "detail" ? ensureLineup(sid) : null
+      ]);
+      renderLive();
       renderTicker();
     }
   }, 30000);

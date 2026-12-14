@@ -271,13 +271,23 @@ h1 em{font-style:normal;color:var(--blue)}
   .scard .cv{height:auto;aspect-ratio:1/1}
 }
 .scard .cv img{width:100%;height:100%;object-fit:cover;object-position:50% 0%;-webkit-user-drag:none}
-.scard .nm{
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
-  font-size:12.2px;font-weight:800;letter-spacing:-.045em;line-height:1.3;margin-top:8px;height:32px;
-  word-break:keep-all;color:var(--ink);
+/* 제목은 항상 2줄 — 윗줄 말머리('일본한정!') / 아랫줄 시리즈명. 카드 폭에 맞춰 글씨 크기는 JS(fitCardTitles)가 맞춘다 */
+.scard .nm{display:block;margin-top:9px;height:36px;font-size:13.5px;color:var(--ink)}
+.scard .nm b,.scard .nm .ln2{
+  display:block;font-size:1em;line-height:1.33;font-weight:800;
+  letter-spacing:-.055em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
-/* 남은 수량 게이지 — remaining / total 비율 */
-.scard .gauge{display:block;height:5px;border-radius:3px;background:#eef1f6;margin-top:8px;overflow:hidden}
+.scard .nm b{font-weight:900;letter-spacing:-.06em}
+/* 잔여 수량 라벨 + 게이지 — 상품명 바로 아래 막대가 '밑줄'로 보이지 않도록
+   라벨과 수치(남은/전체)를 막대 위에 나란히 둔다 */
+.scard .ga{display:block;margin-top:9px}
+.scard .ga-h{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:5px;line-height:1}
+.scard .ga-k{font-size:8.5px;font-weight:800;color:#9aa3b2;letter-spacing:-.01em}
+.scard .ga-v{font-size:9.5px;font-weight:700;color:var(--ink3);font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+.scard .ga-v b{color:#3f4c5f;font-weight:900}
+.scard.on .ga-v b{color:var(--blue)}
+.scard.out .ga-v{font-weight:800}
+.scard .gauge{display:block;height:5px;border-radius:3px;background:#eef1f6;overflow:hidden}
 .scard .gauge i{
   display:block;height:100%;border-radius:3px;
   background:linear-gradient(90deg,#2447f0,#6c86ff);
@@ -288,11 +298,6 @@ h1 em{font-style:normal;color:var(--blue)}
 .scard .pr{display:block;font-size:11px;font-weight:700;letter-spacing:-.03em;color:#8b93a4;margin-top:8px}
 .scard .pr b{color:#1c2531;font-weight:900;letter-spacing:-.03em}
 .scard.on .pr b{color:var(--blue)}
-.scard .rm{display:block;font-size:10.5px;font-weight:700;color:var(--ink3);margin-top:4px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-/* 미선택 카드의 남은 수량은 차분한 진회색, 선택된 카드만 파랑 */
-.scard .rm b{color:#3f4c5f;font-weight:800}
-.scard.on .rm b{color:var(--blue);font-weight:900}
-.scard .rm.out b{color:var(--ink3);font-weight:700}
 .scard.on{border-color:var(--blue);box-shadow:0 10px 22px -16px rgba(36,71,240,.65)}
 .scard.on .vol{background:var(--blue);color:#fff}
 .scard .ck{
@@ -375,10 +380,64 @@ h1 em{font-style:normal;color:var(--blue)}
 }
 .code-msg svg{width:13px;height:13px;flex:0 0 auto;margin-top:1px}
 .code-msg b{font-weight:800}
-/* 오류·안내 박스는 위 입력칸에 속한 알림 — 아래 `+ 코드 추가`와 한 덩어리로 보이지 않게 아래 여백을 넓힌다 */
-.code-msg:not([hidden]) + .addcode{margin-top:14px}
+/* 오류·안내 박스는 위 입력칸에 속한 알림 — 아래 도구 버튼과 한 덩어리로 보이지 않게 아래 여백을 넓힌다 */
+.code-msg:not([hidden]) + .code-tools{margin-top:13px}
 .code-msg.ok{background:#eef8f4;color:#20705a;border:1px solid #d9f0e8}
 .code-msg.err{background:#fff2f3;color:#b03a48;border:1px solid #fbe0e3}
+.code-msg.info{background:#f2f6ff;color:#2b46b8;border:1px solid #dfe8ff}
+
+/* 교환코드 모달 — 전체 메시지 붙여넣기 · 청약철회 안내 · 필수 확인 · 하단 요약 */
+.code-tools{display:flex;flex-direction:column;gap:6px;margin-top:9px}
+.pastebtn{
+  width:100%;height:36px;border-radius:8px;border:1px solid #d5dffa;background:#f1f5ff;
+  display:flex;align-items:center;justify-content:center;gap:6px;color:#2b46b8;
+  font-size:10.5px;font-weight:800;letter-spacing:-.015em;
+  transition:background .15s,border-color .15s;
+}
+.pastebtn svg{width:12px;height:12px;flex:0 0 auto;color:#3b57d6}
+.pastebtn em{font-style:normal;font-size:8.5px;font-weight:700;color:#7f8fbb}
+.pastebtn:active{background:#e6edff;border-color:#c0cff7}
+.code-tools .addcode{margin-top:0}
+
+.code-caution{
+  margin-top:12px;padding:9px 11px 10px;border-radius:9px;
+  background:#fff8f1;border:1px solid #f5e3cc;
+}
+.code-caution p{margin:0;font-size:9px;line-height:1.62;color:#8a6234;letter-spacing:-.022em;word-break:keep-all}
+.code-caution p+p{margin-top:2px;color:#a1886b;font-weight:600}
+.code-caution b{font-weight:800;color:#7a5323}
+
+.code-agree{display:flex;flex-direction:column;gap:7px;margin-top:11px}
+.ckrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ck{display:flex;align-items:center;gap:7px;min-width:0}
+.ck input{position:absolute;width:1px;height:1px;opacity:0;margin:0;pointer-events:none}
+.ck i{
+  width:17px;height:17px;border-radius:5px;border:1.5px solid #ccd5e4;background:#fff;
+  display:grid;place-items:center;flex:0 0 auto;transition:background .15s,border-color .15s;
+}
+.ck i svg{width:9px;height:9px;color:#fff;opacity:0;transition:opacity .12s}
+.ck input:checked + i{background:var(--blue);border-color:var(--blue)}
+.ck input:checked + i svg{opacity:1}
+.ck input:focus-visible + i{box-shadow:0 0 0 3px rgba(36,71,240,.18)}
+.ck span{font-size:9.5px;font-weight:600;color:var(--ink2);letter-spacing:-.022em;line-height:1.45;word-break:keep-all}
+.ck span b{font-weight:900;color:var(--blue)}
+.see{
+  flex:0 0 auto;font-size:8.5px;font-weight:800;color:#5d6b83;letter-spacing:-.01em;
+  border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:#fff;
+}
+.see:active{background:#f4f7fc}
+.code-gate{margin:8px 0 0;font-size:8.5px;font-weight:700;color:#a3adbd;letter-spacing:-.02em}
+
+.code-sum{
+  display:flex;flex-direction:column;gap:6px;margin-top:11px;padding:10px 11px;
+  border-radius:10px;border:1px solid #e4e9f2;background:#f8fafd;
+}
+.code-sum .srow{display:flex;gap:7px;font-size:8.5px;line-height:1.5;letter-spacing:-.022em;word-break:keep-all}
+.code-sum .srow b{flex:0 0 61px;font-weight:900;color:#3f4c5f}
+.code-sum .srow span{min-width:0;font-weight:600;color:#69748a}
+.code-sum .srow.warn b{color:#b03a48}
+.code-sum .srow.warn span{color:#8a5b62}
+.code-sum u{text-decoration-color:#e3aeb4;text-underline-offset:2px}
 .meta2{
   display:flex;align-items:center;justify-content:space-between;margin-top:9px;
   font-size:8.5px;color:var(--ink3);
@@ -1299,6 +1358,17 @@ h1 em{font-style:normal;color:var(--blue)}
 .code-sheet .code{margin:10px 0 0;padding:0;border:0;border-radius:0;box-shadow:none;background:none}
 .code-sheet .code .ch{display:none}
 .code-sheet .code-safe{margin-top:10px}
+
+/* 교환코드 입력 모달 — 홈·상세 어디서 열어도 화면 중앙 팝업으로 뜬다 */
+.modal.code-modal.center{
+  align-items:center;justify-content:center;
+  padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
+}
+.modal.code-modal.center .sheet{border-radius:20px;max-height:min(90vh,820px)}
+@media (max-height:700px){
+  .modal.code-modal.center{padding:8px 12px}
+  .modal.code-modal.center .sheet{max-height:calc(100vh - 16px)}
+}
 
 /* 상세 화면 상단 카드가 좁은 화면에서도 한 줄 유지 */@media (max-width:374px){
   .dcover{width:64px;height:64px}
