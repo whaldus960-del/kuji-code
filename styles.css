@@ -375,7 +375,7 @@ h1 em{font-style:normal;color:var(--blue)}
 .cta:active{transform:scale(.99)}
 .cta:disabled{background:#b9c3d6;box-shadow:none}
 .code-msg{
-  display:flex;align-items:flex-start;gap:6px;margin-top:9px;
+  display:flex;align-items:flex-start;flex-wrap:wrap;gap:6px;margin-top:9px;
   font-size:9.5px;line-height:1.6;border-radius:8px;padding:8px 9px;
 }
 .code-msg svg{width:13px;height:13px;flex:0 0 auto;margin-top:1px}
@@ -386,8 +386,8 @@ h1 em{font-style:normal;color:var(--blue)}
 .code-msg.info{background:#f2f6ff;color:#2b46b8;border:1px solid #dfe8ff}
 .code-msg .msg-sub{display:block;margin-top:3px;font-style:normal;font-size:9px;font-weight:700;opacity:.82}
 .code-msg .msg-link{
-  flex:0 0 auto;margin-left:auto;align-self:center;height:26px;padding:0 9px;border-radius:7px;
-  border:1px solid #f3c9ce;background:#fff;color:#b03a48;font-size:8.5px;font-weight:800;white-space:nowrap;
+  flex:1 0 100%;align-self:stretch;margin:5px 0 0;height:30px;border-radius:7px;
+  border:1px solid #f3c9ce;background:#fff;color:#b03a48;font-size:9px;font-weight:800;
 }
 .code-msg .msg-link:active{transform:scale(.98)}
 
