@@ -1428,6 +1428,14 @@ function navUrl(sid) {
   else u.searchParams.delete("series");
   return u.pathname + (u.search || "") + (u.hash || "");
 }
+/* 상세 화면 히스토리 상태 — canBack 은 '이 엔트리 뒤에 이 사이트의 홈 기준점이 있다'는 표시.
+   이 표시가 없으면 history.back() 이 사이트 밖으로 나가므로 절대 쓰지 않는다. */
+function detailState(sid, canBack) {
+  return canBack ? { view: "detail", sid, canBack: true } : { view: "detail", sid };
+}
+function canGoBackInSite() {
+  return !!(history.state && history.state.view === "detail" && history.state.canBack === true);
+}
 /* 교환코드·티켓 스테이지는 시리즈 상세 화면 전용 */
 function placeStage() {
   const st = $("#stage");
@@ -1481,7 +1489,6 @@ function updateDetailBar() {
 async function openSeries(sid, opts) {
   const o = opts || {};
   if (!seriesOf(sid) || state.busy) return;
-  const first = state.view !== "detail";
   const prevSid = state.sid;
   state.sid = sid;
   state.pick = null;
@@ -1505,8 +1512,17 @@ async function openSeries(sid, opts) {
   renderAll();
   renderTicker();
   if (o.push !== false) {
-    if (first) history.pushState({ view: "detail", sid }, "", navUrl(sid));
-    else history.replaceState({ view: "detail", sid }, "", navUrl(sid));
+    /* 히스토리에는 항상 '이 사이트의 홈' 기준점을 깔고 그 위에 상세를 쌓는다.
+       ?code=·?series= 딥링크로 홈을 거치지 않고 상세가 열린 경우에도 기준점이 없으면
+       먼저 깔아 두어, `‹ 전체 시리즈`·브라우저 뒤로가기가 사이트 밖(about:blank)으로 나가지 않게 한다. */
+    const cur = history.state || {};
+    if (cur.view === "detail" && cur.canBack === true) {
+      /* 이미 홈 기준점 위에 쌓인 상세 — 시리즈만 바꾸고 뒤로가기 대상(홈)은 그대로 둔다 */
+      history.replaceState(detailState(sid, true), "", navUrl(sid));
+    } else {
+      if (cur.view !== "home") history.replaceState({ view: "home" }, "", navUrl(null));
+      history.pushState(detailState(sid, true), "", navUrl(sid));
+    }
   }
   await Promise.all([ensureLineup(sid), state.maps[sid] ? null : loadMap(sid), loadRecent(sid)]);
   renderAll();
@@ -1518,7 +1534,10 @@ function goHome(opts) {
   showScreen("home");
   renderAll();
   renderTicker();
+  const cur = history.state || {};
   if (o.push) history.pushState({ view: "home" }, "", navUrl(null));
+  /* 상세 엔트리에 그대로 앉은 채 홈을 보이면 히스토리와 화면이 어긋난다 — 홈 기준점으로 덮어쓴다 */
+  else if (cur.view === "detail") history.replaceState({ view: "home" }, "", navUrl(null));
   const target = $("#seriesSection");
   if (target) {
     const top = target.getBoundingClientRect().top + window.scrollY - 62;
@@ -2624,7 +2643,9 @@ async function bootCustomer() {
   });
   // 상세 화면 → 홈(시리즈 목록) 복귀
   $("#btnBackHome").addEventListener("click", () => {
-    if (history.state && history.state.view === "detail") history.back();
+    /* 돌아갈 홈 기준점이 히스토리에 확인될 때만 history.back() —
+       없으면(딥링크 직행 등) 화면을 홈으로 직접 바꿔 사이트 밖으로 나가지 않는다 */
+    if (canGoBackInSite()) history.back();
     else goHome({ push: false });
   });
   $("#resultModal").addEventListener("click", e => { if (e.target.id === "resultModal") closeResult(); });
@@ -2725,7 +2746,7 @@ async function bootCustomer() {
   // 브라우저·모바일 뒤로가기: 상세 → 홈
   window.addEventListener("popstate", () => {
     const sid = new URLSearchParams(location.search).get("series");
-    if (sid && seriesOf(sid)) openSeries(sid, { push: false });
+    if (sid && seriesOf(sid) && history.state && history.state.view === "detail") openSeries(sid, { push: false });
     else if (state.view === "detail") goHome({ push: false });
   });
 
