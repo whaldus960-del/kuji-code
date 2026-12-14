@@ -7,7 +7,7 @@
 
 const CONFIG = {
   supabaseUrl: "https://upkwqbooknasjqdjmjhb.supabase.co",
-  version: "1.1.0",
+  version: "1.1.1",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
   operator: "포코코드",
   appUrl: "https://code.pokokuji.kr/",
@@ -19,7 +19,7 @@ const GRADE_COLOR = {
   last: "#a97c22",
   SP1: "#c2942c", SP2: "#d9534f", SP3: "#2f9e7f", SP4: "#3f9ad6", SP5: "#8f6fe0",
   SP6: "#d9629a", SP7: "#d97a35",
-  A: "#2447f0", B: "#6d7ef5", C: "#3f9ad6", D: "#2f9e7f",
+  A: "#6d28d9", B: "#8b5cf6", C: "#3f9ad6", D: "#2f9e7f",
   E: "#c1842a", F: "#c9679a", G: "#7d8798", H: "#8aa23a", I: "#3aa6ad", J: "#8f96a3",
   K: "#5b8fb9", L: "#6f8fbf", M: "#8b93b5", N: "#a06fb0", O: "#5f9a86", P: "#7b8fbf",
   Q: "#c08552", R: "#7fa06b", S: "#a48b6a", T: "#6f8fb9", U: "#8b93b5", V: "#b07b8f",
@@ -372,8 +372,9 @@ function fitCardTitles(wrap) {
     const lines = $$("b, .ln2", nm);
     if (!lines.length) return;
     const fits = () => lines.every(l => l.scrollWidth <= l.clientWidth + 0.5);
-    let size = 13.5;                    // CSS 기본값과 같게 시작
-    for (let i = 0; i < 20 && !fits() && size > 9.5; i++) {
+    /* v1.1.1: 카드 상품명 17px — 카드 폭(360)에 맞춰 15.5px까지만 줄인다 */
+    let size = 17;                      // CSS 기본값과 같게 시작
+    for (let i = 0; i < 20 && !fits() && size > 15.5; i++) {
       size -= 0.25;
       nm.style.fontSize = size.toFixed(2) + "px";
     }
@@ -2209,7 +2210,7 @@ async function leaveQueue() {
 function spawnFx() {
   const fx = $("#fx");
   fx.innerHTML = "";
-  const colors = ["#2447f0", "#a97c22", "#2f9e7f", "#0e1524", "#c97a9e", "#8fb0ff"];
+  const colors = ["#6d28d9", "#a97c22", "#2f9e7f", "#0e1524", "#c97a9e", "#c4b5fd"];
   for (let i = 0; i < 16; i++) {
     const el = document.createElement("i");
     el.style.left = 6 + Math.random() * 88 + "%";
@@ -2365,7 +2366,7 @@ function showResult(res) {
   const gradeEl = $("#resGrade");
   gradeEl.classList.toggle("last", isLast);
   gradeEl.classList.toggle("sp", isSpGrade(res.grade));
-  gradeEl.style.setProperty("--gc", GRADE_COLOR[res.grade] || "#2447f0");
+  gradeEl.style.setProperty("--gc", GRADE_COLOR[res.grade] || "#6d28d9");
   gradeEl.innerHTML = isLast ? `LAST<span>상</span>`
     : isSpGrade(res.grade) ? `${esc(res.grade)}<span>등급</span>`
     : `${esc(res.grade)}<span>상</span>`;
@@ -2514,10 +2515,10 @@ async function renderResultCard(res) {
   /* 배경 */
   const bg = ctx.createLinearGradient(0, 0, W, H);
   if (isLast) { bg.addColorStop(0, "#fffdf6"); bg.addColorStop(.55, "#fdf5e2"); bg.addColorStop(1, "#f1e0b7"); }
-  else { bg.addColorStop(0, "#f8faff"); bg.addColorStop(.55, "#eef3fc"); bg.addColorStop(1, "#e3eaf8"); }
+  else { bg.addColorStop(0, "#faf7ff"); bg.addColorStop(.55, "#f4efff"); bg.addColorStop(1, "#e9def8"); }
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
   const halo = ctx.createRadialGradient(W / 2, 320, 30, W / 2, 320, 640);
-  halo.addColorStop(0, isLast ? "rgba(255,214,120,.55)" : "rgba(120,150,255,.26)");
+  halo.addColorStop(0, isLast ? "rgba(255,214,120,.55)" : "rgba(160,120,255,.26)");
   halo.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = halo; ctx.fillRect(0, 0, W, H);
 
@@ -2534,7 +2535,7 @@ async function renderResultCard(res) {
   ctx.textBaseline = "alphabetic";
 
   /* 상단 악센트 */
-  ctx.fillStyle = isLast ? "#c99a2e" : "#2447f0";
+  ctx.fillStyle = isLast ? "#c99a2e" : "#6d28d9";
   cvRound(ctx, C.x + 44, C.y + 44, 92, 9, 5); ctx.fill();
 
   /* 포코코드 */
@@ -2548,7 +2549,7 @@ async function renderResultCard(res) {
 
   /* 당첨 상품 */
   ctx.font = '900 30px ' + CARD_FONT;
-  ctx.fillStyle = isLast ? "#a97c22" : "#2447f0";
+  ctx.fillStyle = isLast ? "#a97c22" : "#6d28d9";
   cvSpaced(ctx, "당첨 상품", cx, C.y + 216, 9);
 
   /* 시리즈 */
@@ -2879,10 +2880,10 @@ async function renderBatchCard(items) {
   /* 배경 */
   const bg = ctx.createLinearGradient(0, 0, W, H);
   if (hasLast) { bg.addColorStop(0, "#fffdf6"); bg.addColorStop(.5, "#f8fafd"); bg.addColorStop(1, "#eef2fa"); }
-  else { bg.addColorStop(0, "#f8faff"); bg.addColorStop(.55, "#eef3fc"); bg.addColorStop(1, "#e3eaf8"); }
+  else { bg.addColorStop(0, "#faf7ff"); bg.addColorStop(.55, "#f4efff"); bg.addColorStop(1, "#e9def8"); }
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
   const halo = ctx.createRadialGradient(W / 2, 210, 30, W / 2, 210, 620);
-  halo.addColorStop(0, hasLast ? "rgba(255,214,120,.42)" : "rgba(120,150,255,.22)");
+  halo.addColorStop(0, hasLast ? "rgba(255,214,120,.42)" : "rgba(160,120,255,.22)");
   halo.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = halo; ctx.fillRect(0, 0, W, H);
 
@@ -2891,7 +2892,7 @@ async function renderBatchCard(items) {
   ctx.textBaseline = "alphabetic";
 
   /* 상단 악센트 */
-  ctx.fillStyle = hasLast ? "#c99a2e" : "#2447f0";
+  ctx.fillStyle = hasLast ? "#c99a2e" : "#6d28d9";
   cvRound(ctx, cx - 46, headTop, 92, 9, 5); ctx.fill();
 
   /* 포코코드 */
@@ -2914,7 +2915,7 @@ async function renderBatchCard(items) {
   const sub = (series.length === 1 ? series[0] + " · " : series.length ? "여러 시리즈 · " : "")
     + `총 ${list.length}개`;
   ctx.font = '800 30px ' + CARD_FONT;
-  ctx.fillStyle = hasLast ? "#8a6416" : "#2447f0";
+  ctx.fillStyle = hasLast ? "#8a6416" : "#6d28d9";
   ctx.fillText(sub, cx, headTop + 176);
 
   /* 등급 요약 */
@@ -2958,7 +2959,7 @@ async function renderBatchCard(items) {
     let bgc = "rgba(51,65,85,.92)";
     if (it.is_last || g === "last") bgc = "rgba(58,42,8,.93)";
     else if (isSpGrade(g)) bgc = "rgba(74,55,184,.95)";
-    else if (g === "A") bgc = "rgba(36,71,240,.95)";
+    else if (g === "A") bgc = "rgba(109,40,217,.95)";
     else if (g === "B") bgc = "rgba(11,125,93,.95)";
     ctx.fillStyle = bgc;
     ctx.textAlign = "left";
