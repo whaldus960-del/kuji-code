@@ -23,7 +23,7 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
-<link rel="stylesheet" href="styles.css?v=20261214-30">
+<link rel="stylesheet" href="styles.css?v=20261214-31">
 </head>
 <body>
 <div class="app" id="app">
@@ -203,6 +203,7 @@
           <span class="barcode" aria-hidden="true"></span>
           <span class="no" id="tkCode">POKO-••••-••••</span>
         </div>
+        <p class="tk-exp" id="tkExp" hidden><i aria-hidden="true">⏱</i><span class="k">사용기한</span><b id="tkExpWhen">—</b><em id="tkExpLeft"></em></p>
       </div>
 
       <div class="qcard" id="queueCard" role="status" hidden>
@@ -498,6 +499,7 @@
 
         <div class="field-label">시리즈</div>
         <div class="pick-row" id="admSeries"></div>
+        <p class="adm-avail" id="admAvail" hidden></p>
 
         <div class="field-label">발급 방식</div>
         <div class="mode-row" id="admMode">
@@ -551,6 +553,7 @@
       <div class="admin-tabs" id="adminTabs">
         <button class="atab on" data-tab="draws" type="button">당첨 · 발송</button>
         <button class="atab" data-tab="codes" type="button">코드 내역</button>
+        <button class="atab" data-tab="expiry" type="button">만료 · 환불<span class="atab-badge" id="expiryCt" hidden></span></button>
       </div>
 
       <section class="panel" id="panelDraws">
@@ -576,6 +579,28 @@
           <button class="mini-btn wide" id="btnCodeSearch" type="button">검색</button>
         </div>
         <div class="drawlist" id="codeList"></div>
+      </section>
+
+      <section class="panel" id="panelExpiry" hidden>
+        <div class="panel-head">
+          <h2>곧 만료</h2>
+          <span class="panel-sub" id="soonCt">—</span>
+        </div>
+        <p class="adm-note">24시간 안에 기한이 끝나는 미사용 코드입니다. 손님에게 다시 안내해 주세요.</p>
+        <div class="drawlist" id="soonList"></div>
+
+        <div class="panel-head">
+          <h2>만료 · 환불 대기</h2>
+          <span class="panel-sub" id="pendCt">—</span>
+        </div>
+        <p class="adm-note">기한이 지나 중지된 코드입니다. <b>환불 대상</b>은 아직 쓰지 않은 횟수이며, 환불을 마치면 <b>환불 완료</b>를 눌러 주세요.</p>
+        <div class="drawlist" id="pendList"></div>
+
+        <div class="panel-head">
+          <h2>환불 완료</h2>
+          <span class="panel-sub" id="refundCt">—</span>
+        </div>
+        <div class="drawlist" id="refundList"></div>
       </section>
 
       <p class="admin-foot">실제 DB에 바로 저장됩니다 · 발송은 스마트스토어 주문 기준으로 처리하세요.</p>
@@ -658,6 +683,7 @@
           <li><i>4</i><span>이용 전 반드시 각 시리즈의 전체 구성과 남은 수량을 충분히 확인하신 뒤 신중하게 이용해 주세요.</span></li>
           <li><i>5</i><span>잔여 <b>10장 이하</b> 구간은 <b>2분 대기열</b>로 진행되며, <b>라스트상(LAST)</b>은 스마트스토어 구매 순서가 아니라 <b>사이트에서 실제 마지막 티켓을 완료한 고객</b>에게 증정됩니다.</span></li>
           <li><i>6</i><span><b>동시 접속</b> 시 <b>먼저 완료한 분</b>께 해당 번호가 배정되며, <b>이미 완료된 번호</b>는 선택이 불가합니다.</span></li>
+          <li><i>7</i><span>교환코드는 <b>받은 시점부터 72시간</b> 안에 사용해 주세요. <b>잔여 10장 이하</b>일 때 발송되는 코드는 <b>24시간</b>이며, 기한이 지나면 코드는 중지되고 <b>결제하신 금액은 환불</b>됩니다.</span></li>
         </ul>
         <p class="nt-age">만 19세 이상 이용 가능</p>
       </div>
@@ -682,6 +708,6 @@
 
   <div class="toast" id="toast" hidden></div>
 </div>
-<script src="app.js?v=20261214-30"></script>
+<script src="app.js?v=20261214-31"></script>
 </body>
 </html>

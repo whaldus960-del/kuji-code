@@ -53,6 +53,11 @@
   - **티켓 뜯기 연출(0.9초) + SKIP**: `ck_draw` 응답 직후 종이 티켓이 오른쪽에서 왼쪽으로 뜯기며(클립패스 + 톱니 지터, 포코쿠지 본사이트의 종이 뜯기 감성) 아래 상품이 드러나는 오버레이를 0.9초 보여 준 뒤 `YOU GOT` 모달을 엽니다. **`건너뛰기 · SKIP` 버튼과 Esc·Enter**로 즉시 넘어갈 수 있고, LAST·A·B·SP 등급은 금빛 글로우·광선으로 강조합니다.
   - **결과 이미지 저장**: 결과 모달 하단 **`결과 이미지 저장`** — 1080×1350 Canvas로 `POKOCODE` 타이틀·시리즈·등급 배지·상품 컷아웃·상품명·티켓 번호·코드를 그려 PNG로 만듭니다. 결과 모달이 열릴 때 PNG를 **미리 렌더해 두어** 버튼을 누른 순간(iOS Safari는 클릭 제스처 안에서만 공유를 허용) 곧바로 **공유 시트**(`navigator.canShare`)를 열고, 안 되면 파일 다운로드로 떨어집니다(같은 도메인 `assets/` 이미지라 CORS 없음).
   - 라이브 `https://code.pokokuji.kr/` 390×844에서 콘솔 오류 0건·HTTP 오류 0건, `ck_draw` 미호출(재고 99/99 · `POKO-7J9J-T6T3` · `CHII-TEST-0001~0005` 그대로)로 확인했습니다.
+- **2026-12-14 v31 (코드 사용기한 72h/24h · 발급 수량 제한 · 관리자 만료/환불, v=20261214-31)** — `migrations/2026-12-14-v31-expiry-and-cap.sql`(실DB `upkwqbooknasjqdjmjhb` 적용 완료).
+  - **DB**: (1) `ck_codes`에 **`expires_at`·`refund_done`·`refund_done_at`** 추가(기존 6건은 `created_at + 72h`로 백필, `ck_codes_expires_idx`). (2) **`ck_admin_issue`** — `ck_series` 행을 `for update`로 잠근 뒤 **`available = 남은 일반 티켓 − 유효한 미사용 횟수 합`** 을 계산해 `p_count × p_tickets > available` 이면 **`reason:'over_capacity'`** 로 거절(동시 발급도 행 잠금으로 직렬화). 발급 시점 잔여가 **10장 이하 → 24시간**, **11장 이상 → 72시간**을 저장하고 `expires_at`·`expires_hours` 를 반환. `p_count`(기본 1, 최대 50)로 **여러 장을 한 트랜잭션에서** 발급하며 `codes[]` 배열을 돌려줍니다(기존 6-인자 호출도 그대로 동작). (3) **`ck_redeem`·`ck_draw`·`ck_queue_join`·`ck_queue_state`** 가 서버 시각으로 만료를 검사해 **`expired`** 를 반환하고 만료 코드는 대기열에서도 정리. **예외**: 만료 전에 줄을 서 **1순위 2분 타이머가 살아 있으면** 그 타이머가 끝날 때까지 `ck_draw` 허용(`joined_at < expires_at` + `head_at + 2분 > now()`). (4) **`ck_admin_expiring`**(`soon` / `expired_pending` / `refunded`, 각 행에 `tickets`·`used`·`refundable_count = tickets−used`), **`ck_admin_set_refund(p_code, p_done)`**, `ck_admin_stats` 에 **시리즈별 `remaining`·`reserved`·`available`** 과 `expiring_soon`·`expired_pending` 추가. (5) 모든 `ck_` 함수 **`security definer` + `search_path = public, extensions`** 로 통일, anon/authenticated 테이블 권한 회수, `ck_check_pin`·`ck_queue_state` 는 anon 실행 회수.
+  - **고객 화면**: 코드를 확인하면 티켓 카드 아래에 **`사용기한 2026.12.17 10:51 · 70시간 34분 남음`**(KST, 1초마다 갱신)이 뜨고, 만료되면 번호판·동의·뽑기 버튼이 닫히며 **`사용기한 만료`** 상태로 바뀝니다. 만료 코드를 입력하면 **`사용기한이 지나 코드가 중지되었어요. 결제하신 금액은 환불 처리됩니다.`** 안내와 함께, 이미 뽑은 회차가 있으면 **`내 당첨 결과 보기`** 버튼을 같이 보여 줍니다(전부 사용한 코드는 기존처럼 결과 모달). `ck_draw` 가 `expired` 를 돌려주면 토스트로 같은 안내.
+  - **문구**: 추가 코드 판매 안내 문장(LAST 보너스 공정성 …)을 **이용안내·FAQ에서 전부 삭제**(손님 화면 `판매될 수 있습니다` grep 0건). 이용안내 §1에 요청서 원문 그대로의 **사용기한 안내**, §4에 **일부 사용 시 배송비 4,000원 유지·미사용 회차만 환불 / 전부 미사용 시 배송비 포함 전액 환불**, FAQ에 **`Q. 코드 사용기한은 얼마나 되나요?`**, 약관 **제3조⑤(사용기한)·제4조⑥(대기열 2분 보장)**, 첫 진입 필독 안내에 **7번 항목**을 추가했습니다(390×844·360×640 모두 스크롤 없이 들어감).
+  - **관리자 화면**: 통계 카드에 **`곧 만료`·`만료·환불 대기`**, 발급 폼 시리즈 아래 **`발급 가능 N장 (남은 티켓·미사용 코드 예약)`**, 발급 전 화면 가드 + 서버 `over_capacity` 처리, **톡톡 문구에 `사용기한 2026.12.17 10:51까지 (72시간)` 자동 포함**, 새 탭 **`만료 · 환불`**(곧 만료 / 만료·환불 대기 — **환불 대상 N회** 표시 + **`환불 완료`** 체크, 환불 완료 목록에서 **`환불 취소`**), 코드 내역에 만료 칩.
 - 뽑기 결과는 **박스 잔여 수량 가중 랜덤**입니다. 등급이 소진되면 나오지 않습니다.- **티켓 번호**는 자리를 표시하는 번호이고, 이미 뜯긴 번호는 비활성(뜯김)으로 표시됩니다. 어떤 번호를 골라도 배정 확률은 같습니다.
 - 박스의 마지막 티켓을 뽑으면 **라스트원상(LAST)** 이 결과 화면에 함께 표시되고, 발송 목록에 별도 줄로 남습니다.
 
@@ -94,7 +99,7 @@
 | 격리 | `ck_series` `ck_prizes` `ck_codes` `ck_draws` `ck_admin_pin` `ck_admin_fails` 만 생성 |
 | 접근 | 고객 화면은 테이블 직접 접근 없이 **RPC만** 호출. 테이블은 RLS + anon 권한 회수 |
 | 고객 RPC | `ck_series_list()` `ck_public_lineup(text)` `ck_redeem(text)` `ck_draw(text,int)` `ck_ticket_map(text)` `ck_recent_draws(text,int)` |
-| 관리자 RPC | `ck_admin_login` `ck_admin_issue` `ck_admin_draws` `ck_admin_set_ship` `ck_admin_stats` `ck_admin_codes` `ck_admin_set_stock` |
+| 관리자 RPC | `ck_admin_login` `ck_admin_issue` `ck_admin_draws` `ck_admin_set_ship` `ck_admin_stats` `ck_admin_codes` `ck_admin_set_stock` `ck_admin_expiring` `ck_admin_set_refund` |
 
 - `ck_draw(p_code, p_ticket_no)`: 시리즈 행을 `for update`로 잠가 같은 박스의 동시 뽑기를 직렬화하고, 번호 중복을 막습니다(`ck_draws (series_id, ticket_no)` 유니크 인덱스). 번호 없이 호출하면 남은 번호 중 자동 배정(구버전 호환).
 
@@ -118,6 +123,18 @@
 - `ck_ticket_map(p_series)`: `{total, taken[], today}` — 번호 그리드·누적 통계용. 개인정보 없음.
 - `ck_recent_draws(p_series, n)`: 등급·상품명·번호·시각만 반환(코드·주문번호·닉네임 제외).
 
+### 코드 사용기한 · 발급 수량 제한 (2026-12-14 v31)
+
+| 항목 | 내용 |
+|---|---|
+| 기한 | 발급 시점부터 **72시간**. 발급 시점 그 시리즈 잔여가 **10장 이하**면 **24시간** (결제 시점이 아니라 코드 발송 시점 기준) |
+| 만료 | `expires_at <= now()` 면 `ck_redeem`·`ck_draw`·`ck_queue_join` 이 **`reason:'expired'`** — 코드는 중지되고 미사용 회차를 환불 |
+| 예외 | 만료 전에 대기열에 들어가 **1순위 2분 타이머가 살아 있으면** 그 타이머가 끝날 때까지 `ck_draw` 허용 |
+| 발급 한도 | `available = 남은 일반 티켓 − Σ(유효·미사용 코드의 tickets−used)`. `p_count × p_tickets > available` 이면 **`over_capacity`** (시리즈 행 `for update` 로 동시 발급도 직렬화) |
+| 환불 관리 | `ck_admin_expiring` → `soon`(24시간 내) / `expired_pending`(기한 지남·미환불) / `refunded`. `refundable_count = tickets − used` — **일부 사용 시 미사용 횟수만** 환불 대상 |
+
+- 환불 기준(약관·이용안내·FAQ 동일): 일부 사용 후 만료 → **배송비 4,000원 유지·미사용 회차만 환불**, 전부 미사용 만료 → **배송비 포함 전액 환불**.
+
 ### 관리자 인증
 - Supabase Auth 계정을 새로 만들 수 없어, **서버(DB) 안에서 bcrypt로 검증하는 관리자 패스프레이즈**를 씁니다.
 - 평문은 DB에 저장되지 않고 해시만 보관합니다.
@@ -132,6 +149,7 @@
 - 발급 결과 카드에는 `URL 링크 한 번에 복사`(1. https://…·2. https://… 형식), `톡톡 문구 복사`, `코드만 복사`, 코드별 개별 링크 복사가 있습니다. 코드 내역 탭의 모든 줄에도 `코드` / `URL` 복사 버튼이 있습니다.
 - 코드 분실 대비: 관리자 화면 **코드 내역** 탭에서 주문번호·닉네임·코드로 검색할 수 있습니다.
 - **이미 뜯긴 티켓 번호는 굵은 X 표시**(어두운 배경 + 반투명 숫자)로 보여 줍니다. 범례의 `뜯김` 아이콘도 같은 X입니다.
+- 발급은 **발급 가능 수량(available)** 을 넘을 수 없습니다(`over_capacity`). 관리자 화면 발급 폼 아래에 시리즈별 `발급 가능 N장` 이 항상 표시됩니다.
 - 코드 추측 방지: 8자리(32^8 ≈ 1.1조). 관리자 RPC는 실패 8회/10분 잠금.
 - 개인정보: 구매자 닉네임·주문번호만 최소 수집. 이용약관·개인정보처리방침은 페이지 하단 모달에 있습니다.
 - **2026-12-13 정리**: 시범판 3종(`chiikawa`·`pokemon`·`pokemon_card`)과 테스트 코드 9건·뽑기 6건을 삭제하고, 1번 `일본한정! 모구모구 교토 컬렉션`(11,900원·99장)·2번 `아프지마! 치이카와 클리닉 컬렉션`(10,900원·99장)으로 새로 등록했습니다.

@@ -66,6 +66,30 @@ function timeLabel(ts) {
   return (d.getMonth() + 1) + "/" + d.getDate() + " " + hh + ":" + mm;
 }
 
+/* ---------------- 사용기한 (KST) ----------------
+   서버가 내려준 expires_at(UTC)을 한국시간으로 표기한다.
+   예) 2026.12.17 10:51  /  71시간 42분 남음 */
+function kstParts(ts) {
+  const d = new Date(new Date(ts).getTime() + 9 * 3600 * 1000);
+  return { y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes() };
+}
+function fmtExpiry(ts) {
+  if (!ts) return "";
+  const p = kstParts(ts);
+  return `${p.y}.${pad2(p.mo)}.${pad2(p.d)} ${pad2(p.h)}:${pad2(p.mi)}`;
+}
+function remainText(ts) {
+  const ms = new Date(ts).getTime() - Date.now();
+  if (!isFinite(ms)) return "";
+  if (ms <= 0) return "기한 지남";
+  const m = Math.floor(ms / 60000), h = Math.floor(m / 60);
+  return h > 0 ? `${h}시간 ${pad2(m % 60)}분 남음` : `${m}분 남음`;
+}
+/* 지금 이 순간 사용기한이 지났는지 (서버 판정과 같은 기준: expires_at <= now) */
+function isExpired(r) {
+  return !!(r && r.expires_at && new Date(r.expires_at).getTime() <= Date.now());
+}
+
 /* ---------------- Supabase RPC ---------------- */
 async function rpc(fn, args) {
   const ctl = new AbortController();
@@ -739,6 +763,7 @@ function stageMode() {
   if (!state.redeemed) return "code";
   if (state.busy) return "drawing";
   if ((Number(state.redeemed.left) || 0) <= 0) return "used";
+  if (isExpired(state.redeemed)) return "expired";
   const s = seriesOf(state.redeemed.series_id);
   if (s && (Number(s.remaining) || 0) <= 0) return "soldout";
   const q = state.qinfo;
@@ -778,19 +803,32 @@ function renderStage() {
     ? `No. ${pad2(Math.min(r.used + 1, r.tickets))} / ${pad2(r.tickets)}`
     : (s ? `No. — / ${pad2(Number(s.total) || 0)}` : "No. — / —");
 
+  /* 사용기한 — 코드를 확인한 뒤 티켓 카드 아래에 날짜·시각(KST)과 남은 시간을 보여 준다 */
+  const expEl = $("#tkExp");
+  if (expEl) {
+    expEl.hidden = !(r && r.expires_at);
+    if (r && r.expires_at) {
+      $("#tkExpWhen").textContent = fmtExpiry(r.expires_at);
+      const left = remainText(r.expires_at);
+      $("#tkExpLeft").textContent = left;
+      expEl.classList.toggle("over", isExpired(r));
+      expEl.classList.toggle("soon", !isExpired(r) && new Date(r.expires_at).getTime() - Date.now() <= 6 * 3600 * 1000);
+    }
+  }
+
   // 동의 박스
   const queued = mode === "queued";
-  $("#agreeBox").hidden = queued || !(r && (Number(r.left) || 0) > 0 && mode !== "soldout");
+  $("#agreeBox").hidden = queued || mode === "expired" || !(r && (Number(r.left) || 0) > 0 && mode !== "soldout");
   if (!$("#agreeBox").hidden) $("#agreeChk").checked = state.agree;
 
   // 라스트 10장 대기열: 번호판·동의·뽑기 버튼은 내 차례에만
   const board = $("#stage .pickhead");
   const legend = $("#stage .legend");
   const bnote = $("#stage .board-note");
-  if (board) board.hidden = queued;
-  if (bnote) bnote.hidden = queued;
-  $("#numgrid").hidden = queued;
-  if (legend) legend.hidden = queued;
+  if (board) board.hidden = queued || mode === "expired";
+  if (bnote) bnote.hidden = queued || mode === "expired";
+  $("#numgrid").hidden = queued || mode === "expired";
+  if (legend) legend.hidden = queued || mode === "expired";
   btn.hidden = queued;
   const bar = $("#turnBar");
   if (bar) {
@@ -799,11 +837,11 @@ function renderStage() {
   }
 
   // 단계 표시
-  const stepOn = mode === "drawing" ? 3 : (r ? ((mode === "ready" || mode === "queued") ? 2 : 3) : 1);
+  const stepOn = mode === "drawing" ? 3 : (r ? ((mode === "ready" || mode === "queued" || mode === "expired") ? 2 : 3) : 1);
   $$("#steps .step").forEach(el => {
     const n = Number(el.dataset.s);
-    el.classList.toggle("on", n === stepOn && mode !== "used");
-    el.classList.toggle("done", n < stepOn || (mode === "used" && n <= 2));
+    el.classList.toggle("on", n === stepOn && mode !== "used" && mode !== "expired");
+    el.classList.toggle("done", n < stepOn || ((mode === "used" || mode === "expired") && n <= 2));
   });
 
   // 잠금/힌트/버튼
@@ -826,6 +864,10 @@ function renderStage() {
     tx.textContent = "코드 사용 완료";
     ct.textContent = "0회";
     hint.textContent = "이 코드는 모든 횟수를 사용했어요";
+  } else if (mode === "expired") {
+    tx.textContent = "사용기한 만료";
+    ct.textContent = "중지";
+    hint.innerHTML = `사용기한이 지나 코드가 중지되었어요. <b>결제하신 금액은 환불 처리됩니다.</b>`;
   } else if (mode === "soldout") {
     tx.textContent = "시리즈 완판";
     hint.textContent = "준비된 수량이 모두 소진되었어요";
@@ -1145,6 +1187,8 @@ function aggregateQueue(queue) {
     tickets,
     used,
     left: Math.max(tickets - used, 0),
+    /* 여러 코드를 묶었을 때는 가장 먼저 끝나는 기한을 보여 준다 */
+    expires_at: list.map(c => c.expires_at).filter(Boolean).sort()[0] || null,
     series_remaining: Number(first.series_remaining) || 0
   };
 }
@@ -1259,6 +1303,29 @@ async function verifyCode(auto) {
         return fail(f.k, `<b>${nthCode(f.k)}</b>를 확인하지 못했어요. ${esc(errText(e))}`);
       }
       if (!res || !res.ok) {
+        /* 사용기한 만료 — 코드는 중지되고 결제 금액은 환불된다.
+           이미 뽑은 회차가 있으면 결과를 다시 볼 수 있게 버튼을 함께 준다. */
+        if (res && res.reason === "expired") {
+          const usedCnt = Number(res.used) || 0;
+          if ((Number(res.left) || 0) <= 0) {
+            rememberUsedCodes([res.code || f.v]);
+            const shown = await showCodeHistory(res.code || f.v);
+            if (shown) return false;
+          }
+          const when = res.expires_at ? fmtExpiry(res.expires_at) : "";
+          const pre = many ? `<b>${nthCode(f.k)}</b> — ` : "";
+          const sub = [when ? `사용기한 ${when}` : "",
+                       usedCnt > 0 ? `이미 뽑은 ${usedCnt}회는 그대로 발송됩니다` : ""]
+                       .filter(Boolean).join(" · ");
+          setMsg("err", ICON_ERR + `<span>${pre}<b>사용기한이 지나 코드가 중지되었어요.</b> 결제하신 금액은 환불 처리됩니다.`
+            + (sub ? `<em class="msg-sub">${esc(sub)}</em>` : "") + `</span>`
+            + (usedCnt > 0
+                ? `<button class="msg-link" type="button" data-hist="${esc(res.code || f.v)}">내 당첨 결과 보기</button>`
+                : ""));
+          markRow(f.k);
+          $$("#codeMsg [data-hist]").forEach(b => b.addEventListener("click", () => showCodeHistory(b.dataset.hist)));
+          return false;
+        }
         const map = {
           format: "형식이 올바르지 않아요. <b>POKO-XXXX-XXXX</b> 형태로 확인해 주세요.",
           not_found: "등록되지 않은 코드예요. 톡톡·문자로 받은 코드를 다시 확인해 주세요.",
@@ -1284,6 +1351,7 @@ async function verifyCode(auto) {
         code: res.code, series_id: res.series_id,
         series_vol: res.series_vol, series_short: res.series_short,
         tickets: Number(res.tickets) || 0, used: Number(res.used) || 0, left,
+        expires_at: res.expires_at || null,
         series_remaining: Number(res.series_remaining) || 0,
         queue: res.queue || null,
         queue_reason: res.queue_reason || null
@@ -1711,6 +1779,22 @@ function renderQueueCard() {
         ? "2분이 지나 순서가 넘어갔어요. 교환코드는 그대로 남아 있으니 다시 줄을 서면 맨 뒤에서 시작합니다."
         : "라스트 10장 구간이라 대기열로 진행해요. 줄을 서면 순서대로 번호판이 열립니다.";
   $("#qcWait").hidden = !joined;
+}
+
+/* 사용기한 남은 시간 — 1초마다 숫자만 바꾸고, 기한이 넘어으면 단계를 만료로 바꾼다 */
+function tickExpiry() {
+  const el = $("#tkExp");
+  const r = state.redeemed;
+  if (!el || el.hidden || !r || !r.expires_at) return;
+  const left = remainText(r.expires_at);
+  const em = $("#tkExpLeft");
+  if (em && em.textContent !== left) em.textContent = left;
+  const over = isExpired(r);
+  if (over !== el.classList.contains("over")) {
+    renderStage();            // 기한이 넘어가면 번호판·버튼을 만료 상태로
+    return;
+  }
+  el.classList.toggle("soon", !over && new Date(r.expires_at).getTime() - Date.now() <= 6 * 3600 * 1000);
 }
 
 /* 1순위 2분 카운트다운 */
@@ -2213,7 +2297,8 @@ async function doDraw() {
       ticket_taken: "방금 다른 분이 뜯은 번호예요. 다른 번호를 골라 주세요.",
       bad_ticket: "없는 티켓 번호예요. 다시 골라 주세요.",
       queued: "아직 내 차례가 아니에요. 순서가 되면 번호판이 열립니다.",
-      queue: "라스트 10장 구간이라 대기열로 진행해요."
+      queue: "라스트 10장 구간이라 대기열로 진행해요.",
+      expired: "사용기한이 지나 코드가 중지되었어요. 결제하신 금액은 환불 처리됩니다."
     };
     toast(res && res.__err ? errText(res.__err) : (map[reason] || "뽑기에 실패했어요. 다시 시도해 주세요."));
     if (reason === "ticket_taken" || reason === "bad_ticket") state.pick = null;
@@ -2229,7 +2314,10 @@ async function doDraw() {
       for (const c of state.queue) {
         const again = await rpc("ck_redeem", { p_code: c.code, p_session: state.session });
         if (again && again.ok) {
-          fresh.push({ ...c, tickets: Number(again.tickets) || 0, used: Number(again.used) || 0, left: Number(again.left) || 0, series_remaining: Number(again.series_remaining) || 0, queue: again.queue || c.queue || null });
+          fresh.push({ ...c, tickets: Number(again.tickets) || 0, used: Number(again.used) || 0, left: Number(again.left) || 0, expires_at: again.expires_at || c.expires_at || null, series_remaining: Number(again.series_remaining) || 0, queue: again.queue || c.queue || null });
+        } else if (again && again.reason === "expired") {
+          /* 기한이 넘어간 코드 — 횟수를 그대로 두고 expires_at 을 확실히 넣어 만료 상태로 그린다 */
+          fresh.push({ ...c, used: Number(again.used) || Number(c.used) || 0, left: Number(again.left) || 0, expires_at: again.expires_at || c.expires_at || new Date().toISOString(), series_remaining: 0 });
         }
       }
       if (fresh.length) {
@@ -2290,6 +2378,7 @@ const LEGAL = {
         <li>확정된 상품은 국내 보유분 기준 <b>1~3영업일 내</b>, 일본 직수입 품목은 <b>최대 3주(통관 포함)</b> 안에 주문하신 배송지로 보내드립니다.</li>
       </ol>
       <p>· 본 서비스의 교환권은 만 19세 이상 성인만 구매·이용할 수 있습니다.</p>
+      <p><b>코드 사용기한</b> — 코드는 받은 시점부터 <b>72시간</b> 안에 사용해 주세요. 잔여 10장 이하일 때 발송되는 코드는 <b>24시간</b>입니다. 결제할 때 11장 이상이었더라도 코드 발송 시점에 따라 24시간이 적용될 수 있습니다. 기한이 지나면 코드는 중지되고 결제하신 금액을 환불해 드립니다.</p>
 
       <h3>2. 주문과 교환코드 연결</h3>
       <p>교환코드는 <b>주문을 확인한 뒤 그 주문에 맞춰 발급</b>됩니다. 코드를 받으셨다면 이미 주문과 연결된 상태이므로, 페이지에는 <b>코드만 입력</b>하시면 됩니다. 주문번호·수령인·연락처를 따로 입력하지 않습니다.</p>
@@ -2318,7 +2407,8 @@ const LEGAL = {
       · 일부만 사용한 경우 사용하지 않은 티켓 수량만큼 취소할 수 있습니다.<br>
       · <b>티켓을 열어 상품의 종류·등급이 확정된 뒤에는 단순 변심에 따른 취소·환불이 제한됩니다.</b><br>
       · 다만 <b>상품 하자·오배송·표시·광고와 다른 경우</b>는 관련 법령(공급받은 날부터 <b>3개월 이내</b> 또는 그 사실을 안 날·알 수 있었던 날부터 <b>30일 이내</b>)에 따라 정상적인 교환·환불이 가능합니다. 스마트스토어 톡톡으로 알려 주시면 확인 후 처리해 드립니다.</p>
-      <p><b>티켓이 먼저 소진된 경우</b> — 판매 마지막 구간에서 구매와 코드 입력 사이 시차로 실제 티켓이 먼저 소진되면, <b>사용하지 못한 코드는 스마트스토어를 통해 환불 처리</b>됩니다. 판매 코드와 실제 사용 수량이 맞지 않을 경우, <b>LAST 보너스 공정성을 위해 추가 코드가 발행·판매</b>될 수 있으며, 모든 구성이 소진되어 판이 종료된 후 사용되지 않은 코드는 <b>판매 채널을 통해 전액 환불</b> 처리됩니다.</p>
+      <p><b>티켓이 먼저 소진된 경우</b> — 판매 마지막 구간에서 구매와 코드 입력 사이 시차로 실제 티켓이 먼저 소진되면, <b>사용하지 못한 코드는 스마트스토어를 통해 환불 처리</b>됩니다. 모든 구성이 소진되어 판이 종료된 후 사용되지 않은 코드는 <b>판매 채널을 통해 전액 환불</b> 처리됩니다.</p>
+      <p><b>사용기한이 지난 경우</b> — 기한이 지난 코드는 중지되며 <b>미사용 회차</b>를 환불해 드립니다. 일부만 사용한 경우 이미 확정된 상품의 출고로 <b>배송비 4,000원은 유지</b>되고 미사용 회차 금액만 환불되며, <b>전부 미사용</b>이면 <b>배송비 포함 전액</b> 환불됩니다. 환불은 운영자가 스마트스토어 주문에서 직접 처리합니다.</p>
 
       <h3>5. 문의</h3>
       <p>네이버 스마트스토어 톡톡 또는 전자우편 <b>pokokuji.kr@gmail.com</b>으로 문의해 주세요. 주문 관련 문의는 주문번호를 함께 알려 주시면 더 빠르게 확인할 수 있습니다.</p>
@@ -2332,7 +2422,11 @@ const LEGAL = {
 
       <h3>Q. 티켓이 먼저 소진되면 어떻게 되나요?</h3>
       <p>판매 마지막 구간에서 구매와 코드 입력 사이 시차로 실제 티켓이 먼저 소진되면, <b>사용하지 못한 코드는 스마트스토어를 통해 환불 처리</b>됩니다. 주문 내역에서 취소·환불을 요청하시거나 스마트스토어 톡톡으로 알려 주세요.</p>
-      <p>판매 코드와 실제 사용 수량이 맞지 않을 경우, <b>LAST 보너스 공정성을 위해 추가 코드가 발행·판매</b>될 수 있습니다. 또한 모든 구성이 소진되어 판이 종료된 후 사용되지 않은 코드는 <b>판매 채널을 통해 전액 환불</b> 처리됩니다.</p>
+      <p>또한 모든 구성이 소진되어 판이 종료된 후 사용되지 않은 코드는 <b>판매 채널을 통해 전액 환불</b> 처리됩니다.</p>
+
+      <h3>Q. 코드 사용기한은 얼마나 되나요?</h3>
+      <p>코드는 <b>받은 시점부터 72시간</b> 안에 사용해 주세요. 시리즈 잔여가 <b>10장 이하</b>일 때 발송되는 코드는 <b>24시간</b>입니다. 결제할 때 11장 이상이었더라도 <b>코드 발송 시점</b>의 잔여 수량에 따라 24시간이 적용될 수 있습니다.</p>
+      <p>기한이 지나면 코드는 <b>중지</b>되고 결제하신 금액을 환불해 드립니다. 일부만 사용한 경우 <b>배송비 4,000원은 유지</b>되고 미사용 회차 금액만 환불되며, 전부 미사용이면 <b>배송비 포함 전액</b> 환불됩니다.</p>
 
       <h3>Q. 여러 명이 동시에 뽑으면 번호는 어떻게 되나요?</h3>
       <p>동시 접속 시 <b>먼저 완료한 분</b>께 해당 번호가 배정되며, <b>이미 완료된 번호</b>는 선택이 불가합니다. 같은 번호를 두 번 뽑을 수는 없습니다.</p>
@@ -2381,6 +2475,7 @@ const LEGAL = {
       <p>② <b>미사용 교환코드는 사용 전까지</b> 스마트스토어 주문에서 취소할 수 있습니다. 일부만 사용한 경우 사용하지 않은 티켓 수량만큼 취소할 수 있습니다. <b>티켓을 열어 상품의 종류·등급이 확정된 뒤에는 단순 변심에 따른 취소·환불이 제한됩니다.</b></p>
       <p>③ <b>상품 하자·오배송·표시·광고와 다른 경우</b>는 관련 법령(「전자상거래 등에서의 소비자보호에 관한 법률」 제17조 제3항 — 공급받은 날부터 <b>3개월 이내</b> 또는 그 사실을 안 날·알 수 있었던 날부터 <b>30일 이내</b>)에 따라 정상적인 교환·환불이 가능합니다. 스마트스토어 톡톡으로 알려 주시면 확인 후 처리해 드립니다.</p>
       <p>④ 시리즈의 준비 수량이 모두 소진되면 남은 코드는 사용할 수 없으며, 이 경우 사용하지 않은 티켓 수량만큼 스마트스토어 주문에서 환불해 드립니다.</p>
+      <p>⑤ <b>교환코드의 사용기한</b>은 발급 시점부터 <b>72시간</b>입니다. 발급 시점에 해당 시리즈의 잔여 티켓이 <b>10장 이하</b>이면 <b>24시간</b>이 적용되며, 결제 시점이 아니라 <b>코드 발송 시점</b>의 잔여 수량을 기준으로 합니다. 기한이 지난 코드는 사용이 중지되고 <b>미사용 회차</b>가 환불됩니다. 일부만 사용한 경우 <b>배송비 4,000원은 유지</b>되고 미사용 회차 금액만 환불되며, 전부 미사용이면 <b>배송비 포함 전액</b> 환불됩니다.</p>
 
       <h3>제4조 (마지막 10장 대기열)</h3>
       <p>① 한 시리즈의 잔여 티켓이 <b>10장 이하</b>가 되면 운영자는 해당 시리즈에 순번 대기열을 적용합니다. 잔여 티켓이 11장 이상일 때는 대기열 없이 바로 티켓을 선택할 수 있습니다.</p>
@@ -2388,6 +2483,7 @@ const LEGAL = {
       <p>③ <b>교환코드 1개당 대기열 1자리</b>가 배정됩니다. 같은 교환코드로 여러 기기·브라우저에서 동시에 대기열에 참여할 수 없습니다.</p>
       <p>④ 대기 화면이 <b>5분 이상 응답하지 않으면</b>(브라우저 종료 등) 해당 대기 자리는 만료될 수 있습니다.</p>
       <p>⑤ <b>대기 중에는 교환코드가 소비되지 않습니다.</b> 선택 시간(2분)이 지나 차례가 다음 이용자에게 넘어가도 교환코드는 그대로 유지되며, 다시 대기열에 참여하면 맨 뒤 순번부터 시작합니다.</p>
+      <p>⑥ 사용기한이 임박한 때에 대기열에 참여한 경우, 이미 부여된 1순위의 <b>2분</b> 선택 시간은 사용기한과 관계없이 보장됩니다.</p>
 
       <h3>제5조 (라스트원상)</h3>
       <p>한 박스의 마지막 티켓을 연 분께 라스트원상 1점을 추가로 발송합니다. 지급 기준은 <b>스마트스토어 결제 순서가 아니라 페이지에서의 실제 티켓 사용 순서</b>입니다.</p>
@@ -2579,8 +2675,9 @@ const ADM_QTY_MAX = 50;
 let admMode = "one";                        // one: 1장 = 1코드 · multi: 코드 1개에 여러 회
 let admCount = 3;                           // multi 모드 횟수
 let admQty = 1;                             // one 모드 장수
-let lastIssued = null;                      // { mode, codes[], sid, tickets, buyer, order }
+let lastIssued = null;                      // { mode, codes[], sid, tickets, buyer, order, expiresAt, hours }
 let adminBusy = false;
+let admSeriesInfo = [];                     // ck_admin_stats 의 series — 발급 가능 수량 안내용
 
 function adminPinLoad() { try { return sessionStorage.getItem(ADMIN_KEY) || null; } catch (e) { return null; } }
 function adminPinSave(p) { try { sessionStorage.setItem(ADMIN_KEY, p); } catch (e) {} }
@@ -2665,11 +2762,14 @@ async function bootAdmin() {
     $$("#adminTabs .atab").forEach(x => x.classList.toggle("on", x.dataset.tab === adminTab));
     $("#panelDraws").hidden = adminTab !== "draws";
     $("#panelCodes").hidden = adminTab !== "codes";
+    $("#panelExpiry").hidden = adminTab !== "expiry";
     if (adminTab === "codes") loadCodes();
+    if (adminTab === "expiry") { loadExpiry(); renderStats(); }
   });
   $("#btnCodeSearch").addEventListener("click", () => { codeQuery = $("#codeQ").value.trim(); loadCodes(); });
   $("#codeQ").addEventListener("keydown", e => { if (e.key === "Enter") { codeQuery = $("#codeQ").value.trim(); loadCodes(); } });
   $("#drawList").addEventListener("click", onDrawListClick);
+  $("#panelExpiry").addEventListener("click", onExpiryClick);
 }
 
 async function tryEnter() {
@@ -2692,18 +2792,39 @@ async function tryEnter() {
 async function renderAdmin() {
   await Promise.all([renderStats(), renderAdmPickers(), renderDraws()]);
   if (adminTab === "codes") loadCodes();
+  if (adminTab === "expiry") loadExpiry();
 }
 
 async function renderStats() {
   try {
     const s = await adminCall("ck_admin_stats", {});
+    admSeriesInfo = Array.isArray(s.series) ? s.series : [];
+    const soon = Number(s.expiring_soon) || 0;
+    const pend = Number(s.expired_pending) || 0;
     $("#admStats").innerHTML = `
       <div class="stat"><b>${s.issued_week}</b><span>이번 주 발급</span></div>
       <div class="stat hot"><b>${s.draws_today}</b><span>오늘 당첨</span></div>
-      <div class="stat"><b>${s.ship_pending}</b><span>발송 전</span></div>`;
+      <div class="stat"><b>${s.ship_pending}</b><span>발송 전</span></div>
+      <div class="stat${soon ? " warn" : ""}"><b>${soon}</b><span>곧 만료</span></div>
+      <div class="stat${pend ? " urgent" : ""}"><b>${pend}</b><span>만료·환불 대기</span></div>`;
+    const ct = $("#expiryCt");
+    if (ct) { ct.textContent = pend ? String(pend) : ""; ct.hidden = !pend; }
+    renderAdmAvail();
   } catch (e) {
     if (String(e.message) === "bad_pin") onBadPin();
   }
+}
+
+/* 선택한 시리즈의 발급 가능 잔여 수량 — 남은 티켓에서 미사용 코드 예약분을 뺀 값 */
+function renderAdmAvail() {
+  const el = $("#admAvail");
+  if (!el) return;
+  const info = admSeriesInfo.find(x => x.id === admSid);
+  if (!info) { el.hidden = true; el.innerHTML = ""; return; }
+  el.hidden = false;
+  el.innerHTML = `<b>발급 가능 ${fmt(info.available)}장</b>`
+    + `<span>남은 티켓 ${fmt(info.remaining)} · 미사용 코드 예약 ${fmt(info.reserved)}</span>`;
+  el.classList.toggle("none", Number(info.available) <= 0);
 }
 
 function renderAdmPickers() {
@@ -2738,6 +2859,7 @@ function renderAdmPickers() {
 
   $("#btnIssue").textContent = issuePlanText();
 
+  renderAdmAvail();
   if (lastIssued) renderIssued();
 }
 
@@ -2810,33 +2932,43 @@ async function issueCode() {
   const tickets = one ? 1 : admCount;
   const buyer = $("#admBuyer").value.trim();
   const order = $("#admOrder").value.trim();
-  const codes = [];
+
+  /* 발급 전에 화면에서 한 번 더 막는다 (서버도 ck_admin_issue 에서 같은 기준으로 검사한다) */
+  const info = admSeriesInfo.find(x => x.id === admSid);
+  const need = qty * tickets;
+  if (info && need > Number(info.available)) {
+    toast(`발급 가능 수량을 넘었어요 · 지금 ${fmt(info.available)}장까지 발급할 수 있어요`);
+    return;
+  }
 
   btn.disabled = true;
   btn.textContent = "발급 중…";
   try {
-    for (let i = 0; i < qty; i++) {
-      if (qty > 1) btn.textContent = `발급 중… ${i + 1}/${qty}`;
-      const res = await adminCall("ck_admin_issue", {
-        p_series: admSid, p_tickets: tickets, p_buyer: buyer, p_order: order
-      });
-      if (!res || !res.ok) throw new Error("issue_failed");
-      codes.push(res.code);
+    const res = await adminCall("ck_admin_issue", {
+      p_series: admSid, p_tickets: tickets, p_buyer: buyer, p_order: order, p_count: qty
+    });
+    if (!res || !res.ok) {
+      if (res && res.reason === "over_capacity") {
+        throw new Error(`over_capacity:${res.available}`);
+      }
+      throw new Error("issue_failed");
     }
-    lastIssued = { mode: one ? "one" : "multi", codes, sid: admSid, tickets, buyer, order };
+    const codes = Array.isArray(res.codes) ? res.codes : [res.code];
+    lastIssued = { mode: one ? "one" : "multi", codes, sid: admSid, tickets, buyer, order,
+                   expiresAt: res.expires_at || null, hours: Number(res.expires_hours) || 0 };
     $("#admBuyer").value = "";
     $("#admOrder").value = "";
     renderIssued();
     $("#issued").scrollIntoView({ behavior: "smooth", block: "nearest" });
-    toast(codes.length > 1 ? `1장짜리 코드 ${codes.length}개를 발급했어요` : "교환코드를 발급했어요");
+    toast(codes.length > 1
+      ? `1장짜리 코드 ${codes.length}개를 발급했어요 · 사용기한 ${lastIssued.hours}시간`
+      : `교환코드를 발급했어요 · 사용기한 ${lastIssued.hours}시간`);
     renderStats();
   } catch (e) {
     if (String(e.message) === "bad_pin") { onBadPin(); }
-    else if (codes.length) {
-      // 일부만 발급된 경우에도 이미 받은 코드는 그대로 보여 줍니다.
-      lastIssued = { mode: one ? "one" : "multi", codes, sid: admSid, tickets, buyer, order };
-      renderIssued();
-      toast(`${codes.length}개는 발급됐고 나머지는 실패했어요. 다시 시도해 주세요`);
+    else if (String(e.message).startsWith("over_capacity:")) {
+      const left = String(e.message).split(":")[1];
+      toast(`발급 가능 수량을 넘었어요 · 지금 ${fmt(left)}장까지 발급할 수 있어요`);
       renderStats();
     } else {
       toast(errText(e));
@@ -2860,20 +2992,24 @@ function msgText(rec) {
   const vol = s ? s.vol : "";
   const short = s ? s.short : "";
   const codes = rec.codes || [];
-  const tail = `\n\n번호를 골라 티켓을 뜯으면 당첨 상품이 바로 확정되고,\n뽑은 상품은 국내 보유분은 ${CONFIG.shipDays} 내, 일본 직수입 품목은 최대 3주(통관 포함) 안에 출고됩니다.`;
+  /* 사용기한 — 발급 응답의 expires_at 을 KST 날짜·시각으로 그대로 넣는다 */
+  const exp = rec.expiresAt
+    ? `\n사용기한  ${fmtExpiry(rec.expiresAt)}까지` + (rec.hours ? ` (${rec.hours}시간)` : "")
+    : "";
+  const foot = `\n\n번호를 골라 티켓을 뜯으면 당첨 상품이 바로 확정되고,\n뽑은 상품은 국내 보유분은 ${CONFIG.shipDays} 내, 일본 직수입 품목은 최대 3주(통관 포함) 안에 출고됩니다.`;
 
   if (rec.mode === "one") {
     const many = codes.length > 1;
     const head = `[${CONFIG.operator}] 교환코드${many ? " " + codes.length + "개" : ""}가 도착했어요\n\n`
-      + `${vol}탄 ${short} · 1장 = 1코드${many ? ` (${codes.length}개)` : ""}\n`
-      + `아래 주소를 열면 코드가 자동으로 입력됩니다.\n\n`
+      + `${vol}탄 ${short} · 1장 = 1코드${many ? ` (${codes.length}개)` : ""}` + exp
+      + `\n\n아래 주소를 열면 코드가 자동으로 입력됩니다.\n\n`
       + (many ? urlListText(rec) : "▶ " + urlFor(codes[0] || ""));
-    return head + tail;
+    return head + foot;
   }
 
   const code = codes[0] || "";
-  return `[${CONFIG.operator}] 교환코드가 도착했어요\n\n${vol}탄 ${short} · ${rec.tickets}회\n코드  ${code}\n\n`
-    + `아래 주소를 열면 코드가 자동으로 입력됩니다.\n▶ ${urlFor(code)}` + tail;
+  return `[${CONFIG.operator}] 교환코드가 도착했어요\n\n${vol}탄 ${short} · ${rec.tickets}회\n코드  ${code}` + exp
+    + `\n\n아래 주소를 열면 코드가 자동으로 입력됩니다.\n▶ ${urlFor(code)}` + foot;
 }
 
 function renderIssued() {
@@ -2887,7 +3023,8 @@ function renderIssued() {
   const many = one && codes.length > 1;
 
   $("#issuedTitle").textContent = many ? `발급 완료 · ${codes.length}장` : "발급 완료";
-  $("#issuedMeta").textContent = (s ? `${s.vol}탄 ${s.short} · ` : "") + (one ? "1장 = 1코드" : `${lastIssued.tickets}회`);
+  $("#issuedMeta").textContent = (s ? `${s.vol}탄 ${s.short} · ` : "") + (one ? "1장 = 1코드" : `${lastIssued.tickets}회`)
+    + (lastIssued.expiresAt ? ` · 사용기한 ${fmtExpiry(lastIssued.expiresAt)} (${lastIssued.hours}시간)` : "");
 
   const codeEl = $("#issuedCode");
   codeEl.hidden = many;
@@ -2922,9 +3059,12 @@ async function loadCodes() {
     }
     wrap.innerHTML = rows.map(c => {
       const done = c.used >= c.tickets;
+      const exp = c.expires_at
+        ? `<span class="expchip${c.expired ? " over" : ""}">${c.expired ? "만료" : "~" + fmtExpiry(c.expires_at)}</span>`
+        : "";
       return `<div class="drawitem codeitem">
         <div class="d-mid">
-          <div class="d-top"><code class="ccode">${esc(c.code)}</code><b class="cuse${done ? " done" : ""}">${c.used}/${c.tickets}회</b></div>
+          <div class="d-top"><code class="ccode">${esc(c.code)}</code><b class="cuse${done ? " done" : ""}">${c.used}/${c.tickets}회</b>${exp}</div>
           <div class="d-sub"><span>${c.series_vol}탄 ${esc(c.series_short)} · ${esc(c.buyer_name || "메모 없음")}</span><span>${esc(c.shop_order_no || "주문번호 없음")} · ${timeLabel(c.created_at)}</span></div>
         </div>
         <div class="rowbtns">
@@ -2938,6 +3078,78 @@ async function loadCodes() {
   } catch (e) {
     if (String(e.message) === "bad_pin") onBadPin();
     else wrap.innerHTML = `<div class="empty">${esc(errText(e))}</div>`;
+  }
+}
+
+/* ---------------- 관리자 — 곧 만료 / 만료·환불 대기 ---------------- */
+async function loadExpiry() {
+  const soonEl = $("#soonList"), pendEl = $("#pendList"), refEl = $("#refundList");
+  if (!soonEl || !pendEl || !refEl) return;
+  [soonEl, pendEl, refEl].forEach(el => { el.innerHTML = `<div class="empty">불러오는 중…</div>`; });
+  try {
+    const res = await adminCall("ck_admin_expiring", {});
+    const soon = res.soon || [];
+    const pend = res.expired_pending || [];
+    const refd = res.refunded || [];
+    $("#soonCt").textContent = `${soon.length}건`;
+    $("#pendCt").textContent = `${pend.length}건`;
+    $("#refundCt").textContent = `${refd.length}건`;
+    const ct = $("#expiryCt");
+    if (ct) { ct.textContent = pend.length ? String(pend.length) : ""; ct.hidden = !pend.length; }
+    soonEl.innerHTML = soon.length
+      ? soon.map(c => expiryRow(c, "soon")).join("")
+      : `<div class="empty">24시간 안에 만료되는 코드가 없어요.</div>`;
+    pendEl.innerHTML = pend.length
+      ? pend.map(c => expiryRow(c, "pending")).join("")
+      : `<div class="empty">만료·환불 대기 코드가 없어요.</div>`;
+    refEl.innerHTML = refd.length
+      ? refd.map(c => expiryRow(c, "refunded")).join("")
+      : `<div class="empty">환불 완료로 체크한 코드가 없어요.</div>`;
+  } catch (e) {
+    if (String(e.message) === "bad_pin") onBadPin();
+    else [soonEl, pendEl, refEl].forEach(el => { el.innerHTML = `<div class="empty">${esc(errText(e))}</div>`; });
+  }
+}
+
+function expiryRow(c, kind) {
+  const left = Number(c.refundable_count) || 0;
+  const when = c.expires_at ? fmtExpiry(c.expires_at) : "—";
+  const sub = kind === "soon"
+    ? `사용기한 ${when} · ${remainText(c.expires_at)}`
+    : (kind === "refunded"
+        ? `사용기한 ${when} · 환불 완료 ${c.refund_done_at ? timeLabel(c.refund_done_at) : ""}`
+        : `사용기한 ${when} · 기한 지남`);
+  const badge = `<span class="expbadge${kind === "pending" ? " over" : ""}">환불 대상 ${left}회</span>`;
+  const btn = kind === "soon"
+    ? ""
+    : (kind === "refunded"
+        ? `<button class="shipbtn done" data-refund="${esc(c.code)}" data-to="false" type="button">환불 취소</button>`
+        : `<button class="shipbtn" data-refund="${esc(c.code)}" data-to="true" type="button">환불 완료</button>`);
+  return `<div class="drawitem">
+    <div class="d-mid">
+      <div class="d-top"><code class="ccode">${esc(c.code)}</code><b class="cuse">${c.used}/${c.tickets}회</b>${badge}</div>
+      <div class="d-sub"><span>${c.series_vol}탄 ${esc(c.series_short)} · ${esc(c.buyer_name || "메모 없음")}</span><span>${esc(c.shop_order_no || "주문번호 없음")} · ${sub}</span></div>
+    </div>${btn}</div>`;
+}
+
+async function onExpiryClick(e) {
+  const b = e.target.closest("[data-refund]");
+  if (!b || adminBusy) return;
+  adminBusy = true;
+  const done = b.dataset.to === "true";
+  b.disabled = true;
+  try {
+    const res = await adminCall("ck_admin_set_refund", { p_code: b.dataset.refund, p_done: done });
+    if (!res || !res.ok) throw new Error((res && res.reason) || "refund_failed");
+    toast(done ? "환불 완료로 체크했어요" : "환불 완료 체크를 해제했어요");
+    await loadExpiry();
+    renderStats();
+  } catch (err) {
+    if (String(err.message) === "bad_pin") onBadPin();
+    else toast(errText(err));
+    b.disabled = false;
+  } finally {
+    adminBusy = false;
   }
 }
 
@@ -3192,6 +3404,9 @@ async function bootCustomer() {
 
   // 1순위 2분 카운트다운
   setInterval(tickTurn, 250);
+
+  // 사용기한 남은 시간 (1초)
+  setInterval(tickExpiry, 1000);
 
   // 탭을 닫거나 다른 곳으로 갈 때, 남은 티켓이 없으면 자리를 비워 다음 사람을 올린다
   window.addEventListener("pagehide", () => {

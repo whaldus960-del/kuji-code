@@ -384,6 +384,12 @@ h1 em{font-style:normal;color:var(--blue)}
 .code-msg.ok{background:#eef8f4;color:#20705a;border:1px solid #d9f0e8}
 .code-msg.err{background:#fff2f3;color:#b03a48;border:1px solid #fbe0e3}
 .code-msg.info{background:#f2f6ff;color:#2b46b8;border:1px solid #dfe8ff}
+.code-msg .msg-sub{display:block;margin-top:3px;font-style:normal;font-size:9px;font-weight:700;opacity:.82}
+.code-msg .msg-link{
+  flex:0 0 auto;margin-left:auto;align-self:center;height:26px;padding:0 9px;border-radius:7px;
+  border:1px solid #f3c9ce;background:#fff;color:#b03a48;font-size:8.5px;font-weight:800;white-space:nowrap;
+}
+.code-msg .msg-link:active{transform:scale(.98)}
 
 /* 교환코드 모달 — 전체 메시지 붙여넣기(상단) · 입력칸 · 코드 추가(입력칸 바로 아래) */
 .code .pastebtn{margin-top:9px}
@@ -589,6 +595,18 @@ h1 em{font-style:normal;color:var(--blue)}
   background:repeating-linear-gradient(90deg,#0e1524 0 1.3px,transparent 1.3px 2.8px,#0e1524 2.8px 3.8px,transparent 3.8px 6px);
 }
 .tk .no{font-size:8.5px;font-weight:800;color:var(--ink2);letter-spacing:.09em;font-variant-numeric:tabular-nums}
+/* 사용기한 — 티켓 카드 안, 코드 줄 아래 */
+.tk-exp{
+  display:flex;align-items:center;flex-wrap:wrap;gap:5px;
+  margin:9px 0 0;padding-top:8px;border-top:1px dashed #e4e9f1;
+  font-size:8.5px;color:var(--ink3);letter-spacing:-.01em;font-variant-numeric:tabular-nums;
+}
+.tk-exp i{font-style:normal;font-size:9.5px;line-height:1;opacity:.8}
+.tk-exp .k{font-weight:800;color:var(--ink2)}
+.tk-exp b{font-weight:800;color:var(--ink)}
+.tk-exp em{margin-left:auto;font-style:normal;font-weight:800;color:var(--blue)}
+.tk-exp.soon em{color:#b26b1e}
+.tk-exp.over b,.tk-exp.over em{color:#b03a48}
 
 .pickhead{display:flex;align-items:center;justify-content:space-between;margin:14px 0 0}
 .pickhead .l{font-size:10.5px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:6px}
@@ -1039,6 +1057,22 @@ h1 em{font-style:normal;color:var(--blue)}
 .stats .stat span{display:block;font-size:8.5px;color:var(--ink3);margin-top:2px}
 .stats .stat.hot{border-color:#cfd9ff;background:linear-gradient(160deg,#f2f5ff,#fff)}
 .stats .stat.hot b{color:var(--blue)}
+.stats .stat.warn{border-color:#f6e2c4;background:linear-gradient(160deg,#fff8ec,#fff)}
+.stats .stat.warn b{color:#b26b1e}
+.stats .stat.urgent{border-color:#fadfe2;background:linear-gradient(160deg,#fff4f5,#fff)}
+.stats .stat.urgent b{color:#b03a48}
+
+/* 발급 폼 — 시리즈별 발급 가능 잔여 수량 */
+.adm-avail{
+  display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin:8px 0 0;
+  padding:7px 9px;border-radius:8px;background:#f4f7ff;border:1px solid #e2e9fb;
+}
+.adm-avail b{font-size:10.5px;font-weight:900;color:var(--blue-d);letter-spacing:-.02em}
+.adm-avail span{font-size:8.5px;color:var(--ink3)}
+.adm-avail.none{background:#fff4f5;border-color:#fadfe2}
+.adm-avail.none b{color:#b03a48}
+.adm-note{font-size:8.5px;color:var(--ink3);line-height:1.6;margin:-4px 0 8px;word-break:keep-all}
+.adm-note b{color:var(--ink2);font-weight:800}
 
 .panel{
   background:#fff;border:1px solid var(--line);border-radius:14px;
@@ -1117,6 +1151,11 @@ h1 em{font-style:normal;color:var(--blue)}
   font-size:10.5px;font-weight:800;color:var(--ink3);
 }
 .atab.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.atab-badge{
+  display:inline-block;margin-left:4px;min-width:15px;height:15px;padding:0 4px;border-radius:999px;
+  background:#b03a48;color:#fff;font-size:8px;font-weight:900;line-height:15px;letter-spacing:0;
+}
+.atab.on .atab-badge{background:#fff;color:var(--ink)}
 .filters{display:flex;gap:6px;margin-bottom:10px}
 .filter{
   height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line);
@@ -1151,6 +1190,16 @@ h1 em{font-style:normal;color:var(--blue)}
 .ccode{font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--ink)}
 .cuse{font-size:9px;font-weight:800;color:var(--blue)}
 .cuse.done{color:var(--ink3)}
+.expbadge{
+  font-size:7.5px;font-weight:800;padding:2px 5px;border-radius:5px;white-space:nowrap;
+  background:#fff8ec;color:#b26b1e;border:1px solid #f6e2c4;
+}
+.expbadge.over{background:#fff2f3;color:#b03a48;border-color:#fadfe2}
+.expchip{
+  font-size:7.5px;font-weight:800;padding:2px 5px;border-radius:5px;white-space:nowrap;
+  background:#f2f6ff;color:#2b46b8;border:1px solid #dfe8ff;
+}
+.expchip.over{background:#fff2f3;color:#b03a48;border-color:#fadfe2}
 .empty{padding:18px 10px;text-align:center;font-size:9.5px;color:var(--ink3);line-height:1.6}
 .admin-foot{text-align:center;font-size:8px;color:var(--ink3);margin:16px 0 0;line-height:1.6}
 
