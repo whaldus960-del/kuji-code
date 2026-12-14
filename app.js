@@ -7,11 +7,12 @@
 
 const CONFIG = {
   supabaseUrl: "https://upkwqbooknasjqdjmjhb.supabase.co",
+  version: "1.0",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
   operator: "포코코드",
   appUrl: "https://code.pokokuji.kr/",
   shipDays: "1~3영업일",
-  shipText: "국내 1~3영업일 · 직수입 최대 3주"
+  shipText: "국내 보유분 영업일 1~3일 · 직수입 최대 3주"
 };
 
 const GRADE_COLOR = {
@@ -25,6 +26,8 @@ const GRADE_COLOR = {
   W: "#8a7b6b", X: "#5b8fb9", Y: "#6f8fbf", Z: "#8b93b5"
 };
 const isSpGrade = g => /^SP\d+$/.test(String(g));
+/* 교환코드 입력 모달의 목적 — "use" 새 코드로 뽑기 / "lookup" 「내 뽑기」 결과 확인 */
+let codeMode = "use";
 
 /* ---------------- helpers ---------------- */
 const $ = (sel, root) => (root || document).querySelector(sel);
@@ -126,6 +129,45 @@ function errText(e) {
   if (/too_many_attempts/.test(m)) return "비밀번호를 여러 번 틀렸어요. 10분 뒤에 다시 시도해 주세요.";
   if (/timeout|Failed to fetch|NetworkError|Load failed/i.test(m)) return "연결이 잠시 불안정해요. 인터넷을 확인하고 다시 시도해 주세요.";
   return "처리 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.";
+}
+
+/* 사용기한 만료·환불 안내 — 화면·약관·FAQ가 같은 문장을 쓴다 */
+const REFUND_SHORT = "기한이 지나면 코드가 중지되고 미사용 회차가 환불됩니다.";
+const REFUND_FULL = "사용기한이 지나면 코드가 중지되며, 배송비를 포함한 결제금액 전액을 환불해 드립니다.";
+const REFUND_PART = "이미 확정된 상품은 정상 출고되며, 배송비 4,000원은 유지되고 미사용 회차 금액만 환불해 드립니다.";
+function refundTxt(used) { return Number(used) > 0 ? REFUND_PART : REFUND_FULL; }
+/* 발급 단위 — 이용안내·FAQ·약관·관리자 발송 문구가 같은 문장을 쓴다 */
+const ISSUE_UNIT_TXT = "구매 수량 1개당 상품 확인 코드 1개가 발송됩니다. 여러 개를 구매하신 경우 구매 수량과 같은 개수의 코드가 발송됩니다.";
+
+/* ---------------- 교환코드 주소(#code=) ----------------
+   전용 링크는 https://code.pokokuji.kr/#code=POKO-XXXX-XXXX 형식을 쓴다.
+   해시는 서버 요청·리퍼러·OG 미리보기에 실리지 않아 코드가 밖으로 새지 않는다.
+   옛 ?code= 링크도 읽어 주되, 읽는 즉시 주소에서 지운다. */
+function readCodeParam() {
+  const hash = String(location.hash || "").replace(/^#/, "");
+  let raw = "";
+  if (hash) {
+    try { raw = new URLSearchParams(hash).get("code") || ""; } catch (e) { raw = ""; }
+  }
+  if (!raw) raw = params.get("code") || "";
+  return raw ? normalize(raw) : "";
+}
+function stripCodeFromUrl() {
+  try {
+    const u = new URL(location.href);
+    let changed = false;
+    if (u.searchParams.has("code")) {
+      u.searchParams.delete("code");
+      changed = true;
+    }
+    if (/^#code=/i.test(u.hash)) {
+      u.hash = "";
+      changed = true;
+    }
+    if (changed) {
+      history.replaceState(history.state || { view: "home" }, "", u.pathname + (u.search || "") + (u.hash || ""));
+    }
+  } catch (e) { /* 주소를 못 바꿔도 화면은 그대로 진행 */ }
 }
 
 /* ---------------- state ---------------- */
@@ -808,19 +850,22 @@ function renderStage() {
     ? (r.multi > 1 ? `${r.codes[0]} +${r.multi - 1}` : r.code)
     : "POKO-••••-••••";
   $("#tkNo").textContent = r
-    ? `No. ${pad2(Math.min(r.used + 1, r.tickets))} / ${pad2(r.tickets)}`
-    : (s ? `No. — / ${pad2(Number(s.total) || 0)}` : "No. — / —");
+    ? `${Math.min(r.used + 1, r.tickets)}회차 / ${r.tickets}회`
+    : "— / —";
 
-  /* 사용기한 — 코드를 확인한 뒤 티켓 카드 아래에 날짜·시각(KST)과 남은 시간을 보여 준다 */
+  /* 사용기한 — 코드를 확인한 뒤 티켓 카드 아래에 날짜·시각(KST)과 남은 시간을 보여 준다.
+     모든 회차를 다 쓴 코드는 남은 시간 대신 '사용 완료'로 표시한다. */
   const expEl = $("#tkExp");
   if (expEl) {
-    expEl.hidden = !(r && r.expires_at);
-    if (r && r.expires_at) {
-      $("#tkExpWhen").textContent = fmtExpiry(r.expires_at);
-      const left = remainText(r.expires_at);
-      $("#tkExpLeft").textContent = left;
-      expEl.classList.toggle("over", isExpired(r));
-      expEl.classList.toggle("soon", !isExpired(r) && new Date(r.expires_at).getTime() - Date.now() <= 6 * 3600 * 1000);
+    const usedUp = !!(r && (Number(r.left) || 0) <= 0);
+    expEl.hidden = !(r && (r.expires_at || usedUp));
+    if (r && (r.expires_at || usedUp)) {
+      const k = $("#tkExp .k");
+      if (k) k.textContent = usedUp ? "상태" : "사용기한";
+      $("#tkExpWhen").textContent = usedUp ? "사용 완료" : fmtExpiry(r.expires_at);
+      $("#tkExpLeft").textContent = usedUp ? "" : remainText(r.expires_at);
+      expEl.classList.toggle("over", usedUp || isExpired(r));
+      expEl.classList.toggle("soon", !usedUp && !isExpired(r) && new Date(r.expires_at).getTime() - Date.now() <= 6 * 3600 * 1000);
     }
   }
 
@@ -871,11 +916,11 @@ function renderStage() {
   } else if (mode === "used") {
     tx.textContent = "코드 사용 완료";
     ct.textContent = "0회";
-    hint.textContent = "이 코드는 모든 횟수를 사용했어요";
+    hint.textContent = "이 코드는 모든 횟수를 사용했어요 · 다음 코드를 넣으면 이어서 뽑을 수 있어요";
   } else if (mode === "expired") {
     tx.textContent = "사용기한 만료";
     ct.textContent = "중지";
-    hint.innerHTML = `사용기한이 지나 코드가 중지되었어요. <b>결제하신 금액은 환불 처리됩니다.</b>`;
+    hint.innerHTML = `사용기한이 지나 코드가 중지되었어요. <b>${refundTxt(r.used)}</b>`;
   } else if (mode === "soldout") {
     tx.textContent = "시리즈 완판";
     hint.textContent = "준비된 수량이 모두 소진되었어요";
@@ -900,6 +945,9 @@ function renderStage() {
     }
   }
   if (canPick && !state.pick && state.agree) label.innerHTML = `선택 <b>—</b>`;
+  /* 모든 회차를 쓴 코드 — 남은 코드를 바로 넣는 버튼을 보여 준다 */
+  const nextBtn = $("#btnNextCode");
+  if (nextBtn) nextBtn.hidden = mode !== "used";
   renderQueueCard();
   updatePickBar();
 }
@@ -980,16 +1028,133 @@ function renderHistory(res) {
       ? `<img src="${esc(thumbSrc(raw))}" data-fb="${esc(raw)}" alt="" loading="lazy">`
       : "";
     const when = d.drawn_at ? timeLabel(d.drawn_at) : "";
-    return `<div class="hit${isLast ? " last" : ""}">
+    return `<div class="hit${isLast ? " last" : ""}" data-i="${drawn.indexOf(d)}" role="button" tabindex="0" aria-label="${esc(d.prize_name || "")} 결과 다시 보기·이미지 저장">
       <span class="hit-g ${cls}">${gt}</span>
       <span class="hit-img">${img}</span>
       <span class="hit-tx"><b>${esc(d.prize_name || "")}</b><span>${d.ticket_no ? `No.${d.ticket_no}` : "LAST 보너스"}${when ? " · " + esc(when) : ""}</span></span>
+      <span class="hit-go" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg>
+      </span>
     </div>`;
   }).join("");
   $$("#histList img").forEach(im => im.addEventListener("error", () => {
     const fb = im.dataset.fb;
     if (fb && im.src !== fb) { im.src = fb; }
   }, { once: true }));
+  /* 목록의 결과를 누르면 그 결과를 결과 모달로 다시 열어 준다 — 거기서 이미지 저장 */
+  $$("#histList .hit").forEach(el => {
+    const open = () => openHistoryItem(drawn[Number(el.dataset.i)], res);
+    el.addEventListener("click", open);
+    el.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+    });
+  });
+}
+
+/* 다시 보기 목록의 한 줄 → 결과 모달 재열람 (결과 이미지 저장 버튼 그대로 사용) */
+function openHistoryItem(d, res) {
+  if (!d || !res) return;
+  const item = {
+    code: res.code,
+    series_id: res.series_id,
+    series_vol: res.series_vol,
+    series_short: res.series_short,
+    grade: d.grade,
+    name: d.prize_name,
+    img: d.img_url || "",
+    ticket_no: d.ticket_no || null,
+    left: 0,
+    series_remaining: 0,
+    bonus: null,
+    fromHistory: true
+  };
+  if (!$("#histModal").hidden) closeModal($("#histModal"));
+  showResult(item);
+}
+
+/* ---------------- 내 뽑기 — 이 기기에 남기는 당첨 기록 ----------------
+   「내 뽑기」 메뉴를 눌렀을 때 네트워크를 기다리지 않고 바로 보여 주려고,
+   이 기기에서 뽑은 결과를 localStorage 에 남긴다. 서버 기록(ck_code_results)이
+   더 정확하므로, 여기 기록은 화면을 빨리 열고 오프라인에서도 보여 주는 용도다. */
+const RESULTS_KEY = "kujicode.results.v1";
+const RESULTS_MAX = 60;
+function localResults() {
+  try {
+    const a = JSON.parse(localStorage.getItem(RESULTS_KEY) || "[]");
+    return Array.isArray(a) ? a.filter(r => r && r.code && r.prize_name) : [];
+  } catch (e) { return []; }
+}
+function rememberResult(res) {
+  if (!res || res.fromHistory || !res.code) return;
+  try {
+    const list = localResults();
+    const rec = {
+      code: res.code,
+      series_id: res.series_id || "",
+      series_vol: res.series_vol || 0,
+      series_short: res.series_short || "",
+      ticket_no: res.ticket_no || null,
+      grade: res.grade || "",
+      prize_name: res.name || res.prize_name || "",
+      img_url: res.img || "",
+      is_last: res.grade === "last",
+      drawn_at: new Date().toISOString()
+    };
+    const key = r => `${r.code}|${r.ticket_no || ""}|${r.grade}|${r.prize_name}`;
+    const seen = new Set(list.map(key));
+    if (!seen.has(key(rec))) list.push(rec);
+    try { localStorage.setItem(RESULTS_KEY, JSON.stringify(list.slice(-RESULTS_MAX))); } catch (e) {}
+  } catch (e) {}
+}
+/* 코드(없으면 가장 최근 코드)의 기록을 renderHistory 가 쓰는 모양으로 */
+function localHistoryFor(code) {
+  const all = localResults();
+  if (!all.length) return null;
+  const target = code || all[all.length - 1].code;
+  const rows = all.filter(r => r.code === target);
+  if (!rows.length) return null;
+  const last = rows[rows.length - 1];
+  return {
+    code: target,
+    series_id: last.series_id,
+    series_vol: last.series_vol,
+    series_short: last.series_short,
+    drawn: rows.map(r => ({
+      ticket_no: r.ticket_no, grade: r.grade, prize_name: r.prize_name,
+      img_url: r.img_url, is_last: !!r.is_last, drawn_at: r.drawn_at
+    }))
+  };
+}
+/* 코드 하나의 결과 열기 — 이 기기 기록을 먼저 보여 주고, 없으면 서버 기록을 본다 */
+async function openHistoryFor(code) {
+  const local = localHistoryFor(code);
+  if (local) {
+    renderHistory(local);
+    if (!$("#codeModal").hidden) closeCodeModal();
+    openModal($("#histModal"));
+    const list = $("#histList");
+    if (list) list.scrollTop = 0;
+    return true;
+  }
+  return showCodeHistory(code);
+}
+/* 「내 뽑기」 메뉴 — 저장된 결과 → 서버 기록 → 코드 입력(조회) 순으로 안내 */
+async function openMyDraw() {
+  const used = usedCodes();
+  const latest = used.length ? used[used.length - 1] : null;
+  const local = localHistoryFor(latest);
+  if (local) {
+    renderHistory(local);
+    openModal($("#histModal"));
+    const list = $("#histList");
+    if (list) list.scrollTop = 0;
+    return;
+  }
+  if (latest) {
+    const shown = await showCodeHistory(latest);
+    if (shown) return;
+  }
+  openCodeModal({ mode: "lookup" });
 }
 
 /* ---------------- 다중 코드 입력 (최대 10개) ---------------- */
@@ -1000,11 +1165,7 @@ const nthCode = k => `${k + 1}번째 코드`;
 function codeInputs() { return Array.from($$("#codeFields input")); }
 function toggleRowClear() { $("#codeClear").hidden = $("#codeInput").value.length === 0; }
 
-/* 필수 확인 2개 — 둘 다 체크해야 코드 확인(제출) 버튼이 열린다 */
-function codeConsented() {
-  const a = $("#chkTerms"), b = $("#chkAssign");
-  return !!(a && b && a.checked && b.checked);
-}
+/* 필수 확인은 번호판 아래 '뽑기 직전 동의' 1곳으로 일원화했다 (v32). */
 
 /* ---------------- 전체 메시지 붙여넣기 ----------------
    카톡·문자로 받은 안내문을 통째로 복사해 두고 누르면, 그 안의 교환코드만 골라
@@ -1025,11 +1186,11 @@ function rememberUsedCodes(codes) {
   });
   try { localStorage.setItem(USED_CODES_KEY, JSON.stringify(list.slice(-300))); } catch (e) {}
 }
-/* 안내문에서 교환코드만 추출 — 대소문자·줄바꿈·하이픈 유무와 상관없이 */
+/* 안내문에서 교환코드만 추출 — 대소문자·줄바꿈·하이픈·칸띄우기와 상관없이 */
 function extractCodes(text) {
   const raw = String(text || "").toUpperCase();
   const out = [];
-  const re = /(?:POKO|CHII)-?[A-Z0-9]{4}-?[A-Z0-9]{4}/g;
+  const re = /(?:POKO|CHII)[-\s]?[A-Z0-9]{4}[-\s]?[A-Z0-9]{4}/g;
   let m;
   while ((m = re.exec(raw))) {
     const tail = raw.charAt(m.index + m[0].length);
@@ -1056,6 +1217,7 @@ function applyPastedCodes(found) {
   const used = usedCodes();
   const current = codeInputs().map(i => normalize(i.value)).filter(Boolean);
   const fresh = found.filter(c => !used.includes(c) && !current.includes(c));
+  const usedLocal = found.filter(c => used.includes(c));
   const keep = current.slice(0, CODE_MAX);
   const take = fresh.slice(0, Math.max(0, CODE_MAX - keep.length));
   const rest = Math.max(0, fresh.length - take.length);      // 10개를 넘겨 못 넣은 수
@@ -1068,11 +1230,22 @@ function applyPastedCodes(found) {
   if (rest > 0) {
     setMsg("info", ICON_INFO + `<span><b>한 번에 최대 ${CODE_MAX}개까지 가능해요.</b> ${CODE_MAX}개까지만 먼저 입력했어요. 나머지 <b>${rest}개</b>는 뽑기 완료 후 같은 메시지를 다시 붙여넣으면 이어서 입력돼요.</span>`);
   } else if (!take.length) {
-    setMsg("info", ICON_INFO + `<span>새로 넣을 코드가 없어요. 이미 입력했거나 사용을 마친 코드${skipped ? ` <b>${skipped}개</b>` : ""}입니다.</span>`);
+    /* 넣은 코드가 이미 이 기기에서 쓴 코드뿐이면, 막지 않고 그 코드의 당첨 결과를 바로 보여 준다 */
+    if (usedLocal.length) {
+      openHistoryFor(usedLocal[0]).then(shown => {
+        if (shown) return;
+        /* 결과 기록을 찾지 못했으면 '새 코드가 없다'고 막지 않고, 결과를 확인하는 길을 준다 */
+        setMsg("info", ICON_INFO + `<span><b>이미 뽑기가 완료된 코드${usedLocal.length > 1 ? ` ${usedLocal.length}개` : ""}예요.</b> 당첨 결과를 확인하시겠어요?</span>`
+          + `<button class="msg-link" type="button" data-hist="${esc(usedLocal[0])}">당첨 결과 확인</button>`);
+        $$("#codeMsg [data-hist]").forEach(b => b.addEventListener("click", () => openHistoryFor(b.dataset.hist)));
+      });
+      return;
+    }
+    setMsg("info", ICON_INFO + `<span>이미 입력한 코드${skipped ? ` <b>${skipped}개</b>` : ""}예요. 다른 코드를 넣거나 바로 코드 확인을 눌러 주세요.</span>`);
   } else if (skipped) {
     setMsg("ok", ICON_OK + `<span>이미 입력했거나 사용한 코드 <b>${skipped}개</b>는 빼고 <b>${take.length}개</b>를 넣었어요.</span>`);
   } else {
-    setMsg("ok", ICON_OK + `<span>교환코드 <b>${take.length}개</b>를 넣었어요. 아래 필수 항목 2개를 체크해 주세요.</span>`);
+    setMsg("ok", ICON_OK + `<span>교환코드 <b>${take.length}개</b>를 넣었어요. ${codeMode === "lookup" ? "<b>내 결과 확인하기</b>를 누르면 결과를 보여 드려요." : "아래 버튼을 눌러 코드를 확인해 주세요."}</span>`);
   }
 }
 async function pasteFromClipboard() {
@@ -1233,16 +1406,18 @@ function codesConfirmed() {
 function renderVerifyBtn() {
   const btn = $("#btnVerify");
   if (!btn) return;
-  const done = codesConfirmed();
+  const look = codeMode === "lookup";
+  const done = !look && codesConfirmed();
   btn.classList.toggle("is-verified", done);
   const tx = $("#btnVerifyTx");
-  if (tx) tx.textContent = done ? "티켓 번호 선택하기" : "코드 확인하고 뽑기 시작";
-  btn.setAttribute("aria-label", done ? "티켓 번호 선택하기 — 번호판으로 이동" : "코드 확인하고 뽑기 시작");
-  /* 필수 확인 2개를 체크하기 전에는 코드를 제출할 수 없다 (이미 확인한 코드는 그대로 둔다) */
-  const gate = done || codeConsented();
-  btn.disabled = !gate || !!state.verifying;
+  if (tx) tx.textContent = look ? "내 결과 확인하기"
+    : (done ? "티켓 번호 선택하기" : "코드 확인하고 뽑기 시작");
+  btn.setAttribute("aria-label", look ? "내 결과 확인하기"
+    : (done ? "티켓 번호 선택하기 — 번호판으로 이동" : "코드 확인하고 뽑기 시작"));
+  /* 필수 확인은 번호판의 '뽑기 직전 동의' 한 곳으로 통일했다 (v32) — 제출은 항상 열려 있다 */
+  btn.disabled = !!state.verifying;
   const tip = $("#codeGateTip");
-  if (tip) tip.hidden = gate;
+  if (tip) tip.hidden = done;
 }
 
 /* 동의 상태 한 곳에서 바꾸기 — 저장하지 않는다 */
@@ -1269,13 +1444,6 @@ async function verifyCode(auto) {
 
   /* 필수 확인 2개 없이는 확인(제출)을 진행하지 않는다 — ?code= 딥링크 자동 확인은 제외
      (딥링크는 안내 링크로 바로 넘어오는 길이고, 실제 뽑기는 번호판의 동의 체크로 한 번 더 막힌다) */
-  if (!auto && !codeConsented()) {
-    setMsg("err", ICON_ERR + "<span><b>[필수]</b> 이용약관 동의와 상품 배정 방식 확인, 2가지를 체크해 주세요.</span>");
-    const a = $("#chkTerms");
-    if (a) { try { a.focus({ preventScroll: true }); } catch (e) {} }
-    return false;
-  }
-
   // 값이 있는 칸만 검증 (빈 칸은 무시)
   const filled = vals.map((v, k) => ({ v, k })).filter(f => !!f.v);
   if (!filled.length) {
@@ -1323,7 +1491,7 @@ async function verifyCode(auto) {
           const usedCnt = Number(res.used) || 0;
           if ((Number(res.left) || 0) <= 0) {
             rememberUsedCodes([res.code || f.v]);
-            const shown = await showCodeHistory(res.code || f.v);
+            const shown = await openHistoryFor(res.code || f.v);
             if (shown) return false;
           }
           const when = res.expires_at ? fmtExpiry(res.expires_at) : "";
@@ -1331,13 +1499,13 @@ async function verifyCode(auto) {
           const sub = [when ? `사용기한 ${when}` : "",
                        usedCnt > 0 ? `이미 뽑은 ${usedCnt}회는 그대로 발송됩니다` : ""]
                        .filter(Boolean).join(" · ");
-          setMsg("err", ICON_ERR + `<span>${pre}<b>사용기한이 지나 코드가 중지되었어요.</b> 결제하신 금액은 환불 처리됩니다.`
+          setMsg("err", ICON_ERR + `<span>${pre}<b>사용기한이 지나 코드가 중지되었어요.</b> ${refundTxt(usedCnt)}`
             + (sub ? `<em class="msg-sub">${esc(sub)}</em>` : "") + `</span>`
             + (usedCnt > 0
                 ? `<button class="msg-link" type="button" data-hist="${esc(res.code || f.v)}">내 당첨 결과 보기</button>`
                 : ""));
           markRow(f.k);
-          $$("#codeMsg [data-hist]").forEach(b => b.addEventListener("click", () => showCodeHistory(b.dataset.hist)));
+          $$("#codeMsg [data-hist]").forEach(b => b.addEventListener("click", () => openHistoryFor(b.dataset.hist)));
           return false;
         }
         const map = {
@@ -1356,10 +1524,13 @@ async function verifyCode(auto) {
       if (left <= 0) {
         rememberUsedCodes([res.code || f.v]);
         /* 이미 다 쓴 코드 — 오류 문구만 띄우지 않고 그 코드로 뽑은 당첨 결과를 다시 보여 준다 */
-        const shown = await showCodeHistory(res.code || f.v);
+        const shown = await openHistoryFor(res.code || f.v);
         if (shown) return false;
-        return fail(f.k, many ? `<b>${nthCode(f.k)}</b>는 이미 <b>${res.tickets}회를 모두 사용</b>했어요. 다른 코드를 넣어 주세요.`
-                              : `이 코드는 <b>${res.tickets}회를 모두 사용</b>했어요. 새 코드를 입력해 주세요.`);
+        /* 기록을 이 순간 못 불러왔을 때도 막지 않고 다시 확인할 길을 준다 */
+        setMsg("info", ICON_INFO + `<span><b>이미 뽑기가 완료된 코드예요.</b> 당첨 결과를 확인하시겠어요?</span>`
+          + `<button class="msg-link" type="button" data-hist="${esc(res.code || f.v)}">당첨 결과 확인</button>`);
+        $$("#codeMsg [data-hist]").forEach(b => b.addEventListener("click", () => openHistoryFor(b.dataset.hist)));
+        return false;
       }
       rows.push({
         code: res.code, series_id: res.series_id,
@@ -1397,6 +1568,8 @@ async function verifyCode(auto) {
     state.qinfo = qres;
     if (qres) state.qDeadline = qres.turn ? Date.now() + (Number(qres.expires_in) || 120) * 1000 : 0;
     toggleRowClear();
+    /* 「내 뽑기」로 열린 입력에서 아직 안 뽑은 코드를 넣은 경우 — 그대로 이어서 뽑게 안내 */
+    if (codeMode === "lookup") toast("아직 뽑지 않은 코드예요 · 이어서 뽑을 수 있어요");
     if (first.series_id !== state.sid) {
       state.sid = first.series_id;
       toast(`${first.series_vol}탄 코드라 시리즈를 바꿨어요`);
@@ -1600,6 +1773,7 @@ function renderLive() {
 function navUrl(sid) {
   const u = new URL(location.href);
   u.searchParams.delete("code");
+  if (/^#code=/i.test(u.hash)) u.hash = "";
   if (sid) u.searchParams.set("series", sid);
   else u.searchParams.delete("series");
   return u.pathname + (u.search || "") + (u.hash || "");
@@ -1619,13 +1793,38 @@ function placeStage() {
   if (st && host && st.parentElement !== host) host.appendChild(st);
 }
 
-/* ---------------- 교환코드 입력 모달 ---------------- */
-function openCodeModal() {
+/* ---------------- 교환코드 입력 모달 ----------------
+   mode: "use" = 새 코드로 뽑기(기본) / "lookup" = 「내 뽑기」에서 결과 확인 */
+function applyCodeMode() {
+  const look = codeMode === "lookup";
+  const sheet = $("#codeModal .sheet");
+  if (sheet) sheet.classList.toggle("lookup", look);
+  const t = $("#codeTitle");
+  if (t) t.textContent = look ? "내 뽑기 결과 확인" : "교환코드 입력";
+  const sub = $("#codeSub");
+  if (sub) sub.textContent = look
+    ? "사용한 코드를 넣으면 당첨된 결과를 다시 보여 드려요"
+    : "톡톡·문자로 받은 코드를 넣으면 티켓 번호가 열립니다";
+  const intro = $("#codeIntro");
+  if (intro) intro.innerHTML = look
+    ? "사용한 코드를 입력하시면 <b>당첨된 결과를 언제든 다시 확인</b>하실 수 있어요."
+    : "스마트스토어에서 안내받으신 <b>상품 확인 코드(교환코드)</b>를 입력해 주세요.";
+  const gate = $("#codeGateTip");
+  if (gate) gate.textContent = look
+    ? "코드를 다시 입력하면 언제든 내 결과를 볼 수 있으니 코드를 꼭 보관해 주세요."
+    : "코드를 확인한 뒤 번호를 고르면, 뽑기 직전에 동의를 한 번 받아요.";
+  const add = $("#btnAddCode");
+  if (add) add.hidden = look;
+  renderVerifyBtn();
+}
+function openCodeModal(opts) {
+  codeMode = opts && opts.mode === "lookup" ? "lookup" : "use";
   /* 사용을 모두 마친 코드는 칸을 비우고 새 코드를 받는다 */
   if (state.redeemed && (Number(state.redeemed.left) || 0) <= 0) {
     resetRedeem();
     resetCodeInputs();
   }
+  applyCodeMode();
   renderCodeMeta();
   renderVerifyBtn();
   openModal($("#codeModal"));
@@ -1639,13 +1838,38 @@ function closeCodeModal() {
    아직 개별 상품 URL이 확정되지 않아 null로 둔다. 확정되면 이 표에 URL만 넣으면
    바로 연결된다. (DB 시리즈 행에 smartstoreUrl 이 있으면 그 값을 먼저 쓴다) */
 const STORE_URLS = { 1: null, 2: null, 3: null, 4: null };
+const DRAFT_KEY = "kujicode.draft.codes.v1";
+/* 외부(스마트스토어)로 나가기 전에 입력 중인 코드를 이 탭에 잠시 저장해 둔다 —
+   돌아와서 새로고침돼도 다시 입력할 필요가 없다. */
+function saveDraftCodes() {
+  try {
+    const vals = codeInputs().map(i => normalize(i.value)).filter(v => CODE_RE.test(v));
+    if (vals.length) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(vals));
+  } catch (e) {}
+}
+function restoreDraftCodes() {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    if (!raw) return false;
+    sessionStorage.removeItem(DRAFT_KEY);
+    const list = (JSON.parse(raw) || []).map(normalize).filter(v => CODE_RE.test(v));
+    if (!list.length) return false;
+    setCodeRows(list);
+    toggleRowClear();
+    return true;
+  } catch (e) { return false; }
+}
 function seriesStoreUrl(s) {
   if (!s) return null;
   return s.smartstoreUrl || s.smartstore_url || STORE_URLS[s.vol] || null;
 }
 function onStoreBuy() {
   const url = seriesStoreUrl(seriesOf(state.sid));
-  if (url) { window.open(url, "_blank", "noopener"); return; }
+  if (url) {
+    saveDraftCodes();
+    window.open(url, "_blank", "noopener");
+    return;
+  }
   toast("스마트스토어 오픈 준비 중입니다. 오픈 후 바로 연결됩니다.");
 }
 
@@ -1799,7 +2023,9 @@ function renderQueueCard() {
 function tickExpiry() {
   const el = $("#tkExp");
   const r = state.redeemed;
-  if (!el || el.hidden || !r || !r.expires_at) return;
+  if (!el || el.hidden || !r) return;
+  if ((Number(r.left) || 0) <= 0) return;          // 다 쓴 코드는 '사용 완료' 표시 그대로 둔다
+  if (!r.expires_at) return;
   const left = remainText(r.expires_at);
   const em = $("#tkExpLeft");
   if (em && em.textContent !== left) em.textContent = left;
@@ -1969,14 +2195,70 @@ function playReveal(res) {
   });
 }
 
+/* ---------------- 짧은 효과음 (Web Audio · 실패하면 무음) ----------------
+   티켓을 뜯을 때와 결과가 열릴 때만 울린다. 오디오를 못 쓰는 환경에서는
+   조용히 넘어가고 화면 동작은 그대로다. */
+let audioCtx = null;
+function sfx(kind) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const t0 = audioCtx.currentTime;
+    const beep = (freq, start, dur, gain, type) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(freq, t0 + start);
+      g.gain.setValueAtTime(0.0001, t0 + start);
+      g.gain.linearRampToValueAtTime(gain, t0 + start + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + start + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0 + start); o.stop(t0 + start + dur + 0.03);
+    };
+    if (kind === "tear") {                 // 종이 뜯는 짧은 소리
+      beep(440, 0, 0.09, 0.05, "triangle");
+      beep(320, 0.06, 0.11, 0.04, "triangle");
+    } else if (kind === "hi") {            // 상위 등급 — 두 음 상승
+      beep(680, 0, 0.15, 0.06);
+      beep(900, 0.11, 0.20, 0.05);
+    } else {                                // 일반 결과
+      beep(560, 0, 0.13, 0.05);
+      beep(720, 0.09, 0.15, 0.04);
+    }
+  } catch (e) { /* 무음 처리 */ }
+}
+
+/* 이 등급 잔여 — 결과 모달의 한 줄 (라인업이 갱신되면 같이 다시 계산) */
+function resStockText(res) {
+  if (!res) return "";
+  const rows = state.lineup[res.series_id] || [];
+  if (res.grade === "last") return "LAST상은 시리즈당 1점 · 이번 시리즈의 마지막 티켓 보너스예요";
+  const g = rows.find(r => r.grade === res.grade);
+  if (!g) return "";
+  const rem = Number(g.remaining) || 0;
+  return rem > 0
+    ? `${esc(gradeLabel(res.grade))} 잔여 <b>${fmt(rem)}장</b>`
+    : `${esc(gradeLabel(res.grade))} 잔여 <b>0장</b> · 이 등급은 모두 나갔어요`;
+}
+function refreshResStock() {
+  const el = $("#resStock");
+  if (!el) return;
+  const txt = resStockText(state.lastResult);
+  el.hidden = !txt;
+  el.innerHTML = txt;
+}
+
 function showResult(res) {
   const isLast = res.grade === "last";
-  const agg = state.redeemed;
-  const totalLeft = agg ? Number(agg.left) || 0 : Number(res.left) || 0;
+  const hist = !!res.fromHistory;          // '내 당첨 결과 다시 보기'에서 연 결과
+  const agg = hist ? null : state.redeemed;
+  const totalLeft = hist ? 0 : (agg ? Number(agg.left) || 0 : Number(res.left) || 0);
   const codeIdx = agg && agg.multi > 1 ? agg.codes.indexOf(res.code) + 1 : 0;
   const gradeEl = $("#resGrade");
   gradeEl.classList.toggle("last", isLast);
   gradeEl.classList.toggle("sp", isSpGrade(res.grade));
+  gradeEl.style.setProperty("--gc", GRADE_COLOR[res.grade] || "#2447f0");
   gradeEl.innerHTML = isLast ? `LAST<span>상</span>`
     : isSpGrade(res.grade) ? `${esc(res.grade)}<span>등급</span>`
     : `${esc(res.grade)}<span>상</span>`;
@@ -2002,23 +2284,34 @@ function showResult(res) {
   const left = totalLeft;
   const leftEl = $("#resLeft");
   leftEl.classList.toggle("done", left === 0);
-  leftEl.innerHTML = left > 0 ? `남은 횟수 <b>${left}회</b>` : `코드 사용 완료`;
+  leftEl.innerHTML = hist ? `내 당첨 결과 다시 보기`
+    : (left > 0 ? `남은 횟수 <b>${left}회</b>` : `코드 사용 완료`);
 
   const again = $("#btnAgain");
+  const other = $("#btnSeries");
   const stock = Number(res.series_remaining) || 0;
-  if (left > 0 && stock > 0) {
+  if (hist) {
+    again.hidden = true;
+    if (other) other.hidden = true;
+  } else if (left > 0 && stock > 0) {
     again.hidden = false;
     again.textContent = `한 번 더 뽑기 · ${left}회`;
-    $("#btnHome").textContent = "확인";
+    if (other) other.hidden = true;
   } else {
     again.hidden = true;
-    $("#btnHome").textContent = "확인";
+    if (other) other.hidden = false;
   }
-  $$(".ractions")[0].classList.toggle("single", again.hidden);
+  $("#btnHome").textContent = "확인";
+  const act = $$(".ractions")[0];
+  if (act) act.classList.toggle("single", again.hidden && (!other || other.hidden));
 
   spawnFx();
   state.lastResult = res;
+  /* 이 기기에 당첨 기록을 남긴다 — 「내 뽑기」에서 바로 다시 볼 수 있게 */
+  if (!hist) rememberResult(res);
+  refreshResStock();
   openModal($("#resultModal"));
+  sfx(isLast || res.grade === "A" || res.grade === "B" || isSpGrade(res.grade) ? "hi" : "ok");
   /* 결과 카드 PNG를 미리 만들어 둔다 — 저장 버튼을 누른 순간 곧바로 공유 시트를 열 수 있게
      (iOS Safari는 클릭 제스처 안에서만 navigator.share를 허용한다) */
   setTimeout(() => { prepareResultCard(res); }, 350);
@@ -2079,6 +2372,12 @@ function loadImg(src) {
   });
 }
 
+/* 결과 이미지에 그릴 때 교환코드는 뒷 4자리를 가린다 — SNS 공유로 남은 회차·코드가 새지 않게 */
+function maskCode(code) {
+  const c = String(code || "");
+  return c.replace(/-([A-Z0-9]{4})$/, "-****");
+}
+
 async function renderResultCard(res) {
   const W = 1080, H = 1350;
   const cv = document.createElement("canvas");
@@ -2116,19 +2415,19 @@ async function renderResultCard(res) {
   ctx.fillStyle = isLast ? "#c99a2e" : "#2447f0";
   cvRound(ctx, C.x + 44, C.y + 44, 92, 9, 5); ctx.fill();
 
-  /* POKOCODE */
+  /* 포코코드 */
   ctx.fillStyle = "#8592a3";
   ctx.font = '26px Meta, ' + CARD_FONT;
-  cvSpaced(ctx, "POKOCODE", cx, C.y + 112, 12);
+  cvSpaced(ctx, "포코코드", cx, C.y + 112, 12);
   ctx.textAlign = "center";
   ctx.font = '700 25px ' + CARD_FONT;
   ctx.fillStyle = "#4a5568";
   ctx.fillText("포코코드 · 교환 티켓", cx, C.y + 152);
 
-  /* YOU GOT! */
+  /* 당첨 상품 */
   ctx.font = '900 30px ' + CARD_FONT;
   ctx.fillStyle = isLast ? "#a97c22" : "#2447f0";
-  cvSpaced(ctx, "YOU GOT!", cx, C.y + 216, 9);
+  cvSpaced(ctx, "당첨 상품", cx, C.y + 216, 9);
 
   /* 시리즈 */
   ctx.textAlign = "center";
@@ -2209,7 +2508,7 @@ async function renderResultCard(res) {
   ctx.font = '800 27px ' + CARD_FONT;
   ctx.fillStyle = "#4a5568";
   const noTxt = res.ticket_no ? `TICKET No. ${res.ticket_no}` : "LAST BONUS";
-  ctx.fillText(`${noTxt}  ·  ${res.code || ""}`, cx, ny + 38);
+  ctx.fillText(`${noTxt}  ·  ${maskCode(res.code)}`, cx, ny + 38);
 
   /* 구분선 + 푸터 */
   ctx.strokeStyle = "#eef1f6"; ctx.lineWidth = 2;
@@ -2217,7 +2516,7 @@ async function renderResultCard(res) {
   ctx.font = '26px Meta, ' + CARD_FONT;
   ctx.fillStyle = "#8592a3";
   ctx.textAlign = "center";
-  cvSpaced(ctx, "POKOCODE.KR", cx, C.y + 1174, 6);
+  cvSpaced(ctx, "code.pokokuji.kr", cx, C.y + 1174, 6);
 
   return await new Promise(r => {
     try { cv.toBlob(b => r(b), "image/png"); } catch (e) { r(null); }
@@ -2252,18 +2551,23 @@ async function saveResultImage(res) {
     if (!blob) throw new Error("no_blob");
     const fname = `pokocode-${res.series_vol || ""}tan-${res.ticket_no || 0}.png`;
     const file = new File([blob], fname, { type: "image/png" });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    /* 공유 시트는 터치 기기에서만 시도한다 — PC 크롬은 navigator.canShare 가 true라도
+       navigator.share 가 실패하면 저장이 안 되고 조용히 끝나는 문제가 있었다. */
+    const touch = (navigator.maxTouchPoints || 0) > 0
+      && !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+    if (touch && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
         await navigator.share({ files: [file], title: "포코코드 당첨 결과" });
         return;
       } catch (e) {
+        /* 사용자가 공유를 취소한 경우에만 그대로 끝낸다. 그 밖의 실패는 다운로드로 이어 간다. */
         if (e && e.name === "AbortError") return;
-        /* 공유가 취소·실패해도 다운로드로 이어 간다 */
       }
     }
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url; a.download = fname;
+    a.rel = "noopener";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
     toast("결과 이미지를 저장했어요");
@@ -2282,7 +2586,7 @@ async function doDraw() {
   // 큐에서 아직 횟수가 남았고 기한이 지나지 않은 첫 코드로 뽑는다 (앞 코드부터 순서대로 소모)
   const active = usableCode();
   if ((Number(r.left) || 0) > 0 && !active) {
-    toast("사용기한이 지나 코드가 중지되었어요. 결제하신 금액은 환불 처리됩니다.");
+    toast("사용기한이 지나 코드가 중지되었어요. " + REFUND_SHORT);
     renderStage();
     return;
   }
@@ -2317,7 +2621,7 @@ async function doDraw() {
       bad_ticket: "없는 티켓 번호예요. 다시 골라 주세요.",
       queued: "아직 내 차례가 아니에요. 순서가 되면 번호판이 열립니다.",
       queue: "라스트 10장 구간이라 대기열로 진행해요.",
-      expired: "사용기한이 지나 코드가 중지되었어요. 결제하신 금액은 환불 처리됩니다."
+      expired: "사용기한이 지나 코드가 중지되었어요. " + REFUND_SHORT
     };
     toast(res && res.__err ? errText(res.__err) : (map[reason] || "뽑기에 실패했어요. 다시 시도해 주세요."));
     if (reason === "ticket_taken" || reason === "bad_ticket") state.pick = null;
@@ -2372,12 +2676,13 @@ async function doDraw() {
   if ((Number(state.redeemed.left) || 0) <= 0) leaveQueue();
 
   renderAll();
+  sfx("tear");
   await playReveal(res);
   showResult(res);
 
   // 뒤에서 최신 상태 동기화 (다른 손님의 뽑기·재고 반영)
   Promise.all([loadMap(state.sid), ensureLineup(res.series_id), loadRecent(res.series_id), loadSeries()])
-    .then(() => { renderAll(); renderTicker(); })
+    .then(() => { renderAll(); renderTicker(); refreshResStock(); })
     .catch(() => {});
 }
 
@@ -2396,13 +2701,14 @@ const LEGAL = {
         <li>이 페이지에 교환코드를 입력하고, 남은 번호 중 원하는 티켓을 골라 뜯습니다. 회원가입은 없습니다.</li>
         <li>확정된 상품은 국내 보유분 기준 <b>1~3영업일 내</b>, 일본 직수입 품목은 <b>최대 3주(통관 포함)</b> 안에 주문하신 배송지로 보내드립니다.</li>
       </ol>
-      <p>· 본 서비스의 교환권은 만 19세 이상 성인만 구매·이용할 수 있습니다.</p>
-      <p><b>코드 사용기한</b> — 코드는 받은 시점부터 <b>72시간</b> 안에 사용해 주세요. 잔여 10장 이하일 때 발송되는 코드는 <b>24시간</b>입니다. 결제할 때 11장 이상이었더라도 코드 발송 시점에 따라 24시간이 적용될 수 있습니다. 기한이 지나면 코드는 중지되고 결제하신 금액을 환불해 드립니다.</p>
+      <p>· 본 서비스의 교환권은 <b>운영정책상 만 19세 이상</b>만 구매·이용할 수 있습니다.</p>
+      <p><b>결과 다시 보기</b> — 이미 뽑은 결과는 홈 상단 <b>「내 뽑기」</b> 메뉴에서 언제든 다시 확인할 수 있습니다. <b>코드를 다시 입력하면 내 결과를 볼 수 있으니 코드를 꼭 보관해 주세요.</b> 결과 이미지도 그 자리에서 다시 저장할 수 있습니다.</p>
+      <p><b>코드 사용기한</b> — 코드는 받은 시점부터 <b>72시간</b> 안에 사용해 주세요. <b>판매 가능 수량</b>(남은 상품 수량에서 미사용 코드 예약분을 뺀 수)이 <b>10장 이하</b>일 때 발송되는 코드는 <b>24시간</b>입니다. 결제할 때 11장 이상이었더라도 코드 발송 시점에 따라 24시간이 적용될 수 있습니다. <b>${REFUND_SHORT}</b></p>
 
       <h3>2. 주문과 교환코드 연결</h3>
       <p>교환코드는 <b>주문을 확인한 뒤 그 주문에 맞춰 발급</b>됩니다. 코드를 받으셨다면 이미 주문과 연결된 상태이므로, 페이지에는 <b>코드만 입력</b>하시면 됩니다. 주문번호·수령인·연락처를 따로 입력하지 않습니다.</p>
       <p>코드가 확인되지 않거나 다른 시리즈로 나오면, <b>네이버 스마트스토어 톡톡</b>으로 주문번호와 함께 알려 주세요. 운영자가 주문 내역과 대조해 바로 처리해 드립니다.</p>
-      <p>교환코드는 구매 수량 1개당 1개씩(전용 링크 포함) 발급되며, 여러 개를 구매하신 경우 <b>+ 코드 추가</b> 버튼으로 최대 10개까지 한 번에 입력해 연속으로 뜯으실 수 있습니다. 코드는 타인에게 양도하거나 재판매할 수 없습니다.</p>
+      <p><b>${ISSUE_UNIT_TXT}</b> 전용 링크도 코드 1개당 1개이며, 여러 개를 구매하신 경우 <b>+ 코드 추가</b> 버튼으로 최대 10개까지 한 번에 입력해 연속으로 뜯으실 수 있습니다. 코드는 타인에게 양도하거나 재판매할 수 없습니다.</p>
       <p>이전에 발급된 <b>CHII-</b> 코드도 그대로 사용할 수 있습니다. 코드 앞자리만 다르고 확인·뽑기 절차는 같습니다.</p>
       <p><b>잔여 티켓이 10장 이하</b>가 되면 그 시리즈는 순번 대기열로 진행됩니다. 11장 이상일 때는 대기 없이 바로 뽑을 수 있습니다.<br>
       · 코드를 확인한 순서대로 줄을 서고, <b>차례가 된 사람만</b> 번호판이 열립니다. 한 차례에 <b>2분</b> 안에 티켓을 골라 주세요.<br>
@@ -2419,7 +2725,7 @@ const LEGAL = {
       · 한 주문에서 여러 장을 뽑아도 <b>합배송</b>으로 한 번만 발송되며, 주문이 다르면 따로 포장됩니다.</p>
       <p>배송지는 <b>스마트스토어 주문서에 입력한 수령인·배송지</b>가 기준입니다. 선물하기로 주문하신 경우에도 주문서의 수령인에게 발송됩니다. 주소 변경은 출고 전까지 스마트스토어 톡톡으로 알려 주세요.</p>
       <p>확정된 상품은 <b>국내 보유분 기준 영업일 1~3일 내</b>, <b>일본 직수입 품목 최대 3주(통관 포함)</b> 안에 출고됩니다. 직수입 품목은 현지 출고와 통관 일정에 따라 3주까지 걸릴 수 있으며, 입고가 빠르면 그보다 먼저 출고됩니다. 주말·공휴일과 택배사 사정에 따라 하루 이틀 늦어질 수 있습니다.</p>
-      <p><b>개봉 영상</b> — 오배송·파손 문의 시 <b>택배 상자 개봉 전부터 끊김 없는 개봉 영상</b>이 필수입니다. 영상과 함께 스마트스토어 톡톡으로 알려 주시면 확인 후 교환·환불해 드립니다.</p>
+      <p><b>오배송·파손 확인 자료</b> — 오배송·파손 확인을 위해 <b>택배 상자 개봉 전부터 촬영한 영상</b>을 함께 보내주시면 빠른 확인에 도움이 됩니다. 영상이 없는 경우에도 상품과 포장 상태를 확인할 수 있는 <b>사진 등 관련 자료</b>로 접수할 수 있습니다. 받은 뒤 스마트스토어 톡톡으로 알려 주시면 확인 후 교환·환불해 드립니다.</p>
 
       <h3>4. 취소 · 환불</h3>
       <p>· <b>미사용 교환코드</b>는 사용 전까지 스마트스토어 주문에서 취소할 수 있습니다.<br>
@@ -2427,7 +2733,7 @@ const LEGAL = {
       · <b>티켓을 열어 상품의 종류·등급이 확정된 뒤에는 단순 변심에 따른 취소·환불이 제한됩니다.</b><br>
       · 다만 <b>상품 하자·오배송·표시·광고와 다른 경우</b>는 관련 법령(공급받은 날부터 <b>3개월 이내</b> 또는 그 사실을 안 날·알 수 있었던 날부터 <b>30일 이내</b>)에 따라 정상적인 교환·환불이 가능합니다. 스마트스토어 톡톡으로 알려 주시면 확인 후 처리해 드립니다.</p>
       <p><b>티켓이 먼저 소진된 경우</b> — 판매 마지막 구간에서 구매와 코드 입력 사이 시차로 실제 티켓이 먼저 소진되면, <b>사용하지 못한 코드는 스마트스토어를 통해 환불 처리</b>됩니다. 모든 구성이 소진되어 판이 종료된 후 사용되지 않은 코드는 <b>판매 채널을 통해 전액 환불</b> 처리됩니다.</p>
-      <p><b>사용기한이 지난 경우</b> — 기한이 지난 코드는 중지되며 <b>미사용 회차</b>를 환불해 드립니다. 일부만 사용한 경우 이미 확정된 상품의 출고로 <b>배송비 4,000원은 유지</b>되고 미사용 회차 금액만 환불되며, <b>전부 미사용</b>이면 <b>배송비 포함 전액</b> 환불됩니다. 환불은 운영자가 스마트스토어 주문에서 직접 처리합니다.</p>
+      <p><b>사용기한이 지난 경우</b> — ${REFUND_SHORT} <b>전부 미사용</b>이면 ${REFUND_FULL} <b>일부만 사용</b>한 경우 ${REFUND_PART} 이미 배송비를 낸 주문이거나, 환불 후 남은 금액이 무료배송 기준(50,000원) 미만이 되는 경우 배송비 4,000원을 환불에서 제외합니다. 환불은 운영자가 스마트스토어 주문에서 직접 처리합니다.</p>
 
       <h3>5. 문의</h3>
       <p>네이버 스마트스토어 톡톡 또는 전자우편 <b>pokokuji.kr@gmail.com</b>으로 문의해 주세요. 주문 관련 문의는 주문번호를 함께 알려 주시면 더 빠르게 확인할 수 있습니다.</p>
@@ -2443,21 +2749,25 @@ const LEGAL = {
       <p>판매 마지막 구간에서 구매와 코드 입력 사이 시차로 실제 티켓이 먼저 소진되면, <b>사용하지 못한 코드는 스마트스토어를 통해 환불 처리</b>됩니다. 주문 내역에서 취소·환불을 요청하시거나 스마트스토어 톡톡으로 알려 주세요.</p>
       <p>또한 모든 구성이 소진되어 판이 종료된 후 사용되지 않은 코드는 <b>판매 채널을 통해 전액 환불</b> 처리됩니다.</p>
 
+      <h3>Q. 뽑은 결과를 다시 볼 수 있나요?</h3>
+      <p>네. 홈 상단 <b>「내 뽑기」</b> 메뉴를 누르면 이 기기에서 뽑은 결과를 바로 보여 드리고, 다른 기기에서 뽑았거나 기록이 지워졌다면 <b>사용한 코드를 입력</b>해 다시 확인할 수 있습니다. <b>코드를 다시 입력하면 언제든 내 결과를 볼 수 있으니 코드를 꼭 보관해 주세요.</b> 결과 화면에서 이미지를 다시 저장할 수도 있습니다.</p>
+
       <h3>Q. 코드 사용기한은 얼마나 되나요?</h3>
-      <p>코드는 <b>받은 시점부터 72시간</b> 안에 사용해 주세요. 시리즈 잔여가 <b>10장 이하</b>일 때 발송되는 코드는 <b>24시간</b>입니다. 결제할 때 11장 이상이었더라도 <b>코드 발송 시점</b>의 잔여 수량에 따라 24시간이 적용될 수 있습니다.</p>
-      <p>기한이 지나면 코드는 <b>중지</b>되고 결제하신 금액을 환불해 드립니다. 일부만 사용한 경우 <b>배송비 4,000원은 유지</b>되고 미사용 회차 금액만 환불되며, 전부 미사용이면 <b>배송비 포함 전액</b> 환불됩니다.</p>
+      <p>코드는 <b>받은 시점부터 72시간</b> 안에 사용해 주세요. 시리즈의 <b>판매 가능 수량</b>(남은 상품 수량에서 미사용 코드 예약분을 뺀 수)이 <b>10장 이하</b>일 때 발송되는 코드는 <b>24시간</b>입니다. 결제할 때 11장 이상이었더라도 <b>코드 발송 시점</b>의 판매 가능 수량에 따라 24시간이 적용될 수 있습니다.</p>
+      <p>기한이 지나면 코드는 <b>중지</b>되고 미사용 회차가 환불됩니다. <b>전부 미사용</b>이면 배송비를 포함한 결제금액 전액이, <b>일부만 사용</b>한 경우 이미 확정된 상품은 정상 출고되어 <b>배송비 4,000원은 유지</b>되고 미사용 회차 금액만 환불됩니다. 이미 배송비를 낸 주문이거나 환불 후 남은 금액이 무료배송 기준(50,000원) 미만이 되는 경우 배송비 4,000원을 환불에서 제외합니다.</p>
 
       <h3>Q. 여러 명이 동시에 뽑으면 번호는 어떻게 되나요?</h3>
       <p>동시 접속 시 <b>먼저 완료한 분</b>께 해당 번호가 배정되며, <b>이미 완료된 번호</b>는 선택이 불가합니다. 같은 번호를 두 번 뽑을 수는 없습니다.</p>
 
       <h3>Q. 오배송·파손이면 어떻게 하나요?</h3>
-      <p>오배송·파손 문의 시 <b>택배 상자 개봉 전부터 끊김 없는 개봉 영상</b>이 필수입니다. 영상과 함께 스마트스토어 톡톡으로 알려 주시면 확인 후 교환·환불해 드립니다.</p>
+      <p>오배송·파손 확인을 위해 <b>택배 상자 개봉 전부터 촬영한 영상</b>을 함께 보내주시면 빠른 확인에 도움이 됩니다. 영상이 없는 경우에도 상품과 포장 상태를 확인할 수 있는 <b>사진 등 관련 자료</b>로 접수할 수 있습니다. 스마트스토어 톡톡으로 알려 주시면 확인 후 교환·환불해 드립니다.</p>
 
       <h3>Q. 회원가입이나 개인정보 입력이 필요한가요?</h3>
       <p>아니요. 본 사이트는 <b>교환코드 확인에만</b> 사용되며, 별도 개인정보 수집이나 현금 결제 유도를 하지 않습니다. 결제는 스마트스토어에서만 이루어집니다.</p>
 
       <h3>Q. 교환코드와 제 주문은 어떻게 연결되나요?</h3>
       <p>주문을 확인한 뒤 <b>교환코드</b>를 톡톡 또는 문자로 보내드립니다. 코드를 받았다면 이미 주문과 연결된 상태라, 이 페이지에는 <b>코드만 입력</b>하면 됩니다. 주문번호나 수령인을 따로 입력하지 않습니다.</p>
+      <p><b>${ISSUE_UNIT_TXT}</b></p>
 
       <h3>Q. 배송비는 얼마인가요?</h3>
       <p>스마트스토어 주문 화면 기준으로 <b>기본 4,000원</b>, <b>50,000원 이상 구매 시 무료</b>입니다. 제주·도서산간은 3,000원이 추가됩니다. 한 주문에서 여러 장을 뽑아도 <b>합배송</b>으로 한 번만 발송됩니다.</p>
@@ -2472,7 +2782,7 @@ const LEGAL = {
       <p>포코코드는 남은 구성 수량 비율(확률)에 따라 실물 굿즈가 배정되는 <b>랜덤 상품</b>입니다. 1장만 확인해도 최상위 구성이 나올 수 있고, 10장을 확인해도 모두 하위 구성이 나올 수 있습니다. <b>수량과 관계없이 상위 구성 배정은 보장되지 않으며</b>, 원하는 상품이 나오지 않았다는 이유만으로는 교환·환불이 어렵습니다.</p>
 
       <h3>Q. 만 19세 미만도 이용할 수 있나요?</h3>
-      <p>교환권은 <b>만 19세 이상</b>만 구매·이용할 수 있습니다.</p>
+      <p><b>운영정책상 만 19세 이상</b>만 구매·이용할 수 있습니다.</p>
 
       <p class="legal-foot">더 자세한 내용은 <b>이용안내</b>·<b>이용약관</b>에서 확인해 주세요. 문의는 네이버 스마트스토어 톡톡 또는 전자우편 pokokuji.kr@gmail.com으로 주세요.</p>`
   },
@@ -2486,15 +2796,15 @@ const LEGAL = {
       <p>① 이 페이지는 결제 기능이 없습니다. 교환권의 결제·배송·취소·환불은 모두 네이버 스마트스토어 주문 내역에서 처리됩니다.</p>
       <p>② 회원가입은 없습니다. 스마트스토어에서 받은 교환코드를 입력하면 해당 코드에 배정된 횟수만큼 티켓이 열립니다. 여러 개를 구매하신 경우 <b>+ 코드 추가</b> 버튼으로 최대 10개까지 한 번에 입력해 연속으로 뜯으실 수 있습니다.</p>
       <p>③ 티켓 1장에는 실제 실물 상품이 배정되어 있으며, 꽝(미당첨)은 없습니다. 번호는 중복 선택을 막기 위한 자리 번호이며, 상품은 남은 구성 수량 비율에 따라 서버에서 배정됩니다.</p>
-      <p>④ 교환코드는 주문 확인 후 구매 수량 1개당 1개씩(전용 링크 포함) 네이버 톡톡 또는 문자로 발송됩니다.</p>
-      <p>⑤ <b>만 19세 미만은 교환권을 구매할 수 없습니다</b>. 미성년자가 법정대리인의 동의 없이 결제한 경우 본인 또는 법정대리인이 그 계약을 취소할 수 있습니다.</p>
+      <p>④ 교환코드는 주문 확인 후 네이버 톡톡 또는 문자로 발송됩니다. <b>${ISSUE_UNIT_TXT}</b></p>
+      <p>⑤ <b>운영정책상 만 19세 이상만 구매·이용할 수 있습니다.</b> 만 19세 미만이 법정대리인의 동의 없이 결제한 경우 본인 또는 법정대리인이 그 계약을 취소할 수 있습니다.</p>
 
       <h3>제3조 (교환코드의 사용과 확정)</h3>
       <p>① 교환코드는 코드에 표시된 시리즈에서만 사용할 수 있으며, 코드에 적힌 횟수를 모두 사용하면 종료됩니다.</p>
       <p>② <b>미사용 교환코드는 사용 전까지</b> 스마트스토어 주문에서 취소할 수 있습니다. 일부만 사용한 경우 사용하지 않은 티켓 수량만큼 취소할 수 있습니다. <b>티켓을 열어 상품의 종류·등급이 확정된 뒤에는 단순 변심에 따른 취소·환불이 제한됩니다.</b></p>
       <p>③ <b>상품 하자·오배송·표시·광고와 다른 경우</b>는 관련 법령(「전자상거래 등에서의 소비자보호에 관한 법률」 제17조 제3항 — 공급받은 날부터 <b>3개월 이내</b> 또는 그 사실을 안 날·알 수 있었던 날부터 <b>30일 이내</b>)에 따라 정상적인 교환·환불이 가능합니다. 스마트스토어 톡톡으로 알려 주시면 확인 후 처리해 드립니다.</p>
       <p>④ 시리즈의 준비 수량이 모두 소진되면 남은 코드는 사용할 수 없으며, 이 경우 사용하지 않은 티켓 수량만큼 스마트스토어 주문에서 환불해 드립니다.</p>
-      <p>⑤ <b>교환코드의 사용기한</b>은 발급 시점부터 <b>72시간</b>입니다. 발급 시점에 해당 시리즈의 잔여 티켓이 <b>10장 이하</b>이면 <b>24시간</b>이 적용되며, 결제 시점이 아니라 <b>코드 발송 시점</b>의 잔여 수량을 기준으로 합니다. 기한이 지난 코드는 사용이 중지되고 <b>미사용 회차</b>가 환불됩니다. 일부만 사용한 경우 <b>배송비 4,000원은 유지</b>되고 미사용 회차 금액만 환불되며, 전부 미사용이면 <b>배송비 포함 전액</b> 환불됩니다.</p>
+      <p>⑤ <b>교환코드의 사용기한</b>은 발급 시점부터 <b>72시간</b>입니다. 발급 시점의 <b>판매 가능 수량</b>(남은 상품 수량에서 미사용 코드 예약분과 이번 발급 수량을 뺀 수)이 <b>10장 이하</b>이면 <b>24시간</b>이 적용되며, 결제 시점이 아니라 <b>코드 발송 시점</b>을 기준으로 합니다. ${REFUND_SHORT} <b>전부 미사용</b>이면 ${REFUND_FULL} <b>일부만 사용</b>한 경우 ${REFUND_PART} 이미 배송비를 낸 주문이거나, 환불 후 남은 금액이 무료배송 기준(50,000원) 미만이 되는 경우 배송비 4,000원을 환불에서 제외합니다.</p>
 
       <h3>제4조 (마지막 10장 대기열)</h3>
       <p>① 한 시리즈의 잔여 티켓이 <b>10장 이하</b>가 되면 운영자는 해당 시리즈에 순번 대기열을 적용합니다. 잔여 티켓이 11장 이상일 때는 대기열 없이 바로 티켓을 선택할 수 있습니다.</p>
@@ -2560,7 +2870,7 @@ const LEGAL = {
       <p>페이지는 로그인·광고·추적 쿠키를 사용하지 않습니다. 동의 여부 등 화면 설정값만 이용자의 브라우저(로컬 저장소)에 저장되며 서버로 전송되지 않습니다.</p>
 
       <h3>9. 아동의 개인정보</h3>
-      <p>운영자는 만 14세 미만 아동의 개인정보를 수집하지 않습니다. 교환권은 만 19세 이상만 구매할 수 있습니다.</p>
+      <p>운영자는 만 14세 미만 아동의 개인정보를 수집하지 않습니다. 교환권은 운영정책상 만 19세 이상만 구매할 수 있습니다.</p>
 
       <h3>10. 개인정보 보호책임자</h3>
       <p>조미연 · 네이버 스마트스토어 톡톡 · 전자우편 pokokuji.kr@gmail.com · 네이버 스마트스토어 톡톡</p>
@@ -2702,8 +3012,26 @@ function adminPinLoad() { try { return sessionStorage.getItem(ADMIN_KEY) || null
 function adminPinSave(p) { try { sessionStorage.setItem(ADMIN_KEY, p); } catch (e) {} }
 function adminPinClear() { try { sessionStorage.removeItem(ADMIN_KEY); } catch (e) {} }
 
+/* PIN 실패 제한 버킷 키 — 이 브라우저 세션을 구분하는 무작위 값(비밀 아님).
+   서버는 이 값(없으면 IP) 별로 실패 횟수를 세어, 남의 오타로 관리자 전체가 잠기지 않게 한다. */
+const ADMIN_CID_KEY = "kujicode.admin.cid";
+function adminClientId() {
+  try {
+    let v = sessionStorage.getItem(ADMIN_CID_KEY);
+    if (!v) {
+      v = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+        : "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      sessionStorage.setItem(ADMIN_CID_KEY, v);
+    }
+    return v;
+  } catch (e) {
+    return "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  }
+}
+
 async function adminCall(fn, args) {
-  const res = await rpc(fn, { p_pin: adminPin, ...args });
+  /* p_client 는 PIN·코드·개인정보가 아닌 세션 식별자만 보낸다 (로그에도 남기지 않는다) */
+  const res = await rpc(fn, { p_pin: adminPin, p_client: adminClientId(), ...args });
   if (res && res.ok === false && res.reason === "bad_pin") {
     adminPinClear();
     adminPin = null;
@@ -2998,7 +3326,7 @@ async function issueCode() {
   }
 }
 
-function urlFor(code) { return CONFIG.appUrl + "?code=" + encodeURIComponent(code); }
+function urlFor(code) { return CONFIG.appUrl + "#code=" + encodeURIComponent(code); }
 
 function urlListText(rec) {
   const codes = rec.codes || [];
@@ -3013,7 +3341,7 @@ function msgText(rec) {
   const codes = rec.codes || [];
   /* 사용기한 — 발급 응답의 expires_at 을 KST 날짜·시각으로 그대로 넣는다 */
   const exp = rec.expiresAt
-    ? `\n사용기한  ${fmtExpiry(rec.expiresAt)}까지` + (rec.hours ? ` (${rec.hours}시간)` : "")
+    ? `\n사용기한  ${fmtExpiry(rec.expiresAt)}까지` + (rec.hours ? ` (${rec.hours}시간${rec.hours === 24 ? " · 판매 가능 수량 10장 이하 구간" : ""})` : "")
     : "";
   const foot = `\n\n번호를 골라 티켓을 뜯으면 당첨 상품이 바로 확정되고,\n뽑은 상품은 국내 보유분은 ${CONFIG.shipDays} 내, 일본 직수입 품목은 최대 3주(통관 포함) 안에 출고됩니다.`;
 
@@ -3021,6 +3349,7 @@ function msgText(rec) {
     const many = codes.length > 1;
     const head = `[${CONFIG.operator}] 교환코드${many ? " " + codes.length + "개" : ""}가 도착했어요\n\n`
       + `${vol}탄 ${short} · 1장 = 1코드${many ? ` (${codes.length}개)` : ""}` + exp
+      + `\n${ISSUE_UNIT_TXT}`
       + `\n\n아래 주소를 열면 코드가 자동으로 입력됩니다.\n\n`
       + (many ? urlListText(rec) : "▶ " + urlFor(codes[0] || ""));
     return head + foot;
@@ -3124,6 +3453,16 @@ async function loadExpiry() {
     refEl.innerHTML = refd.length
       ? refd.map(c => expiryRow(c, "refunded")).join("")
       : `<div class="empty">환불 완료로 체크한 코드가 없어요.</div>`;
+
+    /* 네이버(스마트스토어) 재고로 되돌릴 수량 — 환불 대상 회차의 합 */
+    const stockEl = $("#admStock");
+    if (stockEl) {
+      const pendN = pend.reduce((a, c) => a + (Number(c.refundable_count) || 0), 0);
+      stockEl.hidden = !pend.length;
+      stockEl.innerHTML = pend.length
+        ? `<b>네이버 재고 +${fmt(pendN)}</b> 복구 대상<span>환불 대상 ${fmt(pendN)}회 · 코드 ${pend.length}건</span>`
+        : "";
+    }
   } catch (e) {
     if (String(e.message) === "bad_pin") onBadPin();
     else [soonEl, pendEl, refEl].forEach(el => { el.innerHTML = `<div class="empty">${esc(errText(e))}</div>`; });
@@ -3138,29 +3477,41 @@ function expiryRow(c, kind) {
     : (kind === "refunded"
         ? `사용기한 ${when} · 환불 완료 ${c.refund_done_at ? timeLabel(c.refund_done_at) : ""}`
         : `사용기한 ${when} · 기한 지남`);
-  const badge = `<span class="expbadge${kind === "pending" ? " over" : ""}">환불 대상 ${left}회</span>`;
+  const badge = kind === "soon"
+    ? `<span class="expbadge">환불 대상 ${left}회</span>`
+    : `<span class="expbadge stock">환불 대상 ${left}회 → 네이버 재고 +${left} 복구</span>`;
   const btn = kind === "soon"
     ? ""
     : (kind === "refunded"
-        ? `<button class="shipbtn done" data-refund="${esc(c.code)}" data-to="false" type="button">환불 취소</button>`
-        : `<button class="shipbtn" data-refund="${esc(c.code)}" data-to="true" type="button">환불 완료</button>`);
-  return `<div class="drawitem">
+        ? `<button class="shipbtn done" data-refund="${esc(c.code)}" data-to="false" type="button" title="관리 상태만 되돌리기(실제 환불과 무관)">표시 취소</button>`
+        : `<button class="shipbtn refund" data-refund="${esc(c.code)}" data-to="true" type="button" title="스마트스토어에서 실제 환불을 마친 뒤 누르세요. 관리 상태만 바뀝니다.">스마트스토어 환불 처리 완료 표시</button>`);
+  return `<div class="drawitem expiry-item">
     <div class="d-mid">
-      <div class="d-top"><code class="ccode">${esc(c.code)}</code><b class="cuse">${c.used}/${c.tickets}회</b>${badge}</div>
+      <div class="d-top"><code class="ccode">${esc(c.code)}</code><b class="cuse">${c.used}/${c.tickets}회</b></div>
       <div class="d-sub"><span>${c.series_vol}탄 ${esc(c.series_short)} · ${esc(c.buyer_name || "메모 없음")}</span><span>${esc(c.shop_order_no || "주문번호 없음")} · ${sub}</span></div>
-    </div>${btn}</div>`;
+    </div>
+    <div class="exp-foot">${badge}${btn}</div>
+  </div>`;
 }
 
 async function onExpiryClick(e) {
   const b = e.target.closest("[data-refund]");
   if (!b || adminBusy) return;
-  adminBusy = true;
   const done = b.dataset.to === "true";
+  /* 실제 환불은 스마트스토어에서 해야 한다 — 이 버튼은 관리 상태만 바꾼다 */
+  if (done) {
+    const ok = window.confirm(
+      "스마트스토어에서 실제 환불을 마치셨나요?\n\n"
+      + "이 버튼은 실제 환불이 아닌 관리 상태만 '환불 처리 완료'로 바꿉니다."
+    );
+    if (!ok) return;
+  }
+  adminBusy = true;
   b.disabled = true;
   try {
     const res = await adminCall("ck_admin_set_refund", { p_code: b.dataset.refund, p_done: done });
     if (!res || !res.ok) throw new Error((res && res.reason) || "refund_failed");
-    toast(done ? "환불 완료로 체크했어요" : "환불 완료 체크를 해제했어요");
+    toast(done ? "스마트스토어 환불 처리 완료로 표시했어요" : "환불 처리 완료 표시를 취소했어요");
     await loadExpiry();
     renderStats();
   } catch (err) {
@@ -3235,21 +3586,52 @@ async function bootCustomer() {
     const rm = e.target.closest(".rm");
     if (rm) removeCodeRow(rm.closest(".field"));
   });
+  /* 입력칸에 직접 붙여넣기 — 메시지 전체나 여러 코드가 들어와도
+     정규식으로 코드만 골라 최대 10칸까지 나누어 채운다 */
+  $("#codeFields").addEventListener("paste", e => {
+    const inp = e.target.closest("input");
+    if (!inp) return;
+    const dt = e.clipboardData || window.clipboardData;
+    const text = dt ? dt.getData("text") : "";
+    const found = extractCodes(text);
+    if (!found.length) return;                 // 코드가 없으면 기본 붙여넣기 그대로
+    e.preventDefault();
+    if (found.length === 1) {
+      /* 코드 하나만 있으면 붙여넣은 그 칸에 그대로 넣는다 */
+      inp.value = found[0];
+      if (state.redeemed) resetRedeem();
+      if (inp.id === "codeInput") toggleRowClear();
+      try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (err) {}
+      renderVerifyBtn();
+      return;
+    }
+    /* 여러 개(또는 안내문 인용)면 기존 칸을 살리고 이어서 채운다 */
+    if (state.redeemed) resetRedeem();
+    applyPastedCodes(found);
+    renderVerifyBtn();
+  });
   $("#btnAddCode").addEventListener("click", addCodeRow);
+  /* 사용 완료 티켓의 [다음 코드 입력하고 뽑기] */
+  const nextCodeBtn = $("#btnNextCode");
+  if (nextCodeBtn) nextCodeBtn.addEventListener("click", () => {
+    resetRedeem();
+    resetCodeInputs();
+    openCodeModal();
+  });
+  /* 상단 「내 뽑기」 — 저장된 결과 → 서버 기록 → 코드 입력(조회) */
+  const myBtn = $("#btnMyDraw");
+  if (myBtn) myBtn.addEventListener("click", openMyDraw);
   const pasteBtn = $("#btnPasteMsg");
   if (pasteBtn) pasteBtn.addEventListener("click", pasteFromClipboard);
-  ["#chkTerms", "#chkAssign"].forEach(sel => {
-    const el = $(sel);
-    if (el) el.addEventListener("change", renderVerifyBtn);
-  });
-  const termsView = $("#btnTermsView");
-  if (termsView) termsView.addEventListener("click", () => openLegal("terms"));
   syncAddBtn();
   toggleRowClear();
+  /* 스마트스토어에 다녀온 탭이면 입력하던 코드를 되살린다 */
+  if (!readCodeParam()) restoreDraftCodes();
+  /* 지우기(X) — 1번 칸뿐 아니라 추가한 2~10번 칸과 내부 상태까지 처음으로 되돌린다 */
   $("#codeClear").addEventListener("click", () => {
-    input.value = "";
-    $("#codeClear").hidden = true;
+    resetCodeInputs();
     resetRedeem();
+    renderVerifyBtn();
     input.focus();
   });
   $("#btnVerify").addEventListener("click", () => {
@@ -3325,6 +3707,12 @@ async function bootCustomer() {
       renderAll();
       setTimeout(() => scrollToEl($("#stage")), 80);
     }
+  });
+  /* 남은 횟수가 0일 때 — 다른 시리즈로 바로 안내 */
+  const seriesBtn = $("#btnSeries");
+  if (seriesBtn) seriesBtn.addEventListener("click", () => {
+    closeResult();
+    goHome({ push: true });
   });
   // 상세 화면 → 홈(시리즈 목록) 복귀
   $("#btnBackHome").addEventListener("click", () => {
@@ -3441,30 +3829,30 @@ async function bootCustomer() {
 
   // 히스토리 기준점은 항상 홈으로 두고, 시리즈 딥링크만 상세로 진입
   try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
+  /* 코드는 주소에서 먼저 읽고 바로 지운다 — 이후 히스토리·주소창·화면 캡처에 남지 않는다 */
+  const deepCode = readCodeParam();
+  stripCodeFromUrl();
   try { history.replaceState({ view: "home" }, "", navUrl(null)); } catch (e) {}
   const deepSid = params.get("series");
   if (deepSid && seriesOf(deepSid)) openSeries(deepSid, { push: true });
 
-  const c = params.get("code");
-  if (c) {
+  if (deepCode) {
     // 필독 안내가 떠 있으면 닫은 뒤에 코드 확인이 이어지도록 미룬다
     runAfterNotice(() => {
-      input.value = normalize(c);
+      input.value = deepCode;
       $("#codeClear").hidden = false;
-      // 주소창·화면 캡처에 교환코드가 남지 않도록, 읽은 직후 주소에서 ?code= 를 지운다
-      try {
-        const u = new URL(location.href);
-        if (u.searchParams.has("code")) {
-          u.searchParams.delete("code");
-          history.replaceState(history.state || { view: "home" }, "", u.pathname + u.search + u.hash);
-        }
-      } catch (e) {}
       // 교환코드 칸은 시리즈 상세 화면에 있으므로, 딥링크로 들어오면 확인 결과(성공·실패)를
       // 눈으로 볼 수 있게 먼저 상세 화면으로 들어간 뒤 코드를 확인한다
       setTimeout(async () => {
         if (state.sid) await openSeries(state.sid, { push: false });
         const ok = await verifyCode(true);
-        if (ok) toast("코드가 확인되었습니다");
+        if (ok) {
+          toast("코드가 확인되었습니다");
+        } else {
+          /* 만료·형식 오류 등은 화면 아래 티켓 영역에 안 보이므로 입력 모달에 그대로 띄운다 */
+          openCodeModal();
+          setTimeout(() => { try { $("#codeMsg").scrollIntoView({ block: "center" }); } catch (e) {} }, 250);
+        }
       }, 120);
     });
   }

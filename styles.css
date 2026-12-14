@@ -107,6 +107,9 @@ img{display:block}
 }
 .tnav .tn:active{color:var(--blue)}
 .tnav .tn-div{width:1px;height:10px;background:#e4e8ef;flex:0 0 auto}
+/* 내 뽑기 — 다시 보러 오는 손님이 바로 찾는 자리라 색으로 구분 */
+.tnav .tn.my{color:var(--blue);gap:3px;padding:0 9px;font-weight:900}
+.tnav .tn.my .mi{width:11px;height:11px;flex:0 0 auto;opacity:.9}
 
 /* 홈 이용안내 하단 고지 */
 .guide-note{
@@ -135,11 +138,12 @@ h1 em{font-style:normal;color:var(--blue)}
   display:flex;background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
 }
 .trust div{
-  flex:1;display:flex;align-items:center;justify-content:center;gap:4px;
+  flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;
   font-size:8.5px;color:var(--ink2);padding:9px 0;font-weight:600;
+  white-space:nowrap;
 }
 .trust div + div{border-left:1px solid var(--line)}
-.trust div.ship{flex:1.7;font-size:7.4px;letter-spacing:-.02em;white-space:nowrap;padding:9px 2px}
+.trust div.ship{flex:1.7 1 auto;font-size:7.4px;letter-spacing:-.02em;white-space:nowrap;padding:9px 2px}
 .trust svg{width:10px;height:10px;color:var(--blue)}
 .trust.seal-note{
   display:flex;gap:7px;align-items:flex-start;
@@ -711,6 +715,15 @@ h1 em{font-style:normal;color:var(--blue)}
 .btn-draw.ready{background:var(--blue);box-shadow:0 12px 24px -14px rgba(36,71,240,.9)}
 .btn-draw.ready .ct{color:#c3d0ff}
 .stage-hint{margin:8px 0 0;text-align:center;font-size:8.5px;color:var(--ink3);line-height:1.5}
+/* 사용 완료(used) 코드 — 남은 코드를 바로 넣는 버튼 */
+.btn-next{
+  width:100%;margin-top:9px;height:44px;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  background:#fff;color:var(--blue);border:1.4px solid rgba(36,71,240,.38);
+  font-size:12.5px;font-weight:800;letter-spacing:-.02em;
+}
+.btn-next svg{width:13px;height:13px}
+.btn-next:active{transform:scale(.99);background:rgba(36,71,240,.06)}
 
 /* --------------------------------------- 선택 번호 하단 고정 바 */
 .pickbar{
@@ -938,6 +951,14 @@ h1 em{font-style:normal;color:var(--blue)}
 .rship p{font-size:9px;line-height:1.65;color:var(--ink2);margin:6px 0 0;word-break:keep-all}
 .rship p b{color:var(--ink);font-weight:800}
 .rno{font-size:8px;letter-spacing:.08em;color:var(--ink3);margin:10px 0 0;font-variant-numeric:tabular-nums}
+/* 결과 모달 — 코드 보관 안내 */
+.rkeep{
+  margin:11px 0 0;padding:9px 11px;border-radius:9px;
+  background:#f5f7fb;border:1px solid #e7ecf5;
+  font-size:10px;line-height:1.55;letter-spacing:-.01em;color:var(--ink2);text-align:center;
+  word-break:keep-all;
+}
+.rkeep b{color:var(--ink)}
 .ractions{display:flex;gap:8px;margin-top:14px}
 .btn-dark{
   flex:1;height:46px;border-radius:9px;background:var(--ink);color:#fff;
@@ -1755,3 +1776,163 @@ h1 em{font-style:normal;color:var(--blue)}
 @media (prefers-reduced-motion:reduce){
   .reveal-ov,.rv-stage,.rv-spark{animation:none}
 }
+
+/* ===================================================== v32 · 교환코드 모달
+   · 상단 제목·닫기(X) 고정 (10칸 입력으로 길어져도 위로 밀리지 않는다)
+   · 필수 확인 2개 → 코드 확인 버튼 순서, 터치 영역 44px 이상
+   · 배정 방식·포장 상태·오배송 안내는 `꼭 확인해 주세요` 아코디언
+   · 긴 안내 14px·행간 1.6, 오류 문구 12px 이상 */
+.code-sheet{padding:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.code-sheet .code-top{
+  position:sticky;top:0;z-index:8;background:#fff;
+  padding:16px 18px 11px;margin:0;border-bottom:1px solid #eef2f8;
+  border-radius:20px 20px 0 0;
+}
+.code-sheet .code-top h2{font-size:16.5px;letter-spacing:-.04em}
+.code-sheet .code-sub{font-size:11.5px;line-height:1.5}
+.code-sheet .code{padding:12px 18px calc(18px + env(safe-area-inset-bottom));margin:0}
+.code-sheet .pastebtn{height:44px;font-size:12.5px;border-radius:10px}
+.code-sheet .pastebtn em{font-size:11px}
+.code-sheet .code .field{height:46px}
+.code-sheet .code .field input{font-size:15px;letter-spacing:.02em}
+.code-sheet .addcode{height:44px;font-size:12.5px}
+.code-sheet .addcode em{font-size:11px}
+
+/* 오류·안내 박스 — 11px 이상 */
+.code-sheet .code-msg{font-size:12px;line-height:1.6;gap:7px;padding:9px 11px;border-radius:9px}
+.code-sheet .code-msg svg{width:15px;height:15px}
+.code-sheet .code-msg .msg-sub{font-size:11.5px;line-height:1.55}
+.code-sheet .code-msg .msg-link{height:38px;font-size:12px;border-radius:8px}
+
+/* 필수 확인 2개 — 한 줄에 44px 이상 터치 영역 */
+.code-sheet .code-agree{gap:4px;margin-top:14px}
+.code-sheet .ckrow{gap:8px;align-items:center}
+.code-sheet .ck{min-height:44px;padding:4px 0;gap:9px;cursor:pointer}
+.code-sheet .ck i{width:22px;height:22px;border-radius:6px;border-width:1.8px}
+.code-sheet .ck i svg{width:12px;height:12px}
+.code-sheet .ck span{font-size:14px;line-height:1.5;font-weight:600}
+.code-sheet .ck span b{font-weight:900}
+.code-sheet .see{min-height:34px;padding:0 10px;font-size:12px;font-weight:800;border-radius:8px}
+.code-sheet .code-gate{font-size:12px;line-height:1.5;margin:6px 0 0}
+
+/* 코드 확인하고 시작 — 비활성 대비 상향(흰 글자 기준 2.1:1 → 3.9:1) */
+.code-sheet .cta{height:50px;font-size:14px;border-radius:10px;margin-top:10px}
+.code-sheet .cta:disabled{background:#78828f;color:#fff;box-shadow:none;opacity:1}
+
+/* 꼭 확인해 주세요 — 접히는 안내 */
+.code-more{margin-top:12px;border:1px solid #e4e9f2;border-radius:12px;background:#f8fafd;overflow:hidden}
+.code-more.flash-zone{animation:flashZone 1.1s ease}
+.code-more summary{
+  display:flex;align-items:center;gap:8px;min-height:48px;padding:12px 13px;
+  cursor:pointer;list-style:none;position:relative;
+}
+.code-more summary::-webkit-details-marker{display:none}
+.code-more summary b{font-size:14px;font-weight:900;color:#2b3648;letter-spacing:-.025em}
+.code-more summary > span{font-size:11.5px;font-weight:700;color:#7b879c;letter-spacing:-.02em}
+.code-more summary .cm-ch{width:15px;height:15px;margin-left:auto;color:#8b97a9;transition:transform .18s}
+.code-more[open] summary .cm-ch{transform:rotate(180deg)}
+.code-more .cm{padding:4px 13px 14px;display:flex;flex-direction:column;gap:11px;border-top:1px solid #e9eef6}
+.code-more .cm-row b{display:block;font-size:14px;font-weight:900;color:#33405a;letter-spacing:-.025em;margin-bottom:3px}
+.code-more .cm-row p{margin:0;font-size:14px;line-height:1.6;font-weight:500;color:#4a5568;letter-spacing:-.02em;word-break:keep-all}
+
+/* 하단 보조 문구 — 너무 작지 않게 */
+.code-sheet .code-safe{font-size:12px;line-height:1.55;margin-top:12px}
+.code-sheet .code-help{font-size:12px;line-height:1.65}
+.code-sheet span.age{font-size:12px}
+.code-sheet .meta2{font-size:11.5px;margin-top:10px}
+
+/* 상세 화면 동의 박스도 터치 영역 44px */
+.agree{min-height:44px;align-items:center}
+.agree-tx b{font-size:10.5px}
+
+/* 관리자 — 스마트스토어 환불 처리 완료 표시 버튼은 폭이 넓어 두 줄 허용 */
+.shipbtn.refund{
+  white-space:normal;line-height:1.35;text-align:center;
+  font-size:10px;padding:6px 8px;max-width:104px;height:auto;min-height:28px;
+}
+
+/* v32 · 코드 입력 모달 첫 안내 한 줄 */
+.code-sheet .code-intro{
+  margin:2px 0 9px;font-size:12.5px;line-height:1.6;font-weight:600;
+  color:#4a5568;letter-spacing:-.02em;word-break:keep-all;
+}
+.code-sheet .code-intro b{font-weight:900;color:#2447f0}
+
+/* v32 · 관리자 만료·환불 — 네이버 재고 복구 수량 */
+.adm-stock{
+  display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;
+  margin:8px 0 2px;padding:10px 12px;border-radius:10px;
+  background:#eef3ff;border:1px solid #d5e0ff;
+}
+.adm-stock b{font-size:16px;font-weight:900;color:#2447f0;letter-spacing:-.03em}
+.adm-stock span{font-size:11px;font-weight:700;color:#4a5b86}
+.expbadge.stock{
+  background:#eef3ff;color:#2447f0;border-color:#d5e0ff;
+  font-size:10.5px;font-weight:900;padding:4px 8px;border-radius:7px;
+}
+
+/* v32 · '꼭 확인해 주세요' 요약 줄이 좁은 화면에서 글자 단위로 끊기지 않게 */
+.code-more summary b{white-space:nowrap}
+.code-more summary > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:379px){
+  .code-more summary > span{display:none}
+}
+
+/* v32 · 관리자 만료·환불 행 — 배지와 버튼을 아래 줄에 전체 폭으로 (360px에서 겹치지 않게) */
+.expiry-item{flex-direction:column;align-items:stretch;gap:8px}
+.expiry-item .d-mid{width:100%}
+.expiry-item .d-top{justify-content:space-between;align-items:center;gap:8px}
+.expiry-item .ccode{word-break:break-all;letter-spacing:.04em}
+.expiry-item .d-sub{flex-direction:column;align-items:flex-start;gap:2px}
+.exp-foot{display:flex;flex-direction:column;gap:7px}
+.exp-foot .expbadge{width:100%;text-align:center}
+.exp-foot .shipbtn{width:100%;max-width:none;height:auto;min-height:40px;font-size:11.5px;font-weight:900;padding:8px 10px}
+.exp-foot .shipbtn.refund{font-size:11.5px}
+
+/* ================================================= v32 · 결과 모달 보상감 */
+/* 등급별 컬러 — res.grade 색을 --gc 로 받아 배지와 상단 포인트에 쓴다 */
+.result-sheet .rgrade{color:var(--gc,#2447f0)}
+.result-sheet .rgrade span{color:inherit;opacity:.72}
+.result-sheet .rgrade.last span{opacity:1}
+.result-sheet::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;
+  background:linear-gradient(90deg,var(--gc,#2447f0),rgba(255,255,255,0));border-radius:20px 20px 0 0}
+/* 이 등급 잔여 한 줄 */
+.rstok{
+  margin:6px 0 0;font-size:11px;font-weight:700;color:#4a5568;
+  letter-spacing:-.02em;line-height:1.5;text-align:center;
+}
+.rstok b{color:#2447f0;font-weight:900}
+/* 결과 이미지 저장 — 주 버튼으로 */
+.btn-save.primary{
+  margin-top:14px;height:50px;border:0;border-radius:11px;
+  background:var(--blue);color:#fff;font-size:14px;font-weight:900;
+  box-shadow:0 14px 26px -18px rgba(36,71,240,.98);
+}
+.btn-save.primary svg{width:16px;height:16px;color:#fff}
+.btn-save.primary:active{background:var(--blue-d)}
+.btn-save.primary[disabled]{opacity:.72}
+.result-sheet .ractions{margin-top:9px}
+
+/* 번호판 동의 1곳 — [필수] 표시와 약관 링크 */
+.agree-tx b .req{color:var(--blue);font-weight:900;margin-right:2px}
+.agree-tx b a{color:inherit;text-decoration:underline;text-underline-offset:2px;font-weight:800}
+
+/* v32 · 번호판 동의(뽑기 직전 1곳) — 읽기 좋게 */
+.agree{align-items:flex-start;padding:11px 12px}
+.agree-tx b{font-size:12px;line-height:1.55;font-weight:700}
+.agree-tx em{font-size:11px;line-height:1.55}
+.agree-mark{width:20px;height:20px;border-radius:6px;margin-top:1px}
+.agree-mark svg{width:11px;height:11px}
+
+/* v32 · 다시 보기 목록 — 각 결과를 눌러 재열람·이미지 저장 */
+.hist-list .hit{cursor:pointer}
+.hist-list .hit:active{background:#f4f7fc}
+.hit-go{flex:0 0 auto;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+  background:#eef3ff;color:#2447f0}
+.hit-go svg{width:14px;height:14px}
+/* 동의 문구 끝 덧붙임 */
+.agree-tx b .allc{font-style:normal;font-weight:700;color:#6b7788;font-size:11px;margin-left:2px}
+
+/* 다시 보기 목록 — 4번째 칸(저장 아이콘)까지 한 줄에 */
+.hit{grid-template-columns:36px 46px minmax(0,1fr) auto}
+.hit-tx{min-width:0}
