@@ -5,6 +5,10 @@
 
 @font-face{font-family:Serif;src:url(fonts/InstrumentSerif-Italic.woff2) format('woff2');font-style:italic;font-weight:400;font-display:swap}
 @font-face{font-family:Meta;src:url(fonts/BebasNeue.woff2) format('woff2');font-weight:400;font-display:swap}
+/* 브랜드 워드마크 전용 — 둥근 라운드 산세리프(Nunito ExtraBold 800, 라틴 서브셋 39KB).
+   기본 스택(-apple-system·system-ui)은 기기에 따라 각진 세리프로 떨어져 헤더 'POKOCODE'만
+   다른 글꼴로 보였다. 픽셀 요정 캡슐 아이콘·치이카와 굿즈샵 톤에 맞춰 웹폰트로 고정한다. */
+@font-face{font-family:Brand;src:url(fonts/Nunito-ExtraBold.woff2?v=1.1.1) format('woff2');font-weight:800;font-style:normal;font-display:swap}
 
 :root{
   --bg:#f5f6f8;
@@ -79,7 +83,7 @@ img{display:block}
 .mark{width:32px;height:32px;border-radius:9px;background:var(--ink);display:block;overflow:hidden;flex:0 0 auto}
 .mark img{width:100%;height:100%;object-fit:cover;object-position:50% 50%;border-radius:inherit}
 .bt{display:flex;flex-direction:column;line-height:1}
-.bt b{font-size:16.5px;font-weight:900;letter-spacing:-.02em}
+.bt b{font-family:Brand,-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo",system-ui,sans-serif;font-size:16.5px;font-weight:800;letter-spacing:-.01em;font-synthesis-weight:none}
 .bt i{font-style:normal;font-size:9.5px;letter-spacing:.28em;color:var(--ink3);margin-top:4px}
 
 .seal{
@@ -2056,7 +2060,7 @@ h1 em{font-style:normal;color:var(--blue)}
 }
 
 /* ---------- 1. 헤더 ---------- */
-.bt b{font-size:17px}
+.bt b{font-size:17.5px}              /* 둥근 라운드 산세리프 800 — 아이콘·굿즈샵 톤에 맞춤 */
 .bt i{display:none}                  /* 6.5px '포코코드' — 'POKOCODE'와 같은 말 중복 */
 .seal{
   min-height:30px;padding:0 10px;border-radius:8px;

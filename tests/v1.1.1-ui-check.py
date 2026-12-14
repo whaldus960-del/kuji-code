@@ -208,6 +208,7 @@ async def run(width, height, results, shots=True):
         # ---------- 1. 부팅 ----------
         await pg.goto(url)
         await pg.wait_for_timeout(2000)
+        await pg.evaluate("() => document.fonts.ready")     # 워드마크 웹폰트 로딩 완료 뒤 측정
         if await pg.is_visible("#noticeModal"):
             await shot(pg, "notice-modal")
             m_nt = await pg.evaluate(MEASURE_JS, "#noticeModal")
@@ -261,6 +262,40 @@ async def run(width, height, results, shots=True):
               and brand["emColor"] == "rgb(109, 40, 217)", f'{brand["em"]} / {brand["emColor"]}')
         check("히어로 2행", brand["h1Lines"] == 2, brand["h1Lines"])
         check("'자체 정품 검수' 초록 유지", brand["sealColor"] == "rgb(10, 107, 80)", brand["sealColor"])
+
+        # ---------- 1-3. 헤더 워드마크: 둥근 라운드 산세리프(Brand = Nunito ExtraBold) ----------
+        logo = await pg.evaluate("""async () => {
+            const b = document.querySelector('.bt b');
+            const cs = getComputedStyle(b);
+            const r = b.getBoundingClientRect();
+            const seal = document.querySelector('#btnSeal').getBoundingClientRect();
+            const mark = document.querySelector('.brand .mark').getBoundingClientRect();
+            const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize);
+            const pre = [...document.querySelectorAll('link[rel=preload]')].map(e => e.getAttribute('href'));
+            let fileOk = 0;
+            try { const rr = await fetch('fonts/Nunito-ExtraBold.woff2?v=1.1.1'); fileOk = rr.ok ? (await rr.arrayBuffer()).byteLength : 0; } catch (e) {}
+            return {
+              fam: cs.fontFamily, fw: cs.fontWeight, fs: cs.fontSize, ls: cs.letterSpacing,
+              w: +r.width.toFixed(1), h: +r.height.toFixed(1), lh,
+              gapSeal: +(seal.left - r.right).toFixed(1),
+              gapMark: +(r.left - mark.right).toFixed(1),
+              lines: lh ? Math.round(r.height / lh) : 0,
+              loaded: document.fonts.check('800 ' + cs.fontSize + ' Brand'),
+              over: b.scrollWidth > b.clientWidth + 1,
+              pre: pre, fileOk: fileOk
+            };
+        }""")
+        check("로고 폰트 = Brand(둥근 산세리프·800)",
+              logo["fam"].strip().startswith("Brand") and logo["fw"] == "800" and logo["loaded"],
+              f'{logo["fam"][:26]} / {logo["fw"]} / loaded={logo["loaded"]}')
+        check("로고 폰트 파일 200 (Nunito-ExtraBold.woff2)", logo["fileOk"] > 10000, logo["fileOk"])
+        check("로고 폰트 preload", any("Nunito-ExtraBold" in (p or "") for p in logo["pre"]), logo["pre"])
+        check("로고 한 줄·줄바꿈 없음", logo["lines"] == 1 and not logo["over"],
+              f'lines={logo["lines"]} h={logo["h"]} lh={logo["lh"]} over={logo["over"]}')
+        check("로고 17.5px · 자간 정돈", logo["fs"] == "17.5px" and abs(float(logo["ls"].replace("px", ""))) <= 0.5,
+              f'{logo["fs"]} / {logo["ls"]}')
+        check("로고–아이콘·검수 버튼 사이 여백 확보", logo["gapMark"] >= 4 and logo["gapSeal"] >= 8,
+              f'icon={logo["gapMark"]}px seal={logo["gapSeal"]}px width={logo["w"]}px')
 
         # 블루 잔재 0 — CSS/JS 어디에도 #2447f0 계열이 남지 않았는지
         css_txt = await (await pg.request.get(f"http://127.0.0.1:{PORT}/styles.css")).text()
