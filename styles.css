@@ -380,14 +380,14 @@ h1 em{font-style:normal;color:var(--blue)}
 }
 .code-msg svg{width:13px;height:13px;flex:0 0 auto;margin-top:1px}
 .code-msg b{font-weight:800}
-/* 오류·안내 박스는 위 입력칸에 속한 알림 — 아래 도구 버튼과 한 덩어리로 보이지 않게 아래 여백을 넓힌다 */
-.code-msg:not([hidden]) + .code-tools{margin-top:13px}
+/* 오류·안내 박스는 위 입력칸에 속한 알림 */
 .code-msg.ok{background:#eef8f4;color:#20705a;border:1px solid #d9f0e8}
 .code-msg.err{background:#fff2f3;color:#b03a48;border:1px solid #fbe0e3}
 .code-msg.info{background:#f2f6ff;color:#2b46b8;border:1px solid #dfe8ff}
 
-/* 교환코드 모달 — 전체 메시지 붙여넣기 · 청약철회 안내 · 필수 확인 · 하단 요약 */
-.code-tools{display:flex;flex-direction:column;gap:6px;margin-top:9px}
+/* 교환코드 모달 — 전체 메시지 붙여넣기(상단) · 입력칸 · 코드 추가(입력칸 바로 아래) */
+.code .pastebtn{margin-top:9px}
+.code .fields{margin-top:3px}
 .pastebtn{
   width:100%;height:36px;border-radius:8px;border:1px solid #d5dffa;background:#f1f5ff;
   display:flex;align-items:center;justify-content:center;gap:6px;color:#2b46b8;
@@ -397,7 +397,6 @@ h1 em{font-style:normal;color:var(--blue)}
 .pastebtn svg{width:12px;height:12px;flex:0 0 auto;color:#3b57d6}
 .pastebtn em{font-style:normal;font-size:8.5px;font-weight:700;color:#7f8fbb}
 .pastebtn:active{background:#e6edff;border-color:#c0cff7}
-.code-tools .addcode{margin-top:0}
 
 .code-caution{
   margin-top:12px;padding:9px 11px 10px;border-radius:9px;
@@ -433,7 +432,8 @@ h1 em{font-style:normal;color:var(--blue)}
   border-radius:10px;border:1px solid #e4e9f2;background:#f8fafd;
 }
 .code-sum .srow{display:flex;gap:7px;font-size:8.5px;line-height:1.5;letter-spacing:-.022em;word-break:keep-all}
-.code-sum .srow b{flex:0 0 61px;font-weight:900;color:#3f4c5f}
+/* 라벨 칸 — '100% 공정 배정'처럼 긴 라벨도 한 줄에 들어오도록 65px */
+.code-sum .srow b{flex:0 0 65px;font-weight:900;color:#3f4c5f}
 .code-sum .srow span{min-width:0;font-weight:600;color:#69748a}
 .code-sum .srow.warn b{color:#b03a48}
 .code-sum .srow.warn span{color:#8a5b62}
