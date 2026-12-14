@@ -2557,17 +2557,11 @@ async function renderResultCard(res) {
   ctx.fillStyle = "#0e1524";
   ctx.fillText(`${res.series_vol}탄 ${res.series_short || ""}`.trim(), cx, C.y + 272);
 
-  /* 등급 배지 */
+  /* 등급 배지 — 앱 안의 배지와 같이 검정 한 색(v1.1.0). 등급은 글자로만 읽힌다 */
   const bY = C.y + 372, bR = 84;
-  const ring = ctx.createLinearGradient(cx - bR, bY - bR, cx + bR, bY + bR);
-  if (isLast) { ring.addColorStop(0, "#f9e9b8"); ring.addColorStop(1, "#c9982d"); }
-  else if (sp) { ring.addColorStop(0, "#efeaff"); ring.addColorStop(1, "#c3b0ff"); }
-  else if (res.grade === "A") { ring.addColorStop(0, "#e6efff"); ring.addColorStop(1, "#a9c3ff"); }
-  else if (res.grade === "B") { ring.addColorStop(0, "#e9faf2"); ring.addColorStop(1, "#a9e0c9"); }
-  else { ring.addColorStop(0, "#f3f6fb"); ring.addColorStop(1, "#d2dbe9"); }
-  ctx.beginPath(); ctx.arc(cx, bY, bR, 0, Math.PI * 2); ctx.fillStyle = ring; ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, bY, bR, 0, Math.PI * 2); ctx.fillStyle = "#0e1524"; ctx.fill();
   ctx.lineWidth = 7; ctx.strokeStyle = "#ffffff"; ctx.stroke();
-  const badgeInk = isLast ? "#3a2a08" : sp ? "#3b2a9c" : res.grade === "A" ? "#1c37c8" : res.grade === "B" ? "#0b7d5d" : "#0e1524";
+  const badgeInk = "#ffffff";
   ctx.fillStyle = badgeInk;
   ctx.textBaseline = "middle";
   if (isLast) {
@@ -3713,7 +3707,7 @@ async function renderDraws() {
         <img class="lthumb" src="${esc(d.prize_img || "assets/pk-card-back.webp")}" alt="" loading="lazy">
         <div class="d-mid">
           <div class="d-top">
-            <span class="gbadge${d.grade === "last" ? " last" : ""}" style="--gc:${GRADE_COLOR[d.grade] || "#7d8798"}">${esc(label)}</span>
+            <span class="gbadge${d.grade === "last" ? " last" : ""}">${esc(label)}</span>
             <b>${esc(d.prize_name)}</b>
           </div>
           <div class="d-sub"><span><code>${esc(d.code)}</code> · No.${d.ticket_no || "—"} · ${esc(d.buyer_name || "메모 없음")}</span><span>${esc(d.shop_order_no || "주문번호 없음")} · ${timeLabel(d.drawn_at)}</span></div>
