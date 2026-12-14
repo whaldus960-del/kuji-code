@@ -758,11 +758,19 @@ function pickBarGo() {
 }
 
 /* ---------------- stage ---------------- */
+/* 지금 당장 쓸 수 있는 코드 — 남은 횟수가 있고 기한이 지나지 않은 첫 코드 */
+function usableCode() {
+  return (state.queue || []).find(c => (Number(c.left) || 0) > 0
+    && !(c.expires_at && new Date(c.expires_at).getTime() <= Date.now())) || null;
+}
+
 function stageMode() {
   if (!state.sid) return "noseries";
   if (!state.redeemed) return "code";
   if (state.busy) return "drawing";
   if ((Number(state.redeemed.left) || 0) <= 0) return "used";
+  /* 남은 횟수는 있는데 기한이 지나 쓸 수 있는 코드가 하나도 없으면 만료 */
+  if (!usableCode() && (state.queue || []).length) return "expired";
   if (isExpired(state.redeemed)) return "expired";
   const s = seriesOf(state.redeemed.series_id);
   if (s && (Number(s.remaining) || 0) <= 0) return "soldout";
@@ -1177,6 +1185,11 @@ function aggregateQueue(queue) {
   const first = list[0];
   const tickets = list.reduce((a, c) => a + (Number(c.tickets) || 0), 0);
   const used = list.reduce((a, c) => a + (Number(c.used) || 0), 0);
+  /* 여러 코드를 묶었을 때는 ‘아직 살아 있는’ 기한 중 가장 빠른 것을 보여 준다.
+     모두 지났을 때만 만료 상태가 된다(한 코드만 만료됐다고 다른 코드까지 막지 않는다). */
+  const exps = list.map(c => c.expires_at).filter(Boolean).sort();
+  const now = Date.now();
+  const live = exps.filter(e => new Date(e).getTime() > now);
   return {
     code: list.length > 1 ? `${first.code} 외 ${list.length - 1}개` : first.code,
     codes: list.map(c => c.code),
@@ -1188,7 +1201,8 @@ function aggregateQueue(queue) {
     used,
     left: Math.max(tickets - used, 0),
     /* 여러 코드를 묶었을 때는 가장 먼저 끝나는 기한을 보여 준다 */
-    expires_at: list.map(c => c.expires_at).filter(Boolean).sort()[0] || null,
+    expires_at: live[0] || exps[0] || null,
+    expired_codes: list.filter(c => c.expires_at && new Date(c.expires_at).getTime() <= now).length,
     series_remaining: Number(first.series_remaining) || 0
   };
 }
@@ -2265,8 +2279,13 @@ async function doDraw() {
   if (state.busy) return;
   const r = state.redeemed;
   if (!r) { toast("교환코드를 먼저 확인해 주세요"); return; }
-  // 큐에서 아직 횟수가 남은 첫 코드로 뽑는다 (앞 코드부터 순서대로 소모)
-  const active = state.queue.find(c => (Number(c.left) || 0) > 0);
+  // 큐에서 아직 횟수가 남았고 기한이 지나지 않은 첫 코드로 뽑는다 (앞 코드부터 순서대로 소모)
+  const active = usableCode();
+  if ((Number(r.left) || 0) > 0 && !active) {
+    toast("사용기한이 지나 코드가 중지되었어요. 결제하신 금액은 환불 처리됩니다.");
+    renderStage();
+    return;
+  }
   if ((Number(r.left) || 0) <= 0 || !active) { toast("이 코드는 모든 횟수를 사용했어요"); return; }
   if (!state.agree) { toast("코드 사용 안내에 동의해 주세요"); return; }
   if (!state.pick) { toast("티켓 번호를 먼저 골라 주세요"); return; }
