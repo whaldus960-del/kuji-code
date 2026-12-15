@@ -7,7 +7,7 @@
 
 const CONFIG = {
   supabaseUrl: "https://upkwqbooknasjqdjmjhb.supabase.co",
-  version: "1.1.10",
+  version: "1.1.11",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
   operator: "포코코드",
   appUrl: "https://code.pokokuji.kr/",
@@ -196,6 +196,52 @@ const state = {
 };
 const params = new URLSearchParams(location.search);
 const seriesOf = sid => state.series.find(s => s.id === sid);
+
+/* ---------------- 초경량 트래픽 기록 (방문 · 구매클릭) ----------------
+   ck_traffic 에만 쌓이는 내부 분석용이다. 손님 화면에는 어떤 숫자도 보이지 않고,
+   기록이 실패해도 화면·뽑기 흐름은 그대로다(모든 오류를 조용히 삼킨다).
+   · pageview : 이 탭 세션에서 처음 들어왔을 때 1회 (utm_source, 없으면 유입 도메인)
+   · buy_click: `스마트스토어 구매`를 누른 순간, 어느 탄(series_id)인지와 함께 */
+const TRACK_PV_KEY = "kujicode.pv.v1";
+function trackRef() {
+  const clean = s => String(s || "").toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 40);
+  let utm = "";
+  try { utm = params.get("utm_source") || params.get("utm_medium") || ""; } catch (e) {}
+  if (clean(utm)) return clean(utm);
+  let host = "";
+  try {
+    if (document.referrer) host = new URL(document.referrer).hostname.replace(/^www\./, "");
+  } catch (e) {}
+  if (host && host !== location.hostname.replace(/^www\./, "")) return clean(host) || "ref";
+  return "direct";
+}
+function track(event, seriesId) {
+  try {
+    fetch(CONFIG.supabaseUrl + "/rest/v1/rpc/ck_track", {
+      method: "POST",
+      keepalive: true,
+      credentials: "omit",
+      headers: {
+        "apikey": CONFIG.anonKey,
+        "Authorization": "Bearer " + CONFIG.anonKey,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        p_event: event,
+        p_series: seriesId || null,
+        p_ref: trackRef(),
+        p_mobile: /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "")
+      })
+    }).catch(() => {});
+  } catch (e) { /* 기록 실패는 손님에게 알리지 않는다 */ }
+}
+function trackPageview() {
+  try {
+    if (sessionStorage.getItem(TRACK_PV_KEY)) return;
+    sessionStorage.setItem(TRACK_PV_KEY, "1");
+  } catch (e) { /* 저장이 막혀도 이번 진입은 기록한다 */ }
+  track("pageview", state.sid || null);
+}
 
 /* ---------------- toast ---------------- */
 let toastTimer = null;
@@ -2045,6 +2091,7 @@ function seriesStoreUrl(s) {
 function onStoreBuy() {
   const url = seriesStoreUrl(seriesOf(state.sid));
   if (url) {
+    track("buy_click", state.sid || null);   /* 스마트스토어로 나가기 전에 어느 탄을 눌렀는지 1건 */
     saveDraftCodes();
     window.open(url, "_blank", "noopener");
     return;
@@ -4436,6 +4483,9 @@ async function bootCustomer() {
   try { history.replaceState({ view: "home" }, "", navUrl(null)); } catch (e) {}
   const deepSid = params.get("series");
   if (deepSid && seriesOf(deepSid)) openSeries(deepSid, { push: true });
+
+  /* 첫 진입 1회 방문 기록 (딥링크로 상세에 들어왔으면 그 탄을 함께 남긴다) */
+  trackPageview();
 
   if (deepCode) {
     // 필독 안내가 떠 있으면 닫은 뒤에 코드 확인이 이어지도록 미룬다
