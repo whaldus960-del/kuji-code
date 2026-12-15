@@ -7,7 +7,7 @@
 
 const CONFIG = {
   supabaseUrl: "https://upkwqbooknasjqdjmjhb.supabase.co",
-  version: "1.1.3",
+  version: "1.1.4",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
   operator: "포코코드",
   appUrl: "https://code.pokokuji.kr/",
@@ -1963,7 +1963,7 @@ function onStoreBuy() {
     window.open(url, "_blank", "noopener");
     return;
   }
-  toast("스마트스토어 오픈 준비 중입니다. 오픈 후 바로 연결됩니다.");
+  toast("스마트스토어 오픈 준비 중입니다. 구매 후 받은 교환코드로 바로 뽑아보세요!");
 }
 
 /* ---------------- 상세 하단 고정 바 (구매 · 코드 입력) ---------------- */
@@ -1977,12 +1977,13 @@ function updateDetailBar() {
   const stageOpen = state.redeemed && !$("#stage").hidden;
   const show = !!(state.view === "detail" && !$("#scDetail").hidden && !modalOpen && !footVisible && !stageOpen);
   bar.hidden = !show;
-  /* 스마트스토어 상품 URL이 아직 없으면 `스마트스토어 구매`는 숨기고
-     `코드 입력하고 뽑기`가 바 폭을 다 쓰게 한다 */
-  const storeUrl = seriesStoreUrl(seriesOf(state.sid));
+  /* v1.1.4 · 스마트스토어 상품 URL이 아직 null이어도 `스마트스토어 구매` 버튼은
+     숨기지 않고 `코드 입력하고 뽑기`와 나란히 둔다(조미연 님 "버튼도 만들어여지").
+     URL이 없는 상태에서 누르면 onStoreBuy 가 준비 중 안내 토스트를 띄우고,
+     STORE_URLS[vol] 만 채우면 그대로 그 URL 로 열린다. */
   const sb = $("#btnStore");
-  if (sb) sb.hidden = !storeUrl;
-  bar.classList.toggle("solo", !storeUrl);
+  if (sb && sb.hidden) sb.hidden = false;
+  bar.classList.remove("solo");
 }
 
 async function openSeries(sid, opts) {

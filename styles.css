@@ -8,7 +8,7 @@
 /* 브랜드 워드마크 전용 — 둥근 라운드 산세리프(Nunito ExtraBold 800, 라틴 서브셋 39KB).
    기본 스택(-apple-system·system-ui)은 기기에 따라 각진 세리프로 떨어져 헤더 'POKOCODE'만
    다른 글꼴로 보였다. 픽셀 요정 캡슐 아이콘·치이카와 굿즈샵 톤에 맞춰 웹폰트로 고정한다. */
-@font-face{font-family:Brand;src:url(fonts/Nunito-ExtraBold.woff2?v=1.1.3) format('woff2');font-weight:800;font-style:normal;font-display:swap}
+@font-face{font-family:Brand;src:url(fonts/Nunito-ExtraBold.woff2?v=1.1.4) format('woff2');font-weight:800;font-style:normal;font-display:swap}
 
 :root{
   --bg:#f5f6f8;
@@ -2335,3 +2335,31 @@ h1 em{font-style:normal;color:var(--blue)}
 .foot-links{font-size:12.5px !important}
 .foot-dim{font-size:12px !important}
 .foot .nw{white-space:nowrap}   /* 사업자등록번호·이메일이 줄 끝에서 쪼개지지 않게 */
+
+/* ============================================================================
+   v1.1.4 · 홈 카드 잔여 수량 숫자(199 / 199) 축소 + 면책 문구~푸터 간격·푸터 글씨 축소
+   (2026-12-15)
+   요청(조미연 님): ① "199/199 이거 크기" ② "이거랑 푸터 조금 띄우고 / 퓨터 글씨 좀만 더 쥴이자"
+   · ① 잔여 수량: 라벨 12.5→12 · '/ 199' 수치 13.5→12 · 굵은 숫자 14.5→12.5
+     라벨과 수치를 같은 12px로 맞춰 '잔여 수량 199 / 199'가 한 줄로 고르게 읽히고,
+     굵은 숫자만 0.5px 키워 남은 장수가 먼저 눈에 들어온다 (금액 19px와 위계 유지)
+   · ② 면책 문구(.guide-note)와 푸터 사이: 푸터 상단 여백 22→44px (+22)
+   · ③ 푸터 글씨: 사업자정보·환불안내·링크 12.5→11.5 · 버전줄 12→11 · 상호 14→13
+     · 영문 워드마크 12→11 · 디자인 하한 11px는 그대로 지킨다
+   ============================================================================ */
+
+/* ---------- 1. 홈 시리즈 카드: 잔여 수량 숫자 한 단계 더 축소 ---------- */
+.scard .ga-k{font-size:12px}
+.scard .ga-v{font-size:12px}
+.scard .ga-v b{font-size:12.5px}
+
+/* ---------- 2. 면책 문구와 푸터 사이를 띄운다 (홈 화면만) ---------- */
+#scHome .foot{padding-top:44px}
+
+/* ---------- 3. 푸터 글씨 한 단계 더 축소 (하한 11px) ---------- */
+#scHome .fstore b{font-size:13px}
+#scHome .fstore span{font-size:11px}
+#scHome .foot .finfo-p{font-size:11.5px;line-height:1.65}
+#scHome .foot .fnote{font-size:11.5px !important;line-height:1.65 !important}
+#scHome .foot-links{font-size:11.5px !important}
+#scHome .foot-dim{font-size:11px !important}
