@@ -537,7 +537,7 @@ async function openFairModal(mode) {
   } else {
     if (one) one.hidden = true;
     if (listBox) listBox.hidden = false;
-    const rows = state.allocList || await loadAllocList();
+    const rows = await loadAllocList();
     const n = $("#fxListN");
     if (n) n.textContent = rows.length ? `오픈 ${rows.length}개 탄 · 잠김` : "아직 없음";
     const ul = $("#fxList");
