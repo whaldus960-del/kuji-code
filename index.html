@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://code.pokokuji.kr/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="포코코드">
-<meta property="og:image" content="https://code.pokokuji.kr/icons/icon-1024.png?v=1.1.11">
+<meta property="og:image" content="https://code.pokokuji.kr/icons/icon-1024.png?v=1.1.12">
 <meta property="og:image:width" content="1024">
 <meta property="og:image:height" content="1024">
 <meta property="og:image:alt" content="포코코드 픽셀 요정 캡슐">
@@ -23,14 +23,14 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="포코코드">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="favicon.ico?v=1.1.11" sizes="any">
-<link rel="icon" href="favicon-16.png?v=1.1.11" sizes="16x16" type="image/png">
-<link rel="icon" href="favicon-32.png?v=1.1.11" sizes="32x32" type="image/png">
-<link rel="icon" href="icons/icon-192.png?v=1.1.11" sizes="192x192" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1.1.11" sizes="180x180">
+<link rel="icon" href="favicon.ico?v=1.1.12" sizes="any">
+<link rel="icon" href="favicon-16.png?v=1.1.12" sizes="16x16" type="image/png">
+<link rel="icon" href="favicon-32.png?v=1.1.12" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/icon-192.png?v=1.1.12" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1.1.12" sizes="180x180">
 <!-- 헤더 워드마크 글꼴(둥근 라운드 산세리프) — 첫 화면에서 대체 글꼴로 깜빡이지 않게 미리 받는다 -->
-<link rel="preload" href="fonts/Nunito-ExtraBold.woff2?v=1.1.11" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=1.1.11">
+<link rel="preload" href="fonts/Nunito-ExtraBold.woff2?v=1.1.12" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css?v=1.1.12">
 </head>
 <body>
 <div class="app" id="app">
@@ -40,14 +40,20 @@
     <header class="top">
       <div class="brand">
         <span class="mark" aria-hidden="true">
-          <img src="icons/icon-192.png?v=1.1.11" alt="" width="32" height="32">
+          <img src="icons/icon-192.png?v=1.1.12" alt="" width="32" height="32">
         </span>
         <span class="bt"><b>POKOCODE</b><i>포코코드</i></span>
       </div>
-      <button class="seal" id="btnSeal" type="button">
-        <span class="dot"></span>자체 정품 검수
-        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
-      </button>
+      <!-- v1.1.12 — 우측 상단 2칸: 조작불가(배정표 해시 검증) | 정품검수(검수·공정성 안내) -->
+      <div class="sealp" role="group" aria-label="검증 안내">
+        <button class="sp sp-hash" id="btnFairHome" type="button" aria-haspopup="dialog" aria-controls="fairModal">
+          <svg class="spi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg>조작불가
+        </button>
+        <span class="sp-div" aria-hidden="true"></span>
+        <button class="sp sp-seal" id="btnSeal" type="button">
+          <span class="dot"></span>정품검수
+        </button>
+      </div>
     </header>
 
     <!-- 상단 메뉴 — 모바일 360px에서도 한 줄로 들어가는 4개 -->
@@ -98,7 +104,7 @@
 
     <!-- 홈 화면에 추가 — 앱처럼 바로 열어 신상 오픈·실시간 잔여수량 확인 (standalone 실행 중엔 숨김) -->
     <button class="inst" id="installBanner" type="button" aria-haspopup="dialog" aria-controls="installModal">
-      <span class="inst-ic" aria-hidden="true"><img src="icons/icon-192.png?v=1.1.11" alt="" width="32" height="32"></span>
+      <span class="inst-ic" aria-hidden="true"><img src="icons/icon-192.png?v=1.1.12" alt="" width="32" height="32"></span>
       <span class="inst-tx">
         <span class="inst-sub">신상 오픈 · 실시간 잔여수량 확인</span>
         <b class="inst-main">홈 화면에 포코코드 앱 추가</b>
@@ -135,7 +141,7 @@
       <p class="finfo-p">서울특별시 마포구 마포대로 73, 에스케이허브그린 17층</p>
       <p class="fnote">결제·배송·환불은 네이버 스마트스토어 주문 내역에서 처리됩니다.</p>
       <p class="foot-links"><a href="#" data-legal="guide">이용안내</a><span>·</span><a href="#" data-legal="terms">이용약관</a><span>·</span><a href="#" data-legal="privacy">개인정보처리방침</a><span>·</span><a href="#" data-legal="business">사업자정보</a></p>
-      <p class="foot-dim">교환코드 전용 페이지 · v1.1.11</p>
+      <p class="foot-dim">교환코드 전용 페이지 · v1.1.12</p>
     </footer>
   </section>
 
@@ -164,6 +170,28 @@
         </div>
       </div>
     </div>
+
+    <!-- ===== 조작 불가 · SHA-256 배정표 잠금 (v1.1.12 · 실DB ck_allocs) ===== -->
+    <section class="fair" id="fairBadge" aria-labelledby="fairTitle0" hidden>
+      <div class="fair-top">
+        <span class="fair-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg>
+        </span>
+        <h3 id="fairTitle0"><b>100%</b> 무작위 추첨<span class="fair-sep">·</span><b>SHA-256</b> 해시 검증</h3>
+      </div>
+
+      <div class="fair-hash">
+        <span class="fh-k">고정 해시</span>
+        <code class="fh-v" id="fairHashShort">—</code>
+        <span class="fh-lock" id="fairLockChip"><i aria-hidden="true"></i>잠김</span>
+        <button class="fair-btn" id="btnFairHashDet" type="button" aria-haspopup="dialog" aria-controls="fairModal">
+          검증 해시 보기
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+
+      <p class="fair-note"><b>판 시작 전 <span id="fairTotal">99</span>장 배정표 암호화 완료</b><span class="fn-dot">·</span><span class="fn-sub">운영자 조작 불가</span></p>
+    </section>
 
     <div class="shead d-shead">
       <h2>전체 상품 라인업</h2>
@@ -224,7 +252,7 @@
         </button>
         <span class="sel" id="pickLabel">선택 <b>—</b></span>
       </div>
-      <p class="board-note"><i aria-hidden="true">i</i><span><b>번호는 자리 선택용</b>이며, 상품은 남은 수량에 따라 배정돼요.</span></p>
+      <p class="board-note"><i aria-hidden="true">i</i><span><b>번호는 자리 선택용</b>이며, 상품은 판 시작 전 잠근 배정표 순서대로 배정돼요.</span></p>
       <div class="numgrid" id="numgrid"></div>
       <div class="legend">
         <span><i class="lg-on"></i>선택</span>
@@ -258,6 +286,29 @@
 
     </div>
 
+    <!-- ===== 방금 누가 뽑았을까? — 실시간 최근 당첨 피드 (v1.1.12 · ck_recent_draws) ===== -->
+    <section class="feed" id="fairFeed" aria-labelledby="feedTitle">
+      <div class="fd-head">
+        <div class="fd-hl">
+          <span class="fd-live" aria-hidden="true"><i></i></span>
+          <h3 id="feedTitle">방금 누가 뽑았을까?</h3>
+        </div>
+      </div>
+      <p class="fd-sub" id="feedSub">뽑는 순간 서버에 기록돼요</p>
+
+      <ul class="fd-list" id="feedList"></ul>
+
+      <div class="fd-empty" id="feedEmpty" hidden>
+        <span class="fe-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1L5 10.2l5.1-1.9z"/><path d="M18.4 16.2l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg>
+        </span>
+        <b>첫 번째 당첨자를 기다리고 있어요</b>
+        <span>아직 당첨 내역이 없어요. 첫 티켓의 주인공이 되어 보세요.</span>
+      </div>
+
+      <p class="fd-note" id="feedNote">번호·등급·시각만 보여 드려요. 이름은 받지 않습니다.</p>
+    </section>
+
     <div class="trust seal-note">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg>
       <span>모든 상품은 <b>정품 미개봉 외관 검수</b>를 마쳤으며, 뜯긴 번호와 당첨 기록이 실시간으로 남습니다.</span>
@@ -282,7 +333,7 @@
       <p class="finfo-p">서울특별시 마포구 마포대로 73, 에스케이허브그린 17층</p>
       <p class="fnote">결제·배송·환불은 네이버 스마트스토어 주문 내역에서 처리됩니다.</p>
       <p class="foot-links"><a href="#" data-legal="guide">이용안내</a><span>·</span><a href="#" data-legal="terms">이용약관</a><span>·</span><a href="#" data-legal="privacy">개인정보처리방침</a><span>·</span><a href="#" data-legal="business">사업자정보</a></p>
-      <p class="foot-dim">교환코드 전용 페이지 · v1.1.11</p>
+      <p class="foot-dim">교환코드 전용 페이지 · v1.1.12</p>
     </footer>
   </section>
 
@@ -340,7 +391,7 @@
         <svg class="cm-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </summary>
       <div class="cm">
-        <div class="cm-row"><b>상품 배정</b><p>남은 수량 비율에 따른 시스템 자동 배정입니다. 특정 등급·특정 상품을 골라서 뽑을 수 없어요.</p></div>
+        <div class="cm-row"><b>상품 배정</b><p>판 시작 전 SHA-256 해시로 잠근 배정표 순서대로 시스템이 배정합니다. 특정 등급·특정 상품을 골라서 뽑을 수 없어요.</p></div>
         <div class="cm-row"><b>포장 상태</b><p>매장에서 정품 미개봉 상태로 받은 상품만 취급하며, 겉포장 비닐·박스에는 유통 과정의 눌림이나 손상이 있을 수 있어요.</p></div>
         <div class="cm-row"><b>코드 사용과 확정</b><p>코드를 사용(뽑기)하면 그 자리에서 상품이 확정되어 취소가 어려워요. 단, 코드 확인만 한 상태에서는 아직 상품이 확정되지 않아요.</p></div>
         <div class="cm-row"><b>오배송·파손 확인 자료</b><p>오배송·파손 확인을 위해 택배 상자 개봉 전부터 촬영한 영상을 함께 보내주시면 빠른 확인에 도움이 됩니다. 영상이 없는 경우에도 상품과 포장 상태를 확인할 수 있는 사진 등 관련 자료로 접수할 수 있습니다.</p></div>
@@ -469,6 +520,44 @@
     <button class="rv-skip" id="rvSkip" type="button">건너뛰기 · SKIP</button>
   </div>
 
+  <!-- ======================================================= FAIR HASH -->
+  <div class="modal center" id="fairModal" hidden>
+    <div class="sheet fair-sheet" role="dialog" aria-modal="true" aria-labelledby="fairTitle2">
+      <div class="fair-sheet-top">
+        <span class="fs-badge"><span class="fs-dot"></span><b>SHA-256</b></span>
+        <button class="icon-btn" id="fairClose" type="button" aria-label="닫기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <h2 id="fairTitle2">조작 불가 · 해시 검증</h2>
+      <p class="fair-sub">판이 시작되기 전에 배정표를 잠그고, 끝난 뒤 원본을 공개해 누구나 확인할 수 있어요.</p>
+
+      <!-- 상세에서 열 때 — 그 탄의 64자리 고정 해시 -->
+      <div class="hx" id="fxOne" hidden>
+        <div class="hx-h"><span>판 시작 전 고정 해시</span><span class="hx-state" id="fxState">원본 공개 전</span></div>
+        <code class="hx-v"><span id="fxHashA">—</span><span id="fxHashB"></span></code>
+        <div class="hx-m"><span>고정 시각 <b id="fxLockAt">—</b></span><span id="fxRevealWrap">원본 공개 <b id="fxReveal">판 종료 후</b></span></div>
+        <div class="hx-ok" id="fxOk" hidden>원본으로 해시를 다시 계산해 <b>같은 값</b>임을 확인했어요</div>
+      </div>
+
+      <!-- 홈에서 열 때 — 오픈한 탄 전체 요약 -->
+      <div class="hx hx-multi" id="fxListBox" hidden>
+        <div class="hx-h"><span>판 시작 전 고정 해시</span><span class="hx-state" id="fxListN">잠김</span></div>
+        <ul class="hx-rows" id="fxList"></ul>
+        <p class="hx-tip">탄을 열면 64자리 전체 해시와 고정 시각을 볼 수 있어요.</p>
+      </div>
+
+      <ol class="hx-list">
+        <li><b>판 시작 전 — 잠금</b><span>총 장수만큼의 배정표를 무작위로 만들어 SHA-256 해시로 바꾼 뒤, 이 해시를 먼저 공개합니다.</span></li>
+        <li><b>뽑는 동안 — 잠긴 표 그대로</b><span>서버는 잠긴 배정표 순서대로만 상품을 배정합니다. 공개한 해시와 다른 표를 쓰면 검증에서 바로 드러나요.</span></li>
+        <li><b>판 종료 후 — 원본 공개</b><span>배정표 원본과 해시를 함께 공개합니다. 누구나 원본으로 해시를 다시 계산해 같은 값이 나오는지 확인할 수 있어요.</span></li>
+      </ol>
+
+      <p class="hx-note"><b>해시는 원본을 되돌릴 수 없는 지문이에요.</b> 미리 해시를 공개하면 나중에 배정표를 바꿔도 들키기 때문에, 조작이 불가능해집니다.</p>
+      <p class="fair-foot">문의는 네이버 스마트스토어 톡톡으로 주세요.</p>
+    </div>
+  </div>
+
   <!-- ============================================================ SEAL -->
   <div class="modal" id="sealModal" hidden>
     <div class="sheet seal-sheet" role="dialog" aria-modal="true" aria-labelledby="sealTitle">
@@ -479,11 +568,11 @@
         </button>
       </div>
       <h2 id="sealTitle">정품 검수 · 공정성 안내</h2>
-      <p class="seal-sub">티켓이 열리는 순간까지, 모두가 같은 조건입니다.</p>
+      <p class="seal-sub">정품 미개봉만 취급합니다. 가품 판정 시 상품가 200% 보상!</p>
       <ul class="seal-list">
-        <li><div><b>정품 미개봉 외관 검수</b><span>매장 정품을 미개봉 상태로 받아 겉포장 상태만 확인한 뒤 보관하고, 티켓 번호를 공개합니다. 내용물은 개봉·검수하지 않습니다.</span></div></li>
+        <li><div><b>정품 미개봉 외관 검수</b><span>공식 매장·공식몰에서 구매한 정품만 취급하며, 내용물을 뜯지 않고 겉포장 상태만 확인한 뒤 그대로 발송합니다.</span></div></li>
         <li><div><b>번호 공개</b><span>이미 뜯긴 번호는 회색으로 표시되며 다시 뽑을 수 없습니다.</span></div></li>
-        <li><div><b>서버 배정 방식</b><span>번호는 중복 선택을 막기 위한 자리 번호이며, 상품은 남은 구성 수량 비율에 따라 서버에서 배정됩니다.</span></div></li>
+        <li><div><b>서버 배정 방식</b><span>번호는 중복 선택을 막기 위한 자리 번호이며, 상품은 판 시작 전 SHA-256 해시로 잠근 배정표 순서대로만 서버에서 배정됩니다.</span></div></li>
         <li><div><b>기록 즉시 저장</b><span>뽑는 순간 등급·티켓 번호·시각이 서버에 저장되어 나중에 바뀌지 않습니다.</span></div></li>
         <li><div><b>라스트원상</b><span>박스의 마지막 티켓을 뽑으면 LAST상이 추가로 발송됩니다.</span></div></li>
       </ul>
@@ -691,7 +780,7 @@
             <div class="pz-row"><dt>이 등급 잔여</dt><dd id="pzLeft">—</dd></div>
           </dl>
         </div>
-        <p class="pz-note" id="pzNote">확률은 지금 남은 장수 기준입니다. 번호는 자리 번호이고, 상품은 남은 구성 수량 비율에 따라 서버에서 배정됩니다.</p>
+        <p class="pz-note" id="pzNote">확률은 지금 남은 장수 기준입니다. 번호는 자리 번호이고, 상품은 판 시작 전 잠근 배정표 순서대로 서버에서 배정됩니다.</p>
       </div>
     </div>
   </div>
@@ -729,7 +818,7 @@
       <button class="inst-x" id="installClose" type="button" aria-label="닫기">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>
       </button>
-      <span class="ibadge"><img src="icons/icon-192.png?v=1.1.11" alt="" width="16" height="16"><b>홈 화면에 추가</b></span>
+      <span class="ibadge"><img src="icons/icon-192.png?v=1.1.12" alt="" width="16" height="16"><b>홈 화면에 추가</b></span>
       <h2 id="installTitle">10초면 끝나요</h2>
       <p class="ilead" id="installLead">홈 화면 아이콘을 누르면 <b>앱처럼 바로 열려</b> 신상 오픈과 실시간 잔여 수량을 확인할 수 있어요.</p>
 
@@ -779,6 +868,6 @@
 
   <div class="toast" id="toast" hidden></div>
 </div>
-<script src="app.js?v=1.1.11"></script>
+<script src="app.js?v=1.1.12"></script>
 </body>
 </html>

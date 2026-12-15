@@ -7,7 +7,7 @@
 
 const CONFIG = {
   supabaseUrl: "https://upkwqbooknasjqdjmjhb.supabase.co",
-  version: "1.1.11",
+  version: "1.1.12",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
   operator: "포코코드",
   appUrl: "https://code.pokokuji.kr/",
@@ -176,6 +176,8 @@ const state = {
   lineup: {},          // sid -> rows
   maps: {},            // sid -> {total, taken:Set, today}
   recent: {},          // sid -> rows
+  allocs: {},          // sid -> ck_allocation (잠긴 배정표 해시·고정 시각) · v1.1.12
+  allocList: null,     // ck_alloc_list (홈 해시 모달용 · 오픈한 전 탄)
   sid: null,
   view: "home",        // home | detail
   redeemed: null,
@@ -315,7 +317,7 @@ function openModal(el) {
 }
 function closeModal(el) {
   el.hidden = true;
-  if ($("#resultModal").hidden && $("#sealModal").hidden && $("#legalModal").hidden && $("#prizeModal").hidden && $("#noticeModal").hidden && $("#codeModal").hidden && $("#histModal").hidden && $("#batchModal").hidden && $("#installModal").hidden) {
+  if ($("#resultModal").hidden && $("#sealModal").hidden && $("#legalModal").hidden && $("#prizeModal").hidden && $("#noticeModal").hidden && $("#codeModal").hidden && $("#histModal").hidden && $("#batchModal").hidden && $("#installModal").hidden && $("#fairModal").hidden) {
     lockScroll.release();
   }
   updatePickBar();
@@ -442,6 +444,115 @@ function renderTicker() {
     tickerIdx = (tickerIdx + 1) % list.length;
     list.forEach((it, i) => it.classList.toggle("on", i === tickerIdx));
   }, 3800);
+}
+
+/* ---------------- 방금 누가 뽑았을까? — 실시간 최근 당첨 피드 (v1.1.12) -
+   ck_recent_draws 의 ticket_no · grade · prize_name · drawn_at 만 쓴다(개인정보 없음).
+   행 표기: `12/16 14:22 · 37번 티켓 · B상 · 상품명` */
+function feedWhen(ts) {
+  const d = new Date(ts);
+  if (!isFinite(d.getTime())) return "—";
+  return `${d.getMonth() + 1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+function feedRowHtml(r) {
+  const isLast = r.grade === "last";
+  const tk = r.ticket_no
+    ? `<span class="fd-tk">${fmt(r.ticket_no)}번 티켓</span>`
+    : `<span class="fd-tk">보너스</span>`;
+  return `<li class="fd-row">
+    <span class="fd-when">${esc(feedWhen(r.drawn_at))}</span>
+    ${tk}
+    <span class="fd-g${isLast ? " g-last" : ""}">${esc(gradeLabel(r.grade))}</span>
+    <span class="fd-nm">${esc(r.prize_name || "")}</span>
+  </li>`;
+}
+function renderFeed() {
+  const list = $("#feedList");
+  if (!list) return;
+  const rows = (state.recent[state.sid] || []).slice(0, 5);
+  const has = rows.length > 0;
+  const empty = $("#feedEmpty"), sub = $("#feedSub"), note = $("#feedNote");
+  list.hidden = !has;
+  if (empty) empty.hidden = has;
+  if (note) note.hidden = !has;
+  if (sub) sub.innerHTML = has
+    ? `최근 당첨 <b>${rows.length}건</b> · 뽑는 순간 서버에 기록돼요`
+    : "당첨이 기록되면 여기에 바로 쌓여요";
+  if (!has) { list.innerHTML = ""; return; }
+  list.innerHTML = rows.map(feedRowHtml).join("");
+}
+
+/* 상세 상단 「배정표 잠금」 배지 — 실제 해시를 보여 준다 */
+function shortHash(h) {
+  const v = String(h || "");
+  return v.length >= 20 ? v.slice(0, 8) + "…" + v.slice(-4) : "—";
+}
+function renderFairBadge() {
+  const box = $("#fairBadge");
+  if (!box) return;
+  const a = state.allocs[state.sid];
+  if (!a) { box.hidden = true; return; }
+  box.hidden = false;
+  const hashEl = $("#fairHashShort");
+  if (hashEl) hashEl.textContent = shortHash(a.hash);
+  const tEl = $("#fairTotal");
+  if (tEl) tEl.textContent = fmt(a.total);
+  const chip = $("#fairLockChip");  if (chip) {
+    const open = !!a.revealed;
+    chip.classList.toggle("open", open);
+    chip.innerHTML = `<i aria-hidden="true"></i>${open ? "원본 공개" : "잠김"}`;
+  }
+  const note = $("#fairBadge .fair-note");
+  if (note) note.innerHTML = a.revealed
+    ? `<b>판 종료 · ${fmt(a.total)}장 배정표 원본 공개</b><span class="fn-dot">·</span><span class="fn-sub">해시 재계산으로 확인 가능</span>`
+    : `<b>판 시작 전 ${fmt(a.total)}장 배정표 암호화 완료</b><span class="fn-dot">·</span><span class="fn-sub">운영자 조작 불가</span>`;
+}
+
+/* ---------------- 해시 검증 모달 ----------------
+   · 상세에서 열면 그 탄의 64자리 고정 해시 · 고정 시각
+   · 홈에서 열면 오픈한 전 탄의 해시 요약 + 검증 원리 */
+function fxDay(ts) {
+  const d = new Date(ts);
+  if (!isFinite(d.getTime())) return "—";
+  return `${d.getMonth() + 1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+async function openFairModal(mode) {
+  const a = mode === "home" ? null : state.allocs[state.sid];
+  const one = $("#fxOne"), listBox = $("#fxListBox");
+  if (a) {
+    if (one) one.hidden = false;
+    if (listBox) listBox.hidden = true;
+    const h = String(a.hash || "");
+    const ha = $("#fxHashA"), hb = $("#fxHashB");
+    if (ha) ha.textContent = h.slice(0, 32) || "—";
+    if (hb) hb.textContent = h.slice(32);
+    const st = $("#fxState");
+    if (st) st.textContent = a.revealed ? "원본 공개" : "원본 공개 전";
+    const la = $("#fxLockAt");
+    if (la) la.textContent = fxDay(a.lock_at);
+    const rv = $("#fxReveal");
+    if (rv) rv.textContent = a.revealed ? fxDay(a.revealed_at) : "판 종료 후";
+    const ok = $("#fxOk");
+    if (ok) ok.hidden = !(a.revealed && a.hash_match !== false);
+  } else {
+    if (one) one.hidden = true;
+    if (listBox) listBox.hidden = false;
+    const rows = state.allocList || await loadAllocList();
+    const n = $("#fxListN");
+    if (n) n.textContent = rows.length ? `오픈 ${rows.length}개 탄 · 잠김` : "아직 없음";
+    const ul = $("#fxList");
+    if (ul) ul.innerHTML = rows.map(r => `<li>
+      <span class="hx-nm">${esc(r.vol)}탄 ${esc(r.short || r.name || "")}</span>
+      <span class="hx-cd">${esc(shortHash(r.hash))}</span>
+      <span class="hx-lk">${r.revealed ? "공개" : "잠김"}</span>
+    </li>`).join("") || `<li><span class="hx-nm">—</span><span class="hx-cd">불러오는 중…</span></li>`;
+  }
+  openModal($("#fairModal"));
+  const sheet = $("#fairModal .sheet");
+  if (sheet) sheet.scrollTop = 0;
+}
+function closeFair() {
+  closeModal($("#fairModal"));
 }
 
 /* ---------------- series ---------------- */
@@ -762,7 +873,7 @@ function openPrize(i) {
 
   $("#pzNote").textContent = g.grade === "last"
     ? "LAST는 박스의 마지막 티켓을 뽑으면 추가로 발송됩니다. 확률은 지금 남은 장수 기준입니다."
-    : "확률은 지금 남은 장수 기준입니다. 번호는 자리 번호이고, 상품은 남은 구성 수량 비율에 따라 서버에서 배정됩니다.";
+    : "확률은 지금 남은 장수 기준입니다. 번호는 자리 번호이고, 상품은 판 시작 전 잠근 배정표 순서대로 서버에서 배정됩니다.";
 
   $("#pzTrack").innerHTML = pz.imgs.map((src, k) => `<div class="pz-slide"><img ${k === 0 ? `src="${esc(src)}"` : ""} data-src="${esc(src)}" alt="${esc(g.name)}${pz.imgs.length > 1 ? " " + (k + 1) : ""}" draggable="false"></div>`).join("");
   $("#pzDots").innerHTML = pz.imgs.map((_, k) => `<i data-k="${k}" role="button" tabindex="0" aria-label="${k + 1}번째 이미지"></i>`).join("");
@@ -1299,6 +1410,8 @@ async function openHistoryFor(code) {
 }
 /* 「내 뽑기」 메뉴 — 저장된 결과 → 서버 기록 → 코드 입력(조회) 순으로 안내 */
 async function openMyDraw() {
+  /* v1.1.12 — 열기 전에 서버에 없는 옛 기록(이전 테스트 60건 등)을 먼저 정리한다 */
+  try { await pruneLocalRecords(); } catch (e) {}
   /* v1.0.3 — 이 기기 기록이 2개 이상이면 마지막 1건만 보여 주지 않고
      「내가 뽑은 상품 한눈에 보기」로 이 기기에서 뽑은 결과를 모아 보여 준다.
      (1장짜리 코드를 10개 연속으로 뽑으면 「내 뽑기」에 마지막 1개만 보이던 문제) */
@@ -1364,6 +1477,50 @@ function rememberUsedCodes(codes) {
     if (v && CODE_RE.test(v) && !list.includes(v)) list.push(v);
   });
   try { localStorage.setItem(USED_CODES_KEY, JSON.stringify(list.slice(-300))); } catch (e) {}
+}
+
+/* ---------------- 옛 기록 자동 정리 (v1.1.12) ----------------
+   이 기기(localStorage)에 남은 뽑기·사용코드 기록 중 서버 ck_codes 에 없는 코드는 지운다.
+   (이전 테스트 때 저장된 1탄 60건이 계속 「내 뽑기」에 뜨던 문제)
+   · 서버가 확실히 답했을 때만 지운다 — 통신 실패·응답 이상이면 아무것도 건드리지 않는다.
+   · 한 번에 200개까지만 확인하고, 확인하지 못한 코드의 기록은 그대로 둔다. */
+async function pruneLocalRecords() {
+  const results = localResults();
+  const used = usedCodes();
+  const codes = Array.from(new Set([
+    ...results.map(r => normalize(r.code)).filter(v => CODE_RE.test(v)),
+    ...used.filter(v => CODE_RE.test(v))
+  ])).slice(0, 200);
+  if (!codes.length) return { removed: 0 };
+
+  let res;
+  try {
+    res = await rpc("ck_codes_exist", { p_codes: codes });
+  } catch (e) {
+    return { removed: 0, offline: true };          /* 확인 실패 → 그대로 둔다 */
+  }
+  if (!res || res.ok !== true || !Array.isArray(res.found)) return { removed: 0, offline: true };
+
+  const checked = new Set(codes);
+  const found = new Set(res.found.map(v => normalize(v)));
+  const keepResults = results.filter(r => {
+    const c = normalize(r.code);
+    return !checked.has(c) || found.has(c);
+  });
+  const keepUsed = used.filter(c => {
+    const v = normalize(c);
+    return !checked.has(v) || found.has(v);
+  });
+
+  const deadResults = results.length - keepResults.length;
+  const deadUsed = used.length - keepUsed.length;
+  if (!deadResults && !deadUsed) return { removed: 0 };
+
+  try {
+    if (deadResults) localStorage.setItem(RESULTS_KEY, JSON.stringify(keepResults));
+    if (deadUsed) localStorage.setItem(USED_CODES_KEY, JSON.stringify(keepUsed));
+  } catch (e) {}
+  return { removed: deadResults + deadUsed, codes: deadResults };
 }
 /* 안내문에서 교환코드만 추출 — 대소문자·줄바꿈·하이픈·칸띄우기와 상관없이 */
 function extractCodes(text) {
@@ -1903,7 +2060,32 @@ function renderAll() {
   renderCodeMeta();
   renderCodeMsg();
   renderVerifyBtn();
+  renderFairBadge();
+  renderFeed();
   updateDetailBar();
+}
+
+/* ---------------- 조작 불가 · 잠긴 배정표 (v1.1.12) ------------------
+   판이 시작되기 전에 서버가 총 장수만큼의 배정표를 무작위로 만들어 SHA-256 해시로 잠그고(ck_allocs),
+   공개 조회 RPC(ck_allocation / ck_alloc_list)로 해시만 먼저 내려준다. 추첨(ck_draw)은 그 잠긴
+   순서를 그대로 따르므로, 손님은 판이 끝난 뒤 원본으로 해시를 다시 계산해 확인할 수 있다. */
+async function loadAlloc(sid) {
+  if (!sid) return;
+  try {
+    const a = await rpc("ck_allocation", { p_series: sid });
+    state.allocs[sid] = (a && a.ok) ? a : null;
+  } catch (e) {
+    state.allocs[sid] = state.allocs[sid] || null;
+  }
+}
+async function loadAllocList() {
+  try {
+    const rows = await rpc("ck_alloc_list");
+    state.allocList = Array.isArray(rows) ? rows : [];
+  } catch (e) {
+    state.allocList = state.allocList || [];
+  }
+  return state.allocList;
 }
 
 /* ---------------- 주기적 갱신: 이미 그린 DOM의 수치만 부분 업데이트 ----------------
@@ -1983,6 +2165,8 @@ function renderLive() {
   renderCodeMeta();
   renderCodeMsg();
   renderVerifyBtn();
+  renderFairBadge();
+  renderFeed();
   updateDetailBar();
 }
 
@@ -2157,7 +2341,7 @@ async function openSeries(sid, opts) {
       history.pushState(detailState(sid, true), "", navUrl(sid));
     }
   }
-  await Promise.all([ensureLineup(sid), state.maps[sid] ? null : loadMap(sid), loadRecent(sid)]);
+  await Promise.all([ensureLineup(sid), state.maps[sid] ? null : loadMap(sid), loadRecent(sid), loadAlloc(sid)]);
   renderAll();
 }
 
@@ -4365,6 +4549,16 @@ async function bootCustomer() {
   $("#sealClose").addEventListener("click", () => closeModal($("#sealModal")));
   $("#sealModal").addEventListener("click", e => { if (e.target.id === "sealModal") closeModal($("#sealModal")); });
 
+  /* v1.1.12 — 상단 2칸 버튼: 조작불가(해시 검증) / 정품검수(검수·공정성 안내) */
+  const fairHome = $("#btnFairHome");
+  if (fairHome) fairHome.addEventListener("click", () => openFairModal("home"));
+  const fairDet = $("#btnFairHashDet");
+  if (fairDet) fairDet.addEventListener("click", () => openFairModal("detail"));
+  const fairX = $("#fairClose");
+  if (fairX) fairX.addEventListener("click", closeFair);
+  const fairEl = $("#fairModal");
+  if (fairEl) fairEl.addEventListener("click", e => { if (e.target.id === "fairModal") closeFair(); });
+
   // 약관
   $$("[data-legal]").forEach(a => a.addEventListener("click", e => {
     e.preventDefault();
@@ -4404,6 +4598,7 @@ async function bootCustomer() {
       return;
     }
     if (!$("#prizeModal").hidden) closePrize();
+    else if (!$("#fairModal").hidden) closeFair();
     else if (!$("#batchModal").hidden) closeBatchModal();
     else if (!$("#histModal").hidden) closeModal($("#histModal"));
     else if (!$("#installModal").hidden) closeModal($("#installModal"));
@@ -4418,6 +4613,8 @@ async function bootCustomer() {
   showEntryNotice();
 
   await loadSeries();
+  /* v1.1.12 — 이 기기에 남은 옛 기록을 서버 기준으로 정리(실패하면 아무것도 지우지 않는다) */
+  pruneLocalRecords().catch(() => {});
   if (state.sid) {
     await Promise.all([ensureLineup(state.sid), loadMap(state.sid), loadRecent(state.sid)]);
   }
@@ -4434,7 +4631,8 @@ async function bootCustomer() {
         loadSeries({ silent: true }),
         loadMap(sid),
         loadRecent(sid),
-        state.view === "detail" ? ensureLineup(sid) : null
+        state.view === "detail" ? ensureLineup(sid) : null,
+        state.view === "detail" ? loadAlloc(sid) : null
       ]);
       renderLive();
       renderTicker();
