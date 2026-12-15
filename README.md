@@ -240,12 +240,35 @@
   - **미확인**: 실기기 아이폰 사파리·카카오톡 인앱에서의 실제 전송(헤드리스 Chromium 동일 뷰포트·모바일 UA로만 확인). 카카오톡 인앱 브라우저가 `keepalive` 를 막는 경우는 없을 것으로 보나 실기기 확인은 남아 있습니다.
   - **남은 것**: `ck_track` 은 익명 실행이 열려 있어 이론상 스팸 insert 가 가능합니다(다른 익명 RPC 와 같은 조건). 필요하면 하루 상한·오래된 행 정리(`delete from ck_traffic where created_at < now() - interval '1 year'`)를 다음 판에서 붙이면 됩니다.
 
-- 뽑기 결과는 **박스 잔여 수량 가중 랜덤**입니다. 등급이 소진되면 나오지 않습니다.- **티켓 번호**는 자리를 표시하는 번호이고, 이미 뜯긴 번호는 비활성(뜯김)으로 표시됩니다. 어떤 번호를 골라도 배정 확률은 같습니다.- 박스의 마지막 티켓을 뽑으면 **라스트원상(LAST)** 이 결과 화면에 함께 표시되고, 발송 목록에 별도 줄로 남습니다.
+- **2026-12-16 v1.1.12 (조작불가·정품검수 2칸 버튼 · SHA-256 배정표 잠금 실DB 연동 · 실시간 당첨 피드 · PRIZE 배지 잘림 · 옛 localStorage 정리, v=1.1.12)** — 조미연 님 지시 4건 + 추가 문구 지시 3건. **뽑기 배정 방식 자체가 바뀐 판**입니다(잔여 수량 가중 난수 → 판 시작 전 잠근 배정표 순서). `ck_codes`·`ck_draws`·`ck_queue` 는 0건 그대로이고, `ck_prizes` 재고도 무변경입니다.
+  - **① 상단 2칸 버튼**: 홈 헤더 우측 `자체 정품 검수 >` → **`조작불가 | 정품검수`** 분할 알약(높이 40px, 좌: 퍼플 배경+방패 아이콘, 우: 민트 배경+초록 점, 1px 구분선). 390px 에서 로고와 **한 줄·겹침 0**(로고와 55px 여백), 360px 에서도 36px 여백·가로 넘침 0. 왼쪽 = **해시 검증 모달**, 오른쪽 = 기존 **정품 검수·공정성 안내** 모달.
+  - **② 해시 검증 모달**: `SHA-256` 배지 + `조작 불가 · 해시 검증` + 3단계(판 시작 전 잠금 / 뽑는 동안 잠긴 표 그대로 / 판 종료 후 원본 공개) + 해시 지문 안내. **홈에서 열면** 오픈한 1~4탄의 고정 해시를 `346a9424…4f11` 처럼 요약(잠김/공개)해서 보여 주고, **상세에서 열면** 그 탄의 **64자리 해시를 두 줄**로 + 고정 시각 + `원본 공개 전`/공개 시각을 보여 줍니다.
+  - **③ 실DB 조작 불가 잠금**: `migrations/2026-12-16-v1.1.12-alloc-hash-lock.sql` (실DB 적용 완료).
+    (1) **`ck_allocs`** — 시리즈별 판 배정표 `plan`(총 장수만큼의 등급 순열 jsonb) · `plan_text`(원본 문자열) · `hash`(sha256 64자) · `seq` · `total` · `locked_at` · `revealed`/`revealed_at`. RLS + anon 권한 회수(테이블 직접 접근 불가, RPC 전용).
+    (2) **`ck_alloc_build(series, force)`** — 배정표 생성(내부 전용, anon 회수). `plan_text = pokocode-alloc-v1|<series>|seq=<n>|at=<epoch>|n=<장수>|K,L,A,…`, `hash = sha256(plan_text)`. 이미 잠긴 표는 `force` 없이는 다시 만들지 않음.
+    (3) **공개 RPC 3종** — `ck_allocation(series)`(해시·고정 시각·장수·공개 여부, 공개 뒤에는 원본까지) · `ck_alloc_list()`(오픈한 전 탄 요약) · `ck_alloc_verify(series)`(원본으로 해시 재계산 → `hash_match`·`plan_match`).
+    (4) **잠금 보호 트리거 `ck_allocs_guard`** — 한 번 잠근 배정표의 `plan`·`plan_text`·`hash`·`total`·`seq`·`locked_at` 은 **어떤 경로로도 수정 불가**(42501), 삭제 불가, `revealed` 는 false→true 한 방향만.
+    (5) **`ck_draw` 교체** (`migrations/2026-12-16-v1.1.12-ck-draw-alloc.sql`) — 번호가 정해지면 `plan[ticket_no-1]` 등급을 그대로 쓰고 그 등급 재고를 -1. 배정표가 없으면 이 자리에서 잠그고, 장수 불일치·해당 등급 소진일 때만 기존 가중치 방식으로 대체하며 응답에 `alloc: 'locked'|'stale'|'repaired'|'none'`, `alloc_hash` 를 남깁니다. **재고가 0이 되면 그 판의 배정표를 자동 공개**(`revealed=true`).
+    (6) **잠금 시점** — 적용 시점에 `ck_codes` 0건·`ck_draws` 0건(첫 뽑기 전)이어서 **1~4탄을 그대로 잠갔습니다**: 1탄 99 · 2탄 99 · 3탄 120 · 4탄 199장, 전부 `seq 1`, `revealed false`.
+  - **④ 실시간 당첨 피드**: 상세 하단 `방금 누가 뽑았을까?` — `ck_recent_draws` 의 `ticket_no · grade · prize_name · drawn_at` 만 사용(이름·코드·주문번호 없음). 행 표기 **`12/16 14:22 · 37번 티켓 · B상 · 상품명`**, LAST 보너스 행은 번호 대신 `보너스`. 시안의 `미리보기 예시` 칩은 **삭제**, 0건이면 `첫 번째 당첨자를 기다리고 있어요`. 30초 주기 갱신(다른 손님 뽑기 반영).
+  - **⑤ PRIZE INFO `#pzIdx` 잘림**: 조미연 님 실기기 제보(`IMG_6397`·`IMG_6398`, 8:16·8:17). 원인은 iOS WebKit 이 `will-change:transform` 인 `.pz-track` 안의 `<img>` 를 합성 레이어로 올려 **뒤에 오는 배지 위에 그리는 것** — 스크린샷에서 흰 상품 이미지가 배지 가운데를 덮고 가장자리만 남아 "잘린" 것처럼 보였습니다(갤러리 16px 라운드 모서리도 겹침). 수정: `.pz-gal{isolation:isolate}` + `.pz-track{z-index:0}` + `.pz-idx{z-index:3}`(사방 10px 여백 유지) + `.pz-nav`·`.pz-dots` z-index 2. 1/2·2/2 슬라이드 모두 갤러리 안쪽 위·오른쪽 11px(테두리 1px 포함), 배지 34.7×18px 온전히 표시.
+  - **⑥ 옛 localStorage 기록 정리**: 사용자 폰에 남은 이전 테스트 1탄 60건(`IMG_6392`) 해결. 새 RPC **`ck_codes_exist(p_codes text[])`**(최대 200개, 보낸 코드 중 DB 에 있는 것만 반환) + `pruneLocalRecords()` — 앱 시작과 「내 뽑기」를 열 때 실행해 **`ck_codes` 에 없는 코드의 `kujicode.results.v1`·`kujicode.used.v2` 기록만** 삭제합니다. 통신 실패·응답 이상이면 **아무것도 지우지 않고**, 확인하지 못한 코드의 기록도 그대로 둡니다.
+  - **⑦ 문구(조미연 님 확정)**: 검수 안내 부제 `티켓이 열리는 순간까지, 모두가 같은 조건입니다.` → **`정품 미개봉만 취급합니다. 가품 판정 시 상품가 200% 보상!`** / 1번 항목 `정품 미개봉 외관 검수` 본문 → **`공식 매장·공식몰에서 구매한 정품만 취급하며, 내용물을 뜯지 않고 겉포장 상태만 확인한 뒤 그대로 발송합니다.`** / `서버 배정 방식` → **`번호는 중복 선택을 막기 위한 자리 번호이며, 상품은 판 시작 전 SHA-256 해시로 잠근 배정표 순서대로만 서버에서 배정됩니다.`** 배정 방식을 설명하던 다른 자리(티켓판 안내·코드 모달 접이식 안내·PRIZE INFO 하단)도 같은 취지로 맞췄습니다.
+  - **검증(로컬, 2026-12-16)**: `tests/v1.1.12-ui-check.py` **46/46 PASS** (390×844·360×640, 실제 Supabase 읽기 RPC 사용 · `ck_track` 차단 · 쓰기 RPC 0회). 항목: 버전·자산·푸터 토큰, 2칸 버튼 라벨/한 줄/넘침, 홈 해시 모달 4탄 요약, 검수 모달 문구 3건 문자 단위 일치, 배지 해시 = 실DB `ck_allocs` 앞8…뒤4, 99장 문구, 피드 0건 상태, 64자리 해시 두 줄, **`#pzIdx` 1/2·2/2 모두 갤러리 안쪽 10px·z-index 3**, 옛 60건 자동 삭제, 「내 뽑기」에 옛 기록 미표시, 홈 재고 99/99·99/99·120/120·199/199, 콘솔·HTTP 오류 0.
+  - **DB 로직 검증(실DB · 트랜잭션 롤백)**: 테스트 교환코드를 `begin … rollback` 안에서만 만들어 `ck_draw` 를 실행 — 5번 티켓 → `plan[4]='L'`, 1번 티켓 → `plan[0]='M'` 로 **배정표 그대로** 나왔고 `alloc:'locked'`·`alloc_hash` 일치, 재고 L 30→29·M 29→28 만 감소. 롤백 후 `ck_codes` 0건·`ck_draws` 0건·재고 100% 복원. `ck_alloc_verify('kyoto')` → `hash_match true · plan_match true`, `revealed` 갱신은 허용·`plan` 수정은 42501 로 거부되는 것도 확인.
+  - **라이브 확인(2026-12-16 08:47 KST)**: `main` `28d8f9c` · GitHub Pages **built(`28d8f9c`)** · https://code.pokokuji.kr/ **HTTP 200**, `CONFIG.version 1.1.12`·자산 `?v=1.1.12`(옛 1.1.11 0건)·푸터 `v1.1.12`·라이브 CSS 에 `.sealp` 블록. `tools/live-check-v1.1.12.py` — **29/29 PASS** (라이브 실클릭): 2칸 버튼(여백 55px·높이 40px·넘침 0), 홈 해시 모달 4탄 값이 **DB `ck_alloc_list` 와 일치**, 검수 모달 문구 일치, 상세 배지 `346a9424…4f11`=`ck_allocation('kyoto')`, 피드 0건, 64자리 해시 일치, **2/2 배지 갤러리 안쪽 11px·z-index 3·34.7×18px**, 옛 60건 자동 삭제, 홈 재고 `99/99·99/99·120/120·199/199`, 콘솔·Supabase HTTP 오류 0, **쓰기 RPC 0회**(`ck_track` 은 네트워크 단계에서 차단해 `ck_traffic` 에 행 0건).
+  - **스크린샷**: `downloads/pokocode-v1.1.12/`(로컬: `01-home-header`·`02-home-hash-modal`·`03-seal-modal`·`05-detail-fair-badge-closeup`·`06-detail-feed-empty`·`06b-detail-feed-rows`·`07-detail-hash-modal`·`09-prize-slide2`·`10-prize-slide2-idx-crop`·`11-mydraw-after-prune`·`12-home`·`13-home-360x640`) · `downloads/pokocode-v1.1.12-live/`(라이브: `home-390x844`·`home-hash-modal`·`seal-modal`·`detail-fair-badge-closeup`·`detail-feed-empty`·`detail-hash-modal`·`prize-slide2`·`prize-slide2-idx-crop`·`mydraw-after-prune`).
+  - **미확인 / 남은 것**: ① **iOS WebKit 실측을 하지 못했습니다** — 이 작업 환경의 Playwright WebKit 은 시스템 라이브러리(`libgstreamer-1.0`·`libgtk-4`)가 없어 실행되지 않아(sudo·패키지 설치 불가), `#pzIdx` 잘림은 **실기기 스크린샷의 픽셀 분석(흰 상품 이미지가 배지 위를 덮은 형태) + 합성 레이어 원인 규명 + Chromium 동일 뷰포트(390×844·DPR 3·터치) 실측**으로만 확인했습니다. 아이폰 사파리에서 2/2 배지가 온전한지는 실기기 1회 확인이 남아 있습니다. ② 실DB 에 당첨 기록이 0건이라 **피드의 실제 행**은 `ck_recent_draws` 응답을 가짜로 바꿔 표기 형식만 검증했습니다(로컬 `E9~E12`). ③ 배정표가 잠긴 뒤 관리자 화면에서 **재고(총 장수)를 바꾸면** 그 판은 `alloc:'stale'` 로 대체 배정됩니다 — 재고 변경 시 재잠금(관리자 RPC)은 다음 판에서 붙이는 것이 좋습니다.
+  - **참고(같은 날 실트래픽)**: `ck_traffic` 에 07:43~08:13 KST 사이 실제 방문 11건(페이지뷰 7·스마트스토어 구매클릭 4 — 3탄 1·4탄 2·2탄 1, 유입 `ig`·`direct`)이 쌓여 있습니다. 테스트로 넣은 행은 없습니다.
+
+- 뽑기 결과는 **판 시작 전에 잠근 배정표(`ck_allocs`)** 순서를 그대로 따릅니다. 배정표는 총 장수만큼의 등급 순열을 무작위로 만들어 SHA-256 해시로 공개·잠그고, 판이 끝나면(재고 0) 원본을 공개합니다 — v1.1.12부터 매 뽑기마다 난수를 다시 돌리지 않습니다. 등급이 소진되면 나오지 않습니다.- **티켓 번호**는 자리를 표시하는 번호이고, 이미 뜯긴 번호는 비활성(뜯김)으로 표시됩니다. 어떤 번호를 골라도 배정 확률은 같습니다.- 박스의 마지막 티켓을 뽑으면 **라스트원상(LAST)** 이 결과 화면에 함께 표시되고, 발송 목록에 별도 줄로 남습니다.
 
 ## 2. 화면 구성 (v2 · 모던 화이트 컬렉터 + 봉인/실시간)
 | 영역 | 내용 |
 |---|---|
-| 상단바 | `● VERIFIED 정품 검수` 배지 → 탭하면 정품 검수·공정성 안내 모달 |
+| 상단바 | `조작불가 \| 정품검수` 2칸 분할 버튼 → 왼쪽은 배정표 해시 검증 모달(홈=전 탄 요약 / 상세=64자리 해시), 오른쪽은 정품 검수·공정성 안내 모달 |
+| 배정표 배지 | 상세 상단. `100% 무작위 추첨 · SHA-256 해시 검증` · 고정 해시 `346a9424…4f11` · `잠김` · `검증 해시 보기` · `판 시작 전 N장 배정표 암호화 완료` |
+| 실시간 피드 | 상세 하단 `방금 누가 뽑았을까?` — `ck_recent_draws` 의 `12/16 14:22 · 37번 티켓 · B상 · 상품명`, 0건이면 `첫 번째 당첨자를 기다리고 있어요` |
 | LIVE 띠 | `ck_draws` 최근 당첨 내역을 3.8초 간격으로 순환 (번호·등급·상품·경과) |
 | 히어로 | `교환코드로 여는, 나만의 Collection` + 오른쪽 네모칸에 그 박스의 상위상 4종이 3.4초 간격으로 자동 회전(볼체인·고리 줄을 잘라낸 `assets/hero` 전용 크롭으로 꽉 채움) + 누적/오늘/남은 티켓 수 |
 | 신뢰 바 | 정품 보장 · 국내 1~3일 / 직수입 최대 3주 · 100% 실물 배송 |
@@ -269,6 +292,9 @@
 | `migrations/2026-12-13-last10-queue.sql` | 마지막 10장 2분 대기열 · `ck_queue` 테이블, `ck_queue_state/join/leave/status`, `ck_redeem(p_code,p_session)`, `ck_draw(p_code,p_ticket_no,p_session)` |
 | `migrations/2026-12-13-queue-join-hardening.sql` | `ck_queue_join` 보안 강화 · 유효한 미사용 교환코드(미취소·남은 횟수>0, 같은 시리즈)를 함께 넘겨야 줄 서기 가능, 없으면 `reason:'no_code'` |
 | `migrations/2026-12-14-v1.0.1-fixes.sql` | v1.0.1 보안·복원 · `ck_check_pin` 실패 버킷을 접속 IP(cf-connecting-ip → x-forwarded-for 마지막 값) 기준으로, `ck_redeem` 이 만료 2분 보호 중이면 `ok:true·protected:true·grace_until` 로 복원 |
+| `migrations/2026-12-16-v1.1.12-alloc-hash-lock.sql` | v1.1.12 판 배정표 잠금 · `ck_allocs` 테이블, `ck_alloc_build`, 공개 RPC `ck_allocation`·`ck_alloc_list`·`ck_alloc_verify`, 잠금 보호 트리거, 1~4탄 배정표 잠금 |
+| `migrations/2026-12-16-v1.1.12-ck-draw-alloc.sql` | v1.1.12 `ck_draw` 교체 · 잠긴 배정표(`plan[ticket_no-1]`) 순서대로 배정, 판 종료 시 원본 공개 |
+| `migrations/2026-12-16-v1.1.12-codes-exist.sql` | v1.1.12 `ck_codes_exist(text[])` · 이 기기 기록 정리용 코드 존재 확인(최대 200개) |
 
 외부 CDN·폰트 의존 없음. GitHub Pages `main` 브랜치 루트에서 그대로 동작합니다.
 
@@ -277,9 +303,9 @@
 | 항목 | 값 |
 |---|---|
 | 프로젝트 | 포코쿠지와 같은 프로젝트 `upkwqbooknasjqdjmjhb` (서울 리전) |
-| 격리 | `ck_series` `ck_prizes` `ck_codes` `ck_draws` `ck_admin_pin` `ck_admin_fails` 만 생성 |
+| 격리 | `ck_series` `ck_prizes` `ck_codes` `ck_draws` `ck_allocs` `ck_queue` `ck_traffic` `ck_admin_pin` `ck_admin_fails` 만 생성 |
 | 접근 | 고객 화면은 테이블 직접 접근 없이 **RPC만** 호출. 테이블은 RLS + anon 권한 회수 |
-| 고객 RPC | `ck_series_list()` `ck_public_lineup(text)` `ck_redeem(text)` `ck_draw(text,int)` `ck_ticket_map(text)` `ck_recent_draws(text,int)` |
+| 고객 RPC | `ck_series_list()` `ck_public_lineup(text)` `ck_redeem(text)` `ck_draw(text,int)` `ck_ticket_map(text)` `ck_recent_draws(text,int)` `ck_allocation(text)` `ck_alloc_list()` `ck_alloc_verify(text)` `ck_codes_exist(text[])` |
 | 관리자 RPC | `ck_admin_login` `ck_admin_issue` `ck_admin_draws` `ck_admin_set_ship` `ck_admin_stats` `ck_admin_codes` `ck_admin_set_stock` `ck_admin_expiring` `ck_admin_set_refund` |
 
 - `ck_draw(p_code, p_ticket_no)`: 시리즈 행을 `for update`로 잠가 같은 박스의 동시 뽑기를 직렬화하고, 번호 중복을 막습니다(`ck_draws (series_id, ticket_no)` 유니크 인덱스). 번호 없이 호출하면 남은 번호 중 자동 배정(구버전 호환).
