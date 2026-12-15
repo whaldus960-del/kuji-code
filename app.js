@@ -7,7 +7,7 @@
 
 const CONFIG = {
   supabaseUrl: "https://upkwqbooknasjqdjmjhb.supabase.co",
-  version: "1.1.6",
+  version: "1.1.7",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
   operator: "포코코드",
   appUrl: "https://code.pokokuji.kr/",
@@ -1984,9 +1984,15 @@ function closeCodeModal() {
 }
 
 /* ---------------- 시리즈별 스마트스토어 상품 URL ----------------
-   아직 개별 상품 URL이 확정되지 않아 null로 둔다. 확정되면 이 표에 URL만 넣으면
-   바로 연결된다. (DB 시리즈 행에 smartstoreUrl 이 있으면 그 값을 먼저 쓴다) */
-const STORE_URLS = { 1: null, 2: null, 3: null, 4: null };
+   네이버 스마트스토어 `스튜디오 초연`(smartstore.naver.com/mongsine)에 등록된 1~4탄 상품.
+   `스마트스토어 구매` 버튼은 지금 보고 있는 탄의 상품으로만 나간다.
+   (DB 시리즈 행에 smartstoreUrl 이 있으면 그 값을 먼저 쓴다) */
+const STORE_URLS = {
+  1: "https://smartstore.naver.com/mongsine/products/13949496477",  /* 1탄 일본한정 모구모구 교토 */
+  2: "https://smartstore.naver.com/mongsine/products/13951581168",  /* 2탄 아프지마! 치이카와 클리닉 */
+  3: "https://smartstore.naver.com/mongsine/products/13951565605",  /* 3탄 세븐일레븐 에니마이 */
+  4: "https://smartstore.naver.com/mongsine/products/13950363070"   /* 4탄 우사기천국 레어 마스코트 */
+};
 const DRAFT_KEY = "kujicode.draft.codes.v1";
 /* 외부(스마트스토어)로 나가기 전에 입력 중인 코드를 이 탭에 잠시 저장해 둔다 —
    돌아와서 새로고침돼도 다시 입력할 필요가 없다. */
@@ -2035,8 +2041,8 @@ function updateDetailBar() {
   bar.hidden = !show;
   /* v1.1.4 · 스마트스토어 상품 URL이 아직 null이어도 `스마트스토어 구매` 버튼은
      숨기지 않고 `코드 입력하고 뽑기`와 나란히 둔다(조미연 님 "버튼도 만들어여지").
-     URL이 없는 상태에서 누르면 onStoreBuy 가 준비 중 안내 토스트를 띄우고,
-     STORE_URLS[vol] 만 채우면 그대로 그 URL 로 열린다. */
+     v1.1.7 부터 1~4탄 STORE_URLS 가 모두 채워졌으므로 각 탄의 상품 페이지로 바로 나간다.
+     (URL 이 비어 있는 탄은 onStoreBuy 가 준비 중 안내 토스트를 띄운다) */
   const sb = $("#btnStore");
   if (sb && sb.hidden) sb.hidden = false;
   bar.classList.remove("solo");
