@@ -221,6 +221,25 @@
   - **남은 특이점(회귀 아님)**: 360×640 에서 `뽑기 끝·모아보기`(3회 묶음 버튼까지 뜨는 가장 빡빡한 상태)일 때만 박스 높이가 v1.1.9 설계대로 flex 최소높이(78px)까지 줄어 **78.8px**(80px 기준에 1.2px 미달)입니다. 이미지는 잘리지 않고 그대로 보이며, 이번 회귀와 무관합니다. 80px 이상으로 맞추려면 `min-height` 를 80px 로 올려야 하는데 "그 외 레이아웃 금지" 지시에 따라 손대지 않았습니다.
   - **미확인**: 실기기 아이폰 사파리·카카오톡 인앱의 실제 렌더(헤드리스 Chromium 동일 뷰포트로만 확인).
 
+- **2026-12-16 v1.1.11 (방문·구매클릭 초경량 카운터, v=1.1.11)** — "방문자가 몇 명 왔는지, 구매 버튼은 몇 번 눌렸는지"를 보려고 **`code.pokokuji.kr` 에만** 조용한 카운터를 붙였습니다. 손님 화면에는 어떤 숫자도 보이지 않고(내부 분석 전용), 뽑기·재고·코드·당첨 테이블은 **읽지도 쓰지도 않습니다**.
+  - **DB (신규 테이블 1 + 뷰 1 + RPC 1)**: `migrations/2026-12-16-v1.1.11-traffic.sql` (실DB `upkwqbooknasjqdjmjhb` 적용 완료). (1) **`ck_traffic`** — `id`(identity) · `event_type`(`pageview` | `buy_click`, check 제약) · `series_id` · `ref_source` · `ua_mobile` · `created_at`(timestamptz), 인덱스 `(event_type, created_at desc)`·`(created_at desc)`. (2) **`ck_track(p_event, p_series, p_ref, p_mobile)`** — 화면이 부르는 유일한 창구. `event_type` 이 둘 중 하나가 아니면 `{ok:false, reason:'event'}`, `p_series` 가 `ck_series` 에 없으면 그 값만 null 로 비우고(기록은 남김), `p_ref` 는 `[a-z0-9._-]` 40자로 정리해 1건 insert. `security definer`, `anon`/`authenticated` 실행만 허용. (3) **`ck_traffic_daily`** 뷰 — KST 일별 `pageviews`·`buy_clicks`. (4) 잠금 — `ck_traffic`·`ck_traffic_daily` 모두 **anon/authenticated 권한 회수 + RLS**(직접 select·insert 는 401 `permission denied`), 시퀀스 권한도 회수. 즉 익명은 **RPC 로 넣기만 하고 읽을 수 없습니다.**
+  - **화면**: (1) **pageview** — 이 탭 세션에서 처음 들어왔을 때 **1회**(`sessionStorage` `kujicode.pv.v1`), 새로고침·재진입에는 늘지 않음. `utm_source`(없으면 `utm_medium`)가 있으면 그 값, 없으면 유입 도메인(`document.referrer` 호스트, `www.` 제거), 직접 방문이면 `direct` 를 `ref_source` 로 남깁니다. 홈 진입이면 `series_id` 는 null, `?series=`·`#code=` 딥링크로 상세에 들어오면 그 탄이 남습니다. (2) **buy_click** — 상세 하단 `스마트스토어 구매`를 누른 순간 `onStoreBuy()` 안에서 그 탄(`series_id`)과 함께 1건. 스마트스토어로 나가는 새 탭과 무관하게 **클릭 시점에** 기록됩니다. (3) 전송은 `fetch(..., {keepalive:true})` 로 조용히 보내고 `catch`·try 로 **모든 오류를 삼킵니다** — 기록이 실패해도 화면·뽑기 흐름은 그대로이고 콘솔에 남지 않습니다.
+  - **검증(라이브, 2026-12-16 07:24 KST)**: `tools/live-check-v1.1.11.py` **29/29 PASS** — https://code.pokokuji.kr/?v=1.1.11 에서 `CONFIG.version 1.1.11`·자산 `?v`·푸터, ①첫 진입 pageview **1건**(`series_id:null`·`ref_source:direct`·`ua_mobile:true`) ②같은 탭 새로고침 → **추가 0건** ③`kyoto` 상세 → `#btnStore` 클릭 → **buy_click 1건**(`series_id:kyoto`), 누른 뒤에도 상세 화면 유지 ④`utm_source=kakaotalk` 새 세션 → `ref_source:kakaotalk` ⑤`?series=usagi&utm_source=liveck` 딥링크 → pageview 에 `series_id:usagi` ⑥홈 카드 잔여 수량 `99/99·99/99·120/120·199/199` 그대로 ⑦**JS 콘솔 에러 0 · Supabase HTTP 오류 0 · 요청 실패 0**. DB 실측 — 적재 4건이 `pageview→buy_click→pageview→pageview` 순서·값 그대로, `ck_prizes` 합계/잔여(`100/100·100/100·121/121·200/200`)·`ck_codes` 0건·`ck_draws` 0건 무변경, `ck_redeem`·`ck_draw`·`ck_queue_join` **호출 0회**. 테스트 행(id 3~10)은 **전부 삭제**해 `ck_traffic` 은 지금 0건입니다.
+  - **조회 방법(내부)**: Supabase Management API 로 `select * from ck_traffic_daily order by day desc limit 7;` / 오늘 요약·탄별 구매클릭은 아래 SQL. 아침 브리핑에서 그대로 쓰면 됩니다.
+    ```sql
+    -- 오늘(KST) 방문·구매클릭
+    select count(*) filter (where event_type='pageview') as pageviews,
+           count(*) filter (where event_type='buy_click') as buy_clicks
+    from ck_traffic
+    where created_at >= (date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul');
+    -- 탄별 구매클릭·유입경로
+    select coalesce(series_id,'(홈)') series_id, ref_source, event_type, count(*)
+    from ck_traffic where created_at > now() - interval '7 days'
+    group by 1,2,3 order by 1,2,3;
+    ```
+  - **미확인**: 실기기 아이폰 사파리·카카오톡 인앱에서의 실제 전송(헤드리스 Chromium 동일 뷰포트·모바일 UA로만 확인). 카카오톡 인앱 브라우저가 `keepalive` 를 막는 경우는 없을 것으로 보나 실기기 확인은 남아 있습니다.
+  - **남은 것**: `ck_track` 은 익명 실행이 열려 있어 이론상 스팸 insert 가 가능합니다(다른 익명 RPC 와 같은 조건). 필요하면 하루 상한·오래된 행 정리(`delete from ck_traffic where created_at < now() - interval '1 year'`)를 다음 판에서 붙이면 됩니다.
+
 - 뽑기 결과는 **박스 잔여 수량 가중 랜덤**입니다. 등급이 소진되면 나오지 않습니다.- **티켓 번호**는 자리를 표시하는 번호이고, 이미 뜯긴 번호는 비활성(뜯김)으로 표시됩니다. 어떤 번호를 골라도 배정 확률은 같습니다.- 박스의 마지막 티켓을 뽑으면 **라스트원상(LAST)** 이 결과 화면에 함께 표시되고, 발송 목록에 별도 줄로 남습니다.
 
 ## 2. 화면 구성 (v2 · 모던 화이트 컬렉터 + 봉인/실시간)
