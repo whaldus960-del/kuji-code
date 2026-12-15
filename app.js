@@ -7,7 +7,7 @@
 
 const CONFIG = {
   supabaseUrl: "https://upkwqbooknasjqdjmjhb.supabase.co",
-  version: "1.1.8",
+  version: "1.1.9",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
   operator: "포코코드",
   appUrl: "https://code.pokokuji.kr/",
@@ -2464,9 +2464,12 @@ function showResult(res) {
   img.alt = res.name;
   $("#resName").textContent = res.name;
   $("#resMeta").textContent = `${res.series_vol}탄 ${res.series_short}`;
-  $("#resNo").textContent = `티켓 번호 ${res.ticket_no ? res.ticket_no + "번" : "—"} · CODE ${res.code}`
-    + (codeIdx ? ` · ${codeIdx}번째 코드` : "")
-    + (agg && agg.multi > 1 ? ` · 남은 ${totalLeft}회` : "");
+  /* v1.1.9 — 길게 이어져 어색하게 접히던 메타 줄을 두 줄로 정돈한다(티켓·회차 / 코드).
+     '남은 N회'는 바로 위 '남은 횟수' 줄과 같은 말이라 뺐다. */
+  const ticketTx = `티켓 번호 ${res.ticket_no ? res.ticket_no + "번" : "—"}`
+    + (codeIdx ? ` · ${codeIdx}번째 코드` : "");
+  $("#resNo").innerHTML = `<span class="rno-l">${esc(ticketTx)}</span>`
+    + (res.code ? `<span class="rno-c">CODE <b>${esc(res.code)}</b></span>` : "");
 
   const bonus = $("#resBonus");
   if (res.bonus) {

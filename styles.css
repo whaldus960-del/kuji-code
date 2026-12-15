@@ -2500,3 +2500,92 @@ h1 em{font-style:normal;color:var(--blue)}
   .inst-sheet{padding:14px 14px 12px}
   .inst-sheet h2{font-size:20px}
 }
+
+/* ============================================================================
+   v1.1.9 · 당첨 결과 모달 '한눈에 보기' (2026-12-15 · 조미연 님 IMG_6347)
+   요청: ① 모달을 열면 스크롤 없이 등급 배지 ~ [결과 이미지 저장]·[한 번 더 뽑기/확인]
+            까지 한 화면에 ② 수령 안내·코드 보관 안내·티켓 줄을 읽기 좋게 2~3줄로
+   방법: #resultModal 안에서만 값(여백·이미지 높이·글자 크기)을 조인다. 등급 배지 크기·
+         문구 구조는 유지하고, 좁은 화면에서는 상품 이미지가 먼저 양보한다(flex-shrink).
+   주의: 다른 화면·모달은 건드리지 않는다 — 모든 선택자에 #resultModal 을 붙인다.
+   ============================================================================ */
+
+/* ---------- 1. 시트 여백: 좌우를 줄여 문구가 덜 접히게, 위·바닥은 바짝 ---------- */
+#resultModal .sheet.result-sheet{
+  padding:11px 16px calc(12px + env(safe-area-inset-bottom));
+  max-height:min(92dvh,820px);      /* 390×844 에서 상단 배지가 잘리지 않게 여유 확보 */
+}
+#resultModal .x-close{width:32px;height:32px;border-radius:10px;top:8px;right:9px}
+#resultModal .x-close svg{width:14px;height:14px}
+
+/* ---------- 2. 상단: 등급 배지·상품 이미지 ---------- */
+#resultModal .result-sheet .rk{font-size:12.5px;line-height:1.15}
+#resultModal .result-sheet .rgrade{font-size:38px;margin-top:3px;gap:2px}
+#resultModal .result-sheet .rgrade span{font-size:13.5px}
+#resultModal .result-sheet .rgrade.last{font-size:30px;margin-top:2px}
+#resultModal .result-sheet .rgrade.last span{margin-left:4px}
+#resultModal .rimg{margin-top:8px;height:126px;border-radius:13px}
+#resultModal .rimg img{
+  inset:7px;width:calc(100% - 14px);height:calc(100% - 14px);
+  filter:drop-shadow(0 10px 14px rgba(15,23,42,.14));
+}
+
+/* ---------- 3. 상품명·메타·잔여 ---------- */
+#resultModal .result-sheet h2{font-size:18.5px;margin-top:8px;line-height:1.26}
+#resultModal .rmeta{font-size:12.5px;margin-top:3px}
+#resultModal .rbonus{margin-top:6px;padding:4px 9px;font-size:12.5px;align-self:center}
+#resultModal .rleft{margin-top:7px;padding:4px 11px;font-size:12.5px;line-height:1.45}
+#resultModal .rstok{margin-top:4px;font-size:12.5px;line-height:1.4}
+
+/* ---------- 4. 수령 안내: 두 문장을 각각 한 덩어리로 끊어 3줄 ---------- */
+#resultModal .rship{margin-top:9px;padding:7px 10px;border-radius:9px}
+#resultModal .rship-head{font-size:12.5px}
+#resultModal .rship-head svg{width:11px;height:11px}
+#resultModal .rship p{font-size:13px;line-height:1.5;margin-top:4px}
+#resultModal .rship p span{display:block}
+#resultModal .rship p span + span{margin-top:2px}
+
+/* ---------- 5. 티켓·코드 줄: [티켓 번호 58번 · 3번째 코드] / [CODE …] 두 줄 ---------- */
+#resultModal .rno{margin-top:7px;font-size:12.5px;line-height:1.35;letter-spacing:0}
+#resultModal .rno span{display:block}
+#resultModal .rno .rno-c{color:#8b93a4;letter-spacing:.02em;white-space:nowrap}
+#resultModal .rno .rno-c b{color:var(--ink2);font-weight:800}
+
+/* ---------- 6. 코드 보관 안내: 두 문장 두 줄 ---------- */
+#resultModal .rkeep{margin-top:7px;padding:7px 10px;border-radius:8px;font-size:12.5px;line-height:1.45}
+#resultModal .rkeep span{display:block}
+
+/* ---------- 7. 하단 버튼: 저장(주) → 한 번 더 뽑기·확인 ---------- */
+#resultModal .btn-save.primary{margin-top:10px;height:46px;border-radius:10px;font-size:15.5px}
+#resultModal .btn-batch{margin-top:8px;height:44px;border-radius:10px;font-size:15px}
+#resultModal .ractions{margin-top:8px;gap:7px}
+#resultModal .ractions .btn-dark,
+#resultModal .ractions .btn-ghost{height:44px;font-size:14px}
+
+/* ---------- 8. 짧은 화면(카톡 인앱 390×660 · 360×640): 더 조이고,
+   그래도 모자라면 상품 이미지가 먼저 줄어든다(글자는 줄이지 않는다) ---------- */
+@media (max-height:760px){
+  #resultModal .sheet.result-sheet{display:flex;flex-direction:column}
+  #resultModal .rimg{flex:0 1 auto;min-height:78px}
+  #resultModal .btn-save.primary,
+  #resultModal .btn-batch,
+  #resultModal .ractions{flex:0 0 auto}
+}
+@media (max-height:700px){
+  #resultModal .sheet.result-sheet{padding:9px 14px calc(9px + env(safe-area-inset-bottom))}
+  #resultModal .result-sheet .rgrade{font-size:33px;margin-top:2px}
+  #resultModal .result-sheet .rgrade.last{font-size:27px}
+  #resultModal .rimg{height:108px;margin-top:7px}
+  #resultModal .result-sheet h2{font-size:17.5px;margin-top:7px}
+  #resultModal .rmeta,#resultModal .rleft,#resultModal .rstok{font-size:12px}
+  #resultModal .rleft{margin-top:6px;padding:3px 10px}
+  #resultModal .rship{margin-top:8px;padding:6px 9px}
+  #resultModal .rship p{font-size:12.5px;line-height:1.45}
+  #resultModal .rno{font-size:12px;margin-top:6px}
+  #resultModal .rkeep{margin-top:6px;padding:6px 9px;font-size:12px;line-height:1.4}
+  #resultModal .btn-save.primary{margin-top:8px;height:43px;font-size:15px}
+  #resultModal .btn-batch{margin-top:7px;height:42px;font-size:14.5px}
+  #resultModal .ractions{margin-top:7px}
+  #resultModal .ractions .btn-dark,
+  #resultModal .ractions .btn-ghost{height:42px}
+}
