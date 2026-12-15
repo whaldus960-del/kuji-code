@@ -240,7 +240,7 @@ function trackPageview() {
     if (sessionStorage.getItem(TRACK_PV_KEY)) return;
     sessionStorage.setItem(TRACK_PV_KEY, "1");
   } catch (e) { /* 저장이 막혀도 이번 진입은 기록한다 */ }
-  track("pageview", state.sid || null);
+  track("pageview", state.view === "detail" ? state.sid : null);
 }
 
 /* ---------------- toast ---------------- */
