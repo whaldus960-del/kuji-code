@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://code.pokokuji.kr/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="포코코드">
-<meta property="og:image" content="https://code.pokokuji.kr/icons/icon-1024.png?v=1.1.4">
+<meta property="og:image" content="https://code.pokokuji.kr/icons/icon-1024.png?v=1.1.5">
 <meta property="og:image:width" content="1024">
 <meta property="og:image:height" content="1024">
 <meta property="og:image:alt" content="포코코드 픽셀 요정 캡슐">
@@ -23,14 +23,14 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="포코코드">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="favicon.ico?v=1.1.4" sizes="any">
-<link rel="icon" href="favicon-16.png?v=1.1.4" sizes="16x16" type="image/png">
-<link rel="icon" href="favicon-32.png?v=1.1.4" sizes="32x32" type="image/png">
-<link rel="icon" href="icons/icon-192.png?v=1.1.4" sizes="192x192" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1.1.4" sizes="180x180">
+<link rel="icon" href="favicon.ico?v=1.1.5" sizes="any">
+<link rel="icon" href="favicon-16.png?v=1.1.5" sizes="16x16" type="image/png">
+<link rel="icon" href="favicon-32.png?v=1.1.5" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/icon-192.png?v=1.1.5" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1.1.5" sizes="180x180">
 <!-- 헤더 워드마크 글꼴(둥근 라운드 산세리프) — 첫 화면에서 대체 글꼴로 깜빡이지 않게 미리 받는다 -->
-<link rel="preload" href="fonts/Nunito-ExtraBold.woff2?v=1.1.4" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=1.1.4">
+<link rel="preload" href="fonts/Nunito-ExtraBold.woff2?v=1.1.5" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css?v=1.1.5">
 </head>
 <body>
 <div class="app" id="app">
@@ -40,7 +40,7 @@
     <header class="top">
       <div class="brand">
         <span class="mark" aria-hidden="true">
-          <img src="icons/icon-192.png?v=1.1.4" alt="" width="32" height="32">
+          <img src="icons/icon-192.png?v=1.1.5" alt="" width="32" height="32">
         </span>
         <span class="bt"><b>POKOCODE</b><i>포코코드</i></span>
       </div>
@@ -96,6 +96,16 @@
       <span>모든 상품은 <b>정품 미개봉 외관 검수</b>를 마쳤으며, 뜯긴 번호와 당첨 기록이 실시간으로 남습니다.</span>
     </div>
 
+    <!-- 홈 화면에 추가 — 앱처럼 바로 열어 신상 오픈·실시간 잔여수량 확인 (standalone 실행 중엔 숨김) -->
+    <button class="inst" id="installBanner" type="button" aria-haspopup="dialog" aria-controls="installModal">
+      <span class="inst-ic" aria-hidden="true"><img src="icons/icon-192.png?v=1.1.5" alt="" width="32" height="32"></span>
+      <span class="inst-tx">
+        <span class="inst-sub">신상 오픈 · 실시간 잔여수량 확인</span>
+        <b class="inst-main">홈 화면에 포코코드 앱 추가</b>
+      </span>
+      <span class="inst-go">방법 보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>
+    </button>
+
     <section class="guide" id="guideHome">
       <div class="shead">
         <h2>이용 안내</h2>
@@ -125,7 +135,7 @@
       <p class="finfo-p">서울특별시 마포구 마포대로 73, 에스케이허브그린 17층</p>
       <p class="fnote">결제·배송·환불은 네이버 스마트스토어 주문 내역에서 처리됩니다.</p>
       <p class="foot-links"><a href="#" data-legal="guide">이용안내</a><span>·</span><a href="#" data-legal="terms">이용약관</a><span>·</span><a href="#" data-legal="privacy">개인정보처리방침</a><span>·</span><a href="#" data-legal="business">사업자정보</a></p>
-      <p class="foot-dim">교환코드 전용 페이지 · v1.1.4</p>
+      <p class="foot-dim">교환코드 전용 페이지 · v1.1.5</p>
     </footer>
   </section>
 
@@ -272,7 +282,7 @@
       <p class="finfo-p">서울특별시 마포구 마포대로 73, 에스케이허브그린 17층</p>
       <p class="fnote">결제·배송·환불은 네이버 스마트스토어 주문 내역에서 처리됩니다.</p>
       <p class="foot-links"><a href="#" data-legal="guide">이용안내</a><span>·</span><a href="#" data-legal="terms">이용약관</a><span>·</span><a href="#" data-legal="privacy">개인정보처리방침</a><span>·</span><a href="#" data-legal="business">사업자정보</a></p>
-      <p class="foot-dim">교환코드 전용 페이지 · v1.1.4</p>
+      <p class="foot-dim">교환코드 전용 페이지 · v1.1.5</p>
     </footer>
   </section>
 
@@ -713,6 +723,48 @@
     </div>
   </div>
 
+  <!-- ========================================== HOME SCREEN INSTALL -->
+  <div class="modal install-modal" id="installModal" hidden>
+    <div class="inst-sheet" role="dialog" aria-modal="true" aria-labelledby="installTitle" aria-describedby="installLead">
+      <button class="inst-x" id="installClose" type="button" aria-label="닫기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>
+      </button>
+      <span class="ibadge"><img src="icons/icon-192.png?v=1.1.5" alt="" width="16" height="16"><b>홈 화면에 추가</b></span>
+      <h2 id="installTitle">10초면 끝나요</h2>
+      <p class="ilead" id="installLead">홈 화면 아이콘을 누르면 <b>앱처럼 바로 열려</b> 신상 오픈과 실시간 잔여 수량을 확인할 수 있어요.</p>
+
+      <!-- 카톡·인스타 등 인앱 브라우저에서 열었을 때만 보이는 안내 -->
+      <div class="itip" id="installInapp" hidden>
+        <span class="itip-k">먼저 밖으로</span>
+        <b id="installInappTitle">카카오톡 안에서는 바로 추가되지 않아요</b>
+        <span>오른쪽 위 <em>⋯</em>(또는 나침반 아이콘)을 눌러 <b>Safari · 기본 브라우저</b>에서 먼저 열어 주세요.</span>
+      </div>
+
+      <ul class="isteps">
+        <li id="stepIos">
+          <span class="ios-name">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.4" y="2.4" width="11.2" height="19.2" rx="2.8"/><path d="M10.2 5.2h3.6"/><path d="M12 18.4h.01"/></svg>
+            아이폰 · Safari
+          </span>
+          <span class="iflow">
+            <b>하단 공유 버튼</b><em>□↑</em><i>→</i><b>홈 화면에 추가</b><i>→</i><b>추가</b>
+          </span>
+        </li>
+        <li id="stepAos">
+          <span class="ios-name">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.4" y="2.4" width="11.2" height="19.2" rx="2.8"/><path d="M12 6.2v.01"/><path d="M12 10v.01"/><path d="M12 13.8v.01"/></svg>
+            안드로이드 · Chrome
+          </span>
+          <span class="iflow">
+            <b>우측 상단 ⋮ 메뉴</b><i>→</i><b>홈 화면에 추가</b><em>또는 앱 설치</em>
+          </span>
+        </li>
+      </ul>
+      <p class="inote">설치해도 자동 알림(푸시)은 오지 않아요. 홈 화면 아이콘으로 바로 여는 방식입니다.</p>
+      <button class="iok" id="installOk" type="button">확인</button>
+    </div>
+  </div>
+
   <!-- 번호 선택 후 화면 하단 고정 바 (동의·뽑기 영역이 보이면 숨김) -->
   <div class="pickbar" id="pickBar" hidden>
     <div class="pb-info">
@@ -727,6 +779,6 @@
 
   <div class="toast" id="toast" hidden></div>
 </div>
-<script src="app.js?v=1.1.4"></script>
+<script src="app.js?v=1.1.5"></script>
 </body>
 </html>

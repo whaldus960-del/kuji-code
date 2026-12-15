@@ -8,7 +8,7 @@
 /* 브랜드 워드마크 전용 — 둥근 라운드 산세리프(Nunito ExtraBold 800, 라틴 서브셋 39KB).
    기본 스택(-apple-system·system-ui)은 기기에 따라 각진 세리프로 떨어져 헤더 'POKOCODE'만
    다른 글꼴로 보였다. 픽셀 요정 캡슐 아이콘·치이카와 굿즈샵 톤에 맞춰 웹폰트로 고정한다. */
-@font-face{font-family:Brand;src:url(fonts/Nunito-ExtraBold.woff2?v=1.1.4) format('woff2');font-weight:800;font-style:normal;font-display:swap}
+@font-face{font-family:Brand;src:url(fonts/Nunito-ExtraBold.woff2?v=1.1.5) format('woff2');font-weight:800;font-style:normal;font-display:swap}
 
 :root{
   --bg:#f5f6f8;
@@ -2363,3 +2363,131 @@ h1 em{font-style:normal;color:var(--blue)}
 #scHome .foot .fnote{font-size:11.5px !important;line-height:1.65 !important}
 #scHome .foot-links{font-size:11.5px !important}
 #scHome .foot-dim{font-size:11px !important}
+
+/* ============================================================================
+   v1.1.5 · 홈 화면에 추가 배너 + 기종별 설치 안내 모달 (2026-12-15)
+   요청(조미연 님): "홈 화면에 추가하고 신상 오픈 · 실시간 잔여수량 바로 확인하기"
+   · iOS 는 자동 푸시가 오지 않으므로 알림을 약속하는 표현 없이
+     '앱처럼 바로 열어 확인' 취지로만 쓴다 (모달 하단 .inote 에 한 줄 명시)
+   · 배너는 시리즈 카드·정품 검수 안내 아래, '이용 안내' 위 — 시선이 자연스럽게 닿는 자리
+   ============================================================================ */
+
+/* ---------- 1. 홈 화면 추가 배너 (슬림 카드) ---------- */
+.inst{
+  display:flex;align-items:center;gap:9px;
+  width:calc(100% - 36px);margin:16px 18px 0;padding:10px 11px;
+  text-align:left;border-radius:13px;
+  background:linear-gradient(135deg,#f4eeff 0%,#faf8ff 58%,#fff 100%);
+  border:1px solid #e2d6ff;
+  box-shadow:0 12px 26px -24px rgba(76,29,149,.85);
+  transition:transform .15s,box-shadow .15s;
+}
+.inst:active{transform:scale(.985)}
+.inst-ic{width:32px;height:32px;border-radius:9px;overflow:hidden;flex:0 0 auto;box-shadow:0 3px 8px -4px rgba(76,29,149,.6)}
+.inst-ic img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.inst-tx{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto}
+.inst-sub{
+  font-size:11.5px;font-weight:800;color:var(--blue);letter-spacing:-.025em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.inst-main{
+  font-size:13.5px;font-weight:800;color:#1d1526;letter-spacing:-.04em;line-height:1.2;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.inst-go{
+  display:inline-flex;align-items:center;gap:2px;flex:0 0 auto;
+  padding:6px 7px 6px 9px;border-radius:999px;
+  background:#fff;border:1px solid #e0d3ff;
+  font-size:11.5px;font-weight:900;color:var(--blue);letter-spacing:-.02em;white-space:nowrap;
+}
+.inst-go svg{width:9px;height:9px;opacity:.72}
+
+/* ---------- 2. 기종별 설치 안내 모달 (중앙 창) ---------- */
+.modal.install-modal{
+  align-items:center;justify-content:center;
+  padding:calc(16px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));
+  background:rgba(10,16,30,.56);backdrop-filter:blur(4px);
+}
+.inst-sheet{
+  position:relative;width:min(92vw,356px);max-width:356px;background:#fff;
+  border-radius:18px;padding:16px 16px 14px;
+  max-height:min(84vh,600px);max-height:min(84dvh,600px);overflow-y:auto;
+  box-shadow:0 30px 68px -30px rgba(9,15,29,.62),0 0 0 1px rgba(14,21,36,.05);
+  animation:noticeIn .28s cubic-bezier(.2,.9,.3,1);
+}
+@media (prefers-reduced-motion:reduce){.inst-sheet{animation:none}}
+.inst-sheet .inst-x{
+  position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:9px;
+  display:grid;place-items:center;color:var(--ink3);background:#f5f6f8;border:1px solid var(--line);
+}
+.inst-sheet .inst-x svg{width:13px;height:13px}
+.inst-sheet .ibadge{
+  display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px 0 5px;
+  border-radius:6px;background:var(--blue-soft);color:var(--blue);
+  font-size:11px;font-weight:900;letter-spacing:.06em;
+}
+.inst-sheet .ibadge img{width:16px;height:16px;border-radius:4px}
+.inst-sheet .ibadge b{font-weight:900}
+.inst-sheet h2{
+  margin:9px 0 0;font-size:21px;line-height:1.25;letter-spacing:-.045em;font-weight:800;color:var(--ink);
+}
+.ilead{margin:7px 0 0;font-size:13px;line-height:1.6;color:#4a5568;letter-spacing:-.025em;word-break:keep-all}
+.ilead b{color:var(--ink);font-weight:800}
+
+/* 인앱 브라우저(카톡 등) 강조 팁 */
+.itip{
+  margin:12px 0 0;padding:10px 11px;border-radius:12px;
+  background:#fff8e6;border:1px solid #f4dfae;
+  display:flex;flex-direction:column;gap:3px;
+  font-size:12px;line-height:1.55;color:#6f5314;letter-spacing:-.025em;word-break:keep-all;
+}
+.itip .itip-k{
+  align-self:flex-start;font-size:11px;font-weight:900;color:#a9761a;letter-spacing:.04em;
+}
+.itip b{font-size:12.5px;font-weight:800;color:#5c4410}
+.itip em{font-style:normal;font-weight:900;color:#8a5d12}
+
+/* 기종별 단계 */
+.isteps{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.isteps li{
+  padding:10px 11px;border-radius:12px;border:1px solid var(--line);background:#fbfcfe;
+  display:flex;flex-direction:column;gap:7px;
+}
+.isteps li.on{border-color:#ddd0ff;background:#faf7ff;box-shadow:inset 0 0 0 1px #f1ebff}
+.isteps .ios-name{
+  display:flex;align-items:center;gap:6px;font-size:12px;font-weight:900;
+  color:#5a6678;letter-spacing:-.02em;
+}
+.isteps li.on .ios-name{color:var(--blue)}
+.isteps .ios-name svg{width:13px;height:13px;flex:0 0 auto}
+.iflow{display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:12px;color:#5a6678}
+.iflow b{
+  padding:4px 7px;border-radius:7px;background:#fff;border:1px solid var(--line);
+  font-size:12px;font-weight:800;color:#1d2530;letter-spacing:-.035em;white-space:nowrap;
+}
+.isteps li.on .iflow b{border-color:#e4daff;color:var(--blue-d)}
+.iflow em{
+  font-style:normal;padding:4px 6px;border-radius:7px;background:#eef1f6;
+  font-size:11.5px;font-weight:800;color:#5a6678;white-space:nowrap;
+}
+.iflow i{font-style:normal;color:#b4bccb;font-size:11.5px;font-weight:800}
+.inote{
+  margin:10px 0 0;font-size:11.5px;line-height:1.55;color:#7b8697;
+  letter-spacing:-.02em;word-break:keep-all;
+}
+.iok{
+  margin-top:12px;width:100%;height:46px;border-radius:12px;
+  background:var(--blue);color:#fff;font-size:15px;font-weight:800;letter-spacing:-.02em;
+  box-shadow:0 10px 22px -16px rgba(109,40,217,.95);
+}
+.iok:active{transform:scale(.99);background:var(--blue-d)}
+
+/* 360px 좁은 화면 — 여백·모서리는 다른 홈 블록과 맞추고, 배너 메인 글씨만 1px 줄인다
+   (11px 하한 유지 · '방법 보기' 알약 폭을 줄여 제목이 잘리지 않게) */
+@media (max-width:374px){
+  .inst{margin:14px 18px 0;padding:9px 10px;gap:8px}
+  .inst-main{font-size:12.5px}
+  .inst-go{padding:5px 6px 5px 8px}
+  .inst-sheet{padding:14px 14px 12px}
+  .inst-sheet h2{font-size:20px}
+}

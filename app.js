@@ -7,7 +7,7 @@
 
 const CONFIG = {
   supabaseUrl: "https://upkwqbooknasjqdjmjhb.supabase.co",
-  version: "1.1.4",
+  version: "1.1.5",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
   operator: "포코코드",
   appUrl: "https://code.pokokuji.kr/",
@@ -269,7 +269,7 @@ function openModal(el) {
 }
 function closeModal(el) {
   el.hidden = true;
-  if ($("#resultModal").hidden && $("#sealModal").hidden && $("#legalModal").hidden && $("#prizeModal").hidden && $("#noticeModal").hidden && $("#codeModal").hidden && $("#histModal").hidden && $("#batchModal").hidden) {
+  if ($("#resultModal").hidden && $("#sealModal").hidden && $("#legalModal").hidden && $("#prizeModal").hidden && $("#noticeModal").hidden && $("#codeModal").hidden && $("#histModal").hidden && $("#batchModal").hidden && $("#installModal").hidden) {
     lockScroll.release();
   }
   updatePickBar();
@@ -310,6 +310,62 @@ function showEntryNotice() {
   if (noticeSkippedToday()) return false;
   openModal($("#noticeModal"));
   return true;
+}
+
+/* ---------------- 홈 화면에 추가 (설치형 웹앱 안내) ----------------
+   아이폰은 자동 푸시 알림을 보낼 수 없으므로 "알림이 온다"는 식으로 쓰지 않고,
+   홈 화면 아이콘으로 앱처럼 바로 열리는 것만 안내한다. */
+function isStandalone() {
+  try {
+    if (navigator.standalone === true) return true;
+    return !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  } catch (e) { return false; }
+}
+function isIOSDevice() {
+  const ua = navigator.userAgent || "";
+  if (/iPhone|iPad|iPod/i.test(ua)) return true;
+  return /Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1;
+}
+/* 인앱 브라우저(카톡·인스타 등)면 앱 이름 — 이 안에서는 '홈 화면에 추가'가 막힌다 */
+function inAppName() {
+  const ua = navigator.userAgent || "";
+  if (/KAKAOTALK/i.test(ua)) return "카카오톡";
+  if (/NAVER\(inapp/i.test(ua)) return "네이버";
+  if (/Instagram/i.test(ua)) return "인스타그램";
+  if (/FBAN|FBAV/i.test(ua)) return "페이스북";
+  if (/Line\//i.test(ua)) return "라인";
+  return "";
+}
+/* 안드로이드 크롬이 주는 설치 팝업 — 한 번만 쓴다 */
+let installEvt = null;
+function installSync() {
+  const b = $("#installBanner");
+  if (b) b.hidden = isStandalone();
+}
+function openInstallModal() {
+  const name = inAppName();
+  const tip = $("#installInapp");
+  if (tip) tip.hidden = !name;
+  const t = $("#installInappTitle");
+  if (t && name) t.textContent = name + " 안에서는 바로 추가되지 않아요";
+  const ios = isIOSDevice();
+  if ($("#stepIos")) $("#stepIos").classList.toggle("on", ios);
+  if ($("#stepAos")) $("#stepAos").classList.toggle("on", !ios);
+  openModal($("#installModal"));
+}
+async function onInstallTap() {
+  /* ① 안드로이드 크롬: 네이티브 설치 팝업을 먼저 시도 */
+  if (installEvt) {
+    const evt = installEvt;
+    installEvt = null;
+    try {
+      evt.prompt();
+      const choice = await evt.userChoice;
+      if (choice && choice.outcome === "accepted") return;
+    } catch (e) {}
+  }
+  /* ② 그 밖(아이폰·카톡 인앱 등): 기종별 안내 모달 */
+  openInstallModal();
 }
 
 /* ---------------- live ticker (지금은 홈에서 내려 둠 — 살아 있는 #ticker 가 있을 때만 그린다) ---------------- */
@@ -4241,6 +4297,19 @@ async function bootCustomer() {
   $("#noticeOk").addEventListener("click", () => closeNotice(false));
   $("#noticeSkip").addEventListener("click", () => closeNotice(true));
 
+  // 홈 화면에 추가 — 배너(standalone이면 숨김) · 기종별 안내 모달
+  if ($("#installBanner")) {
+    installSync();
+    $("#installBanner").addEventListener("click", onInstallTap);
+    $("#installClose").addEventListener("click", () => closeModal($("#installModal")));
+    $("#installOk").addEventListener("click", () => closeModal($("#installModal")));
+    $("#installModal").addEventListener("click", e => { if (e.target.id === "installModal") closeModal($("#installModal")); });
+    /* 안드로이드 크롬: 설치 팝업을 받아 두었다가 배너 탭에 바로 띄운다 */
+    window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; });
+    /* 실제로 설치되면 배너를 내리고 한 번 알려 준다 */
+    window.addEventListener("appinstalled", () => { installEvt = null; installSync(); toast("홈 화면에 추가되었어요"); });
+  }
+
   // 교환코드 입력 모달 · 상세 하단 고정 바
   $("#btnOpenCode").addEventListener("click", openCodeModal);
   $("#btnStore").addEventListener("click", onStoreBuy);
@@ -4257,6 +4326,7 @@ async function bootCustomer() {
     if (!$("#prizeModal").hidden) closePrize();
     else if (!$("#batchModal").hidden) closeBatchModal();
     else if (!$("#histModal").hidden) closeModal($("#histModal"));
+    else if (!$("#installModal").hidden) closeModal($("#installModal"));
     else if (!$("#codeModal").hidden) closeCodeModal();
     else if (!$("#legalModal").hidden) closeLegal();
     else if (!$("#sealModal").hidden) closeModal($("#sealModal"));
