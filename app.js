@@ -7,7 +7,7 @@
 
 const CONFIG = {
   supabaseUrl: "https://upkwqbooknasjqdjmjhb.supabase.co",
-  version: "1.1.9",
+  version: "1.1.10",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
   operator: "포코코드",
   appUrl: "https://code.pokokuji.kr/",

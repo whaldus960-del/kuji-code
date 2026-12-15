@@ -2502,6 +2502,10 @@ h1 em{font-style:normal;color:var(--blue)}
 }
 
 /* ============================================================================
+   v1.1.10 · 짧은 화면 결과 모달 상품 이미지 2px 세로선 회귀 핫픽스 (2026-12-15)
+   원인: @media (max-height:760px) 의 flex 열 + .rimg 좌우 auto 마진 → stretch 무효
+   수정: 아래 미디어 블록 #resultModal .rimg 에 width:100% · 좌우 마진 0 (그 외 무변경)
+   ----------------------------------------------------------------
    v1.1.9 · 당첨 결과 모달 '한눈에 보기' (2026-12-15 · 조미연 님 IMG_6347)
    요청: ① 모달을 열면 스크롤 없이 등급 배지 ~ [결과 이미지 저장]·[한 번 더 뽑기/확인]
             까지 한 화면에 ② 수령 안내·코드 보관 안내·티켓 줄을 읽기 좋게 2~3줄로
@@ -2566,7 +2570,9 @@ h1 em{font-style:normal;color:var(--blue)}
    그래도 모자라면 상품 이미지가 먼저 줄어든다(글자는 줄이지 않는다) ---------- */
 @media (max-height:760px){
   #resultModal .sheet.result-sheet{display:flex;flex-direction:column}
-  #resultModal .rimg{flex:0 1 auto;min-height:78px}
+  /* v1.1.10 핫픽스: flex 열에서 .rimg 의 좌우 auto 마진이 stretch 를 무효화해
+     상품 이미지 박스가 2px 세로선으로 찌그러지던 회귀 — 폭을 100% 로 고정한다. */
+  #resultModal .rimg{flex:0 1 auto;min-height:78px;width:100%;margin-left:0;margin-right:0}
   #resultModal .btn-save.primary,
   #resultModal .btn-batch,
   #resultModal .ractions{flex:0 0 auto}
