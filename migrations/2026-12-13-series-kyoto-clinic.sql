@@ -17,7 +17,7 @@ insert into ck_series (id, vol, name, short, cover, price_krw, sort, is_open, op
 
 -- 3) 1번 — 일본한정! 모구모구 교토 컬렉션 (last 1 + A~M 99장)
 insert into ck_prizes (series_id, grade, name, value_krw, img, total, remaining) values
-  ('kyoto', 'last', '게이샤 마스코트 우사기',            55000, 'assets/ky-01-last-geisha-usagi.webp',     1, 1),
+  ('kyoto', 'last', '게이코 마스코트 우사기',            55000, 'assets/ky-01-last-geisha-usagi.webp',     1, 1),  -- 2026-12-15 표기 수정(게이샤→게이코)
   ('kyoto', 'A',    '마이코 마스코트 하치와레',          52000, 'assets/ky-02-a-maiko-hachiware.webp',     1, 1),
   ('kyoto', 'B',    '마이코 마스코트 치이카와',          50000, 'assets/ky-03-b-maiko-chiikawa.webp',      1, 1),
   ('kyoto', 'C',    '화복 마스코트 치이카와',            40000, 'assets/ky-04-c-wafuku-chiikawa.webp',     1, 1),
@@ -41,10 +41,10 @@ insert into ck_prizes (series_id, grade, name, value_krw, img, total, remaining)
   ('clinic', 'D',    '간호사 쿠리만쥬 마스코트',      34000, 'assets/cl-05-d-nurse-kurimanju.webp',     1, 1),
   ('clinic', 'E',    '간호사 모몽가 마스코트',        32000, 'assets/cl-06-e-nurse-momonga.webp',       1, 1),
   ('clinic', 'F',    '닥터 랏코 마스코트',            32000, 'assets/cl-07-f-doctor-rakko.webp',        1, 1),
-  ('clinic', 'G',    '간호사 카니(후루혼야)',         32000, 'assets/cl-08-g-nurse-furuhonya.webp',     1, 1),
+  ('clinic', 'G',    '간호사 카니(후루혼야) 마스코트',  32000, 'assets/cl-08-g-nurse-furuhonya.webp',     1, 1),  -- 2026-12-15 접미 통일
   ('clinic', 'H',    '간호사 시사 마스코트',          30000, 'assets/cl-09-h-nurse-shisa.webp',         1, 1),
   ('clinic', 'I',    '간호사 아노코 마스코트',        27000, 'assets/cl-10-i-nurse-anoko.webp',         1, 1),
-  ('clinic', 'J',    '간호사 풍뎅이 마스코트',        25000, 'assets/cl-11-j-nurse-kabutomushi.webp',   1, 1),
+  ('clinic', 'J',    '간호사 장수풍뎅이 마스코트',      25000, 'assets/cl-11-j-nurse-kabutomushi.webp',   1, 1),  -- 2026-12-15 표기 수정(풍뎅이→장수풍뎅이)
   ('clinic', 'K',    '엔스카이 치이카와 아크릴 스탠드 12종',      1500, 'assets/ky-12-k-acrylic-stand.webp',      30, 30),
   ('clinic', 'L',    '엔스카이 치이카와 아크릴미니 키체인 3',     1260, 'assets/ky-13-l-acrylic-keychain.webp',   30, 30),
   ('clinic', 'M',    '엔스카이 치이카와 반짝이 스티커 컬렉션 3',  1400, 'assets/ky-14-m-sticker-collection.webp', 29, 29);

@@ -17,9 +17,10 @@ insert into ck_prizes (series_id, grade, name, value_krw, img, total, remaining)
   ('enima', 'last', '아노코 진자시계',                 62000, 'assets/en-01-last-anoko-clock.webp',     1, 1),
   ('enima', 'A',    '코타츠 디오라마 피규어',           39000, 'assets/en-02-a-kotatsu-diorama.webp',    1, 1),
   ('enima', 'B',    '코끼리 가습기',                   42000, 'assets/en-03-b-elephant-humidifier.webp', 1, 1),
-  ('enima', 'C',    '곶감 봉제인형 치이카와',           22000, 'assets/en-04-c-plush-chiikawa.webp',     1, 1),
-  ('enima', 'D',    '곶감 봉제인형 하치와레',           22000, 'assets/en-05-d-plush-hachiware.webp',    1, 1),
-  ('enima', 'E',    '곶감 봉제인형 우사기',             22000, 'assets/en-06-e-plush-usagi.webp',        1, 1),
+  -- 2026-12-15 표기 수정: C~E상은 실물이 '귤 먹는' 봉제인형 (F~M상 곶감 마스코트는 실물과 일치)
+  ('enima', 'C',    '귤 먹는 봉제인형 치이카와',         22000, 'assets/en-04-c-plush-chiikawa.webp',     1, 1),
+  ('enima', 'D',    '귤 먹는 봉제인형 하치와레',         22000, 'assets/en-05-d-plush-hachiware.webp',    1, 1),
+  ('enima', 'E',    '귤 먹는 봉제인형 우사기',           22000, 'assets/en-06-e-plush-usagi.webp',        1, 1),
   ('enima', 'F',    '곶감 마스코트 치이카와',           10000, 'assets/en-07-f-mascot-chiikawa.webp',    1, 1),
   ('enima', 'G',    '곶감 마스코트 하치와레',           10000, 'assets/en-08-g-mascot-hachiware.webp',   1, 1),
   ('enima', 'H',    '곶감 마스코트 우사기',             10000, 'assets/en-09-h-mascot-usagi.webp',       1, 1),
@@ -53,8 +54,8 @@ insert into ck_prizes (series_id, grade, name, value_krw, img, total, remaining)
   ('usagi', 'SP5',  '포켓 도시락 마스코트',               43000, 'assets/us-06-sp5-pocket-bento.webp',        1, 1),
   ('usagi', 'SP6',  'PUN. 마스코트 키링',                 39000, 'assets/us-07-sp6-pun-keyring.webp',         1, 1),
   ('usagi', 'SP7',  '별에 소원을... 마스코트',            39000, 'assets/us-08-sp7-wish-star.webp',           1, 1),
-  ('usagi', 'A',    '키라메코 테디베어 크리스마스',       36000, 'assets/us-09-a-kiramekko-teddy.webp',       1, 1),
-  ('usagi', 'B',    '극장판: 마스코트 우사기',            35000, 'assets/us-10-b-movie-usagi.webp',           1, 1),
+  ('usagi', 'A',    '키라메코 테디베어 크리스마스 (우사기)', 36000, 'assets/us-09-a-kiramekko-teddy.webp',       1, 1),  -- 2026-12-15 캐릭터 표기 보강
+  ('usagi', 'B',    '극장판 마스코트 우사기',              35000, 'assets/us-10-b-movie-usagi.webp',           1, 1),  -- 2026-12-15 콜론 제거
   ('usagi', 'C',    '우라야하보우즈 마스코트',            35000, 'assets/us-11-c-urayahabouzu.webp',          1, 1),
   ('usagi', 'D',    '베이비 별 포대기 마스코트',          33000, 'assets/us-12-d-baby-star-wrap.webp',        1, 1),
   ('usagi', 'E',    '또렷한 눈 우사기',                   33000, 'assets/us-13-e-sukkiri-eye.webp',           1, 1),
