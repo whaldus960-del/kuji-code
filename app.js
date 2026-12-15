@@ -7,7 +7,7 @@
 
 const CONFIG = {
   supabaseUrl: "https://upkwqbooknasjqdjmjhb.supabase.co",
-  version: "1.1.7",
+  version: "1.1.8",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
   operator: "포코코드",
   appUrl: "https://code.pokokuji.kr/",
@@ -1079,7 +1079,11 @@ function renderCodeMsg() {
   if (left > 0) {
     el.className = "code-msg ok";
     const scope = r.multi > 1 ? `${r.multi}개 코드 · 총 ${r.tickets}회` : `${r.tickets}회`;
-    el.innerHTML = ICON_OK + `<span><b>${r.series_vol}탄 ${esc(r.series_short)}</b> · ${scope} 코드 확인 완료 — 남은 <b>${left}회</b></span>`;
+    /* 이미 사용한 코드를 빼고 확인했으면 그 사실을 함께 남긴다 (v1.1.8) */
+    const skipNote = Number(r.skippedUsed) > 0
+      ? `<em class="msg-sub">이미 사용한 코드 ${Number(r.skippedUsed)}개는 제외하고 남은 ${r.multi}개로 코드를 확인했어요.</em>`
+      : "";
+    el.innerHTML = ICON_OK + `<span><b>${r.series_vol}탄 ${esc(r.series_short)}</b> · ${scope} 코드 확인 완료 — 남은 <b>${left}회</b>${skipNote}</span>`;
   } else {
     el.className = "code-msg err";
     el.innerHTML = ICON_ERR + `<span>${r.multi > 1 ? `${r.multi}개 코드` : "이 코드"}는 <b>${r.tickets}회를 모두 사용</b>했어요. 새 코드를 입력해 주세요.</span>`;
@@ -1615,6 +1619,9 @@ async function verifyCode(auto) {
   if (vtx) vtx.textContent = "확인 중…";
   else btn.textContent = "확인 중…";
   const rows = [];
+  /* v1.1.8 — 여러 코드를 한 번에 넣었는데 그중 일부가 이미 다 쓴 코드여도
+     거기서 멈추지 않고 나머지 코드를 계속 확인한다(예전에는 1개만 걸려도 번호판이 열리지 않았다). */
+  const skippedUsed = [];
   const fail = (k, html) => { setMsg("err", ICON_ERR + `<span>${html}</span>`); markRow(k); return false; };
   try {
     for (const f of filled) {
@@ -1663,6 +1670,8 @@ async function verifyCode(auto) {
       const left = Number(res.left) || 0;
       if (left <= 0) {
         rememberUsedCodes([res.code || f.v]);
+        /* 여러 개를 넣은 경우 — 이 코드만 빼고 다음 코드를 계속 확인한다 (v1.1.8) */
+        if (many) { skippedUsed.push(res.code || f.v); continue; }
         /* 이미 다 쓴 코드 — 오류 문구만 띄우지 않고 그 코드로 뽑은 당첨 결과를 다시 보여 준다 */
         const shown = await openHistoryFor(res.code || f.v);
         if (shown) return false;
@@ -1685,7 +1694,19 @@ async function verifyCode(auto) {
       });
     }
 
+    /* 입력한 코드가 전부 이미 사용된 경우 — 예전처럼 그 코드의 당첨 결과를 보여 준다 (v1.1.8) */
+    if (!rows.length && skippedUsed.length) {
+      const shown = await openHistoryFor(skippedUsed[0]);
+      if (shown) return false;
+      setMsg("info", ICON_INFO + `<span><b>이미 뽑기가 완료된 코드예요.</b> 당첨 결과를 확인하시겠어요?</span>`
+        + `<button class="msg-link" type="button" data-hist="${esc(skippedUsed[0])}">당첨 결과 확인</button>`);
+      $$("#codeMsg [data-hist]").forEach(b => b.addEventListener("click", () => openHistoryFor(b.dataset.hist)));
+      return false;
+    }
+
     const first = rows[0];
+    /* 일부만 이미 사용된 경우 — 입력칸에서 그 코드를 빼고 남은 코드로 정상 진행한다 (v1.1.8) */
+    if (skippedUsed.length) setCodeRows(rows.map(r => r.code));
     /* 새 코드를 확인했으니 코드 사용 동의는 다시 받는다 (매번 직접 체크) */
     setAgree(false);
     /* 확인만 한 코드는 '사용 완료'로 적지 않는다 (v1.0.2 수정).
@@ -1706,6 +1727,8 @@ async function verifyCode(auto) {
     }
     state.queue = rows;
     state.redeemed = aggregateQueue(rows);
+    /* 제외한 코드 수를 묶음에 실어 renderCodeMsg() 가 안내 문구를 계속 보여 주게 한다 */
+    if (state.redeemed && skippedUsed.length) state.redeemed.skippedUsed = skippedUsed.length;
     state.pick = null;
     /* 새 뽑기 세션 — 이번에 뽑은 결과 모아보기 기록을 여기서 비운다 (v1.0.3) */
     state.sessionBatchDraws = [];
@@ -1731,7 +1754,8 @@ async function verifyCode(auto) {
       renderAll();
     }
     if (rows.some(r => r.protected)) toast("사용기한이 지난 코드지만 보호 시간 안이에요 · 남은 뽑기를 이어서 할 수 있어요");
-    if (rows.length > 1) toast(`${rows.length}개 코드 · 총 ${state.redeemed.tickets}회 확인 완료`);
+    if (skippedUsed.length) toast(`이미 사용한 코드 ${skippedUsed.length}개는 빼고 ${rows.length}개 코드로 확인했어요`);
+    else if (rows.length > 1) toast(`${rows.length}개 코드 · 총 ${state.redeemed.tickets}회 확인 완료`);
     if (qres) { toast("라스트 10장 구간이에요 · 대기열로 진행합니다"); refreshQueue(); }
     /* 코드 확인이 끝나면 입력 모달을 닫고 번호판으로 넘긴다 */
     if (!$("#codeModal").hidden) closeCodeModal();
