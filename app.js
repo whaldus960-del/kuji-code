@@ -7,7 +7,7 @@
 
 const CONFIG = {
   supabaseUrl: "https://upkwqbooknasjqdjmjhb.supabase.co",
-  version: "1.1.15",
+  version: "1.1.16",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
   operator: "포코코드",
   appUrl: "https://code.pokokuji.kr/",
@@ -2281,8 +2281,9 @@ function openCodeModal(opts, skipNotice) {
   /* 아직 필독 안내를 안 본 기기면 안내를 먼저 한 번 띄우고, 닫으면 이어서 코드 입력창을 연다.
      (#code= 딥링크 확인 결과처럼 skipNotice=true인 경로는 안내 없이 바로 연다) */
   if (!skipNotice && !noticeSeen()) { queueCodeAfterNotice(opts); return; }
-  /* 이전 시도에서 남은 빨간 오류 문구를 즉시 지운다(검수 4-1) */
-  clearCodeErr();
+  /* 이전 시도에서 남은 빨간 오류 문구를 즉시 지운다(검수 4-1)
+     단, 방금 verifyCode()가 띄운 문구를 그대로 보여 줘야 하는 경로(#code= 딥링크 실패)는 지우지 않는다 */
+  if (!(opts && opts.keepMsg)) clearCodeErr();
   codeMode = opts && opts.mode === "lookup" ? "lookup" : "use";
   /* 사용을 모두 마친 코드는 칸을 비우고 새 코드를 받는다 */
   if (state.redeemed && (Number(state.redeemed.left) || 0) <= 0) {
@@ -4829,8 +4830,9 @@ async function bootCustomer() {
           toast("코드가 확인되었습니다");
         } else {
           /* 만료·형식 오류 등은 화면 아래 티켓 영역에 안 보이므로 입력 모달에 그대로 띄운다
-             (딥링크 유입은 필독 안내를 거치지 않고 코드 입력 모달만 바로 연다) */
-          openCodeModal(undefined, true);
+             (딥링크 유입은 필독 안내를 거치지 않고 코드 입력 모달만 바로 연다.
+              방금 verifyCode()가 세팅한 오류 문구를 모달이 지우지 않도록 keepMsg) */
+          openCodeModal({ keepMsg: true }, true);
           setTimeout(() => { try { $("#codeMsg").scrollIntoView({ block: "center" }); } catch (e) {} }, 250);
         }
       }, 120);
