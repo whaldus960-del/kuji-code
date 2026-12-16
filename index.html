@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://code.pokokuji.kr/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="포코코드">
-<meta property="og:image" content="https://code.pokokuji.kr/icons/icon-1024.png?v=1.1.13">
+<meta property="og:image" content="https://code.pokokuji.kr/icons/icon-1024.png?v=1.1.14">
 <meta property="og:image:width" content="1024">
 <meta property="og:image:height" content="1024">
 <meta property="og:image:alt" content="포코코드 픽셀 요정 캡슐">
@@ -23,14 +23,14 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="포코코드">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="favicon.ico?v=1.1.13" sizes="any">
-<link rel="icon" href="favicon-16.png?v=1.1.13" sizes="16x16" type="image/png">
-<link rel="icon" href="favicon-32.png?v=1.1.13" sizes="32x32" type="image/png">
-<link rel="icon" href="icons/icon-192.png?v=1.1.13" sizes="192x192" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1.1.13" sizes="180x180">
+<link rel="icon" href="favicon.ico?v=1.1.14" sizes="any">
+<link rel="icon" href="favicon-16.png?v=1.1.14" sizes="16x16" type="image/png">
+<link rel="icon" href="favicon-32.png?v=1.1.14" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/icon-192.png?v=1.1.14" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1.1.14" sizes="180x180">
 <!-- 헤더 워드마크 글꼴(둥근 라운드 산세리프) — 첫 화면에서 대체 글꼴로 깜빡이지 않게 미리 받는다 -->
-<link rel="preload" href="fonts/Nunito-ExtraBold.woff2?v=1.1.13" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=1.1.13">
+<link rel="preload" href="fonts/Nunito-ExtraBold.woff2?v=1.1.14" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css?v=1.1.14">
 </head>
 <body>
 <div class="app" id="app">
@@ -40,7 +40,7 @@
     <header class="top">
       <div class="brand">
         <span class="mark" aria-hidden="true">
-          <img src="icons/icon-192.png?v=1.1.13" alt="" width="32" height="32">
+          <img src="icons/icon-192.png?v=1.1.14" alt="" width="32" height="32">
         </span>
         <span class="bt"><b>POKOCODE</b><i>포코코드</i></span>
       </div>
@@ -71,6 +71,16 @@
 
     <section class="hero">
       <h1>번호 고르고 바로 확인하는,<br><em>치이카와 정품 시리즈</em></h1>
+      <!-- 구매동선 3차: '시리즈 선택하러 가기' 버튼 삭제 → 같은 자리에 오픈 이벤트 배너(누르면 #eventModal 상세) -->
+      <button class="event-banner" id="eventBanner" type="button" aria-haspopup="dialog" aria-controls="eventModal">
+        <span class="ev-tx">
+          <b class="ev-main">🎁 선착순 30명 전원 증정 (소진 시 종료)</b>
+          <span class="ev-sub">15,000원 이상 무료배송 (~12월 27일)</span>
+        </span>
+        <span class="ev-go" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+        </span>
+      </button>
     </section>
 
     <div class="trust">
@@ -84,9 +94,8 @@
         <span class="hc-ic" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9.5" width="18" height="11.5" rx="2.6"/><path d="M7.6 9.5V6.8a4.4 4.4 0 0 1 8.8 0v2.7"/><path d="M12 14v3"/></svg>
         </span>
-        <span class="hc-tx">교환코드가 있으신가요?</span>
-        <span class="hc-go"><span id="hcGoTx">코드 입력하기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span>
-        <em class="hc-sub">톡톡·문자로 받은 코드로 바로&nbsp;시작</em>
+        <span class="hc-tx">교환코드가 있으신가요? <span id="hcGoTx">코드 입력하기</span></span>
+        <svg class="hc-ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </button>
       <p class="hc-age" id="hcAge">만 19세 이상 이용 가능</p>
     </div>
@@ -99,12 +108,12 @@
 
     <div class="trust seal-note">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg>
-      <span>모든 상품은 <b>정품 미개봉 외관 검수</b>를 마쳤으며, 뜯긴 번호와 당첨 기록이 실시간으로 남습니다.</span>
+      <span>모든 상품은 <b>정품 미개봉</b>이며, 뜯긴 번호와 당첨 기록이 실시간으로 남습니다.</span>
     </div>
 
     <!-- 홈 화면에 추가 — 앱처럼 바로 열어 신상 오픈·실시간 잔여수량 확인 (standalone 실행 중엔 숨김) -->
     <button class="inst" id="installBanner" type="button" aria-haspopup="dialog" aria-controls="installModal">
-      <span class="inst-ic" aria-hidden="true"><img src="icons/icon-192.png?v=1.1.13" alt="" width="32" height="32"></span>
+      <span class="inst-ic" aria-hidden="true"><img src="icons/icon-192.png?v=1.1.14" alt="" width="32" height="32"></span>
       <span class="inst-tx">
         <span class="inst-sub">신상 오픈 · 실시간 잔여수량 확인</span>
         <b class="inst-main">홈 화면에 포코코드 앱 추가</b>
@@ -120,7 +129,7 @@
       <div class="faq">
         <details>
           <summary>배송비는 얼마인가요?<i aria-hidden="true"></i></summary>
-          <p>스마트스토어 주문 화면 기준으로 <b>기본 4,000원</b>, <b>50,000원 이상 구매 시 무료</b>입니다. 제주·도서산간은 3,000원이 추가됩니다. 한 주문에서 여러 장을 뽑아도 <b>합배송</b>으로 한 번만 발송되고, 확정된 상품은 <b>국내 보유분 기준 영업일 1~3일 내</b>, <b>일본 직수입 품목 최대 3주(통관 포함)</b> 안에 출고됩니다.</p>
+          <p>오픈 이벤트 기간(~12월 27일)에는 <b>15,000원 이상 구매 시 무료배송</b>이며, 12월 28일부터는 스마트스토어 주문 화면 기준으로 <b>기본 4,000원</b>·<b>50,000원 이상 구매 시 무료</b>로 돌아갑니다. 제주·도서산간은 3,000원이 추가됩니다. 한 주문에서 여러 장을 뽑아도 <b>합배송</b>으로 한 번만 발송되고, 확정된 상품은 <b>국내 보유분 기준 영업일 1~3일 내</b>, <b>일본 직수입 품목 최대 3주(통관 포함)</b> 안에 출고됩니다.</p>
         </details>
         <details>
           <summary>뽑은 결과를 다시 볼 수 있나요?<i aria-hidden="true"></i></summary>
@@ -131,7 +140,6 @@
           <p>코드를 쓰기 전에는 스마트스토어 주문에서 취소할 수 있습니다. 티켓을 열어 상품이 확정된 뒤에는 단순 변심 취소·환불이 제한됩니다. 단, 상품 하자·오배송·표시·광고와 다른 경우는 관련 법령(공급받은 날부터 3개월 이내 또는 그 사실을 안 날·알 수 있었던 날부터 30일 이내)에 따라 교환·환불이 가능합니다.</p>
         </details>
       </div>
-      <p class="guide-note">본 사이트는 교환코드 확인에만 사용되며, 별도 개인정보 수집이나 현금 결제 유도를 하지 않습니다.</p>
     </section>
 
     <footer class="foot">
@@ -139,9 +147,8 @@
       <p class="finfo-p">초연 · 대표 조미연 · 사업자등록번호 <span class="nw">396-21-01389</span> <span class="nw">· 통신판매업 신고 제2026-서울마포-1412호</span></p>
       <p class="finfo-p">고객센터 네이버 스마트스토어 톡톡 · <span class="nw">pokokuji.kr@gmail.com</span></p>
       <p class="finfo-p">서울특별시 마포구 마포대로 73, 에스케이허브그린 17층</p>
-      <p class="fnote">결제·배송·환불은 네이버 스마트스토어 주문 내역에서 처리됩니다.</p>
+      <p class="fnote">결제와 배송은 네이버 스마트스토어에서 안전하게 진행돼요. 이 사이트에서는 교환코드로 뽑기 결과를 확인해요.</p>
       <p class="foot-links"><a href="#" data-legal="guide">이용안내</a><span>·</span><a href="#" data-legal="terms">이용약관</a><span>·</span><a href="#" data-legal="privacy">개인정보처리방침</a><span>·</span><a href="#" data-legal="business">사업자정보</a></p>
-      <p class="foot-dim">교환코드 전용 페이지 · v1.1.13</p>
     </footer>
   </section>
 
@@ -260,16 +267,43 @@
         <span><i class="lg-taken"></i>뜯김</span>
       </div>
 
-      <label class="agree" id="agreeBox" hidden>
-        <input type="checkbox" id="agreeChk">
-        <span class="agree-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
-        </span>
-        <span class="agree-tx">
-          <b><span class="req">[필수]</span> 만 19세 이상이며, <a href="#" data-legal="terms">이용약관</a> 및 코드 사용 시 즉시 상품이 확정되어 단순 변심 취소가 제한됨에 동의합니다.<em class="allc">(이 코드의 모든 회차에 적용)</em></b>
-          <em>동의하고 티켓을 뜯으면 배정된 상품이 그 자리에서 확정됩니다. 상품 하자·오배송·표시·광고와 다른 경우는 관련 법령에 따른 교환·환불이 가능합니다.</em>
-        </span>
-      </label>
+      <!-- 꼭 확인해 주세요(배정·포장·오배송 안내) — 코드 다이얼로그에서 뽑기 직전 동의 화면으로 이동 · 기본 접힘 -->
+      <details class="code-more" id="codeMore">
+        <summary>
+          <b>꼭 확인해 주세요</b>
+          <span>배정·포장·오배송 안내</span>
+          <svg class="cm-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </summary>
+        <div class="cm">
+          <div class="cm-row"><b>상품 배정</b><p>판 시작 전 SHA-256 해시로 잠근 배정표 순서대로 시스템이 배정합니다. 특정 등급·특정 상품을 골라서 뽑을 수 없어요.</p></div>
+          <div class="cm-row"><b>포장 상태</b><p>매장에서 정품 미개봉 상태로 받은 상품만 취급하며, 겉포장 비닐·박스에는 유통 과정의 눌림이나 손상이 있을 수 있어요.</p></div>
+          <div class="cm-row"><b>코드 사용과 확정</b><p>코드를 사용(뽑기)하면 그 자리에서 상품이 확정되어 취소가 어려워요. 단, 코드 확인만 한 상태에서는 아직 상품이 확정되지 않아요.</p></div>
+          <div class="cm-row"><b>오배송·파손 확인 자료</b><p>오배송·파손 확인을 위해 택배 상자 개봉 전부터 촬영한 영상을 함께 보내주시면 빠른 확인에 도움이 됩니다. 영상이 없는 경우에도 상품과 포장 상태를 확인할 수 있는 사진 등 관련 자료로 접수할 수 있습니다.</p></div>
+        </div>
+      </details>
+
+      <!-- 뽑기 직전 체크박스 2개 — 둘 다 체크해야 '티켓 뜯기' 버튼이 열린다 (2차 수정) -->
+      <div class="agreebox" id="agreeBox" hidden>
+        <label class="agree" id="agree1Label">
+          <input type="checkbox" id="agreeChk">
+          <span class="agree-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
+          </span>
+          <span class="agree-tx">
+            <b><span class="req">[필수]</span> 만 19세 이상이며, <a href="#" data-legal="terms">이용약관</a>에 동의합니다.</b>
+          </span>
+        </label>
+        <label class="agree" id="agree2Label">
+          <input type="checkbox" id="agreeChk2">
+          <span class="agree-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
+          </span>
+          <span class="agree-tx">
+            <b><span class="req">[필수]</span> 랜덤 배정이라 상위 구성이 보장되지 않고, 결과 확정 후 단순 변심 취소·환불이 제한되는 것을 확인했습니다. <span class="allc">(이 코드의 모든 회차에 적용)</span></b>
+          </span>
+        </label>
+        <p class="agree-note">동의하고 티켓을 뜯으면 배정된 상품이 그 자리에서 확정됩니다. 상품 하자·오배송·표시·광고와 다른 경우는 관련 법령에 따른 교환·환불이 가능합니다.</p>
+      </div>
 
       <button class="btn-draw" id="btnDraw" type="button" disabled>
         <span id="btnDrawTx">티켓 뜯기</span>
@@ -311,14 +345,14 @@
 
     <div class="trust seal-note">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg>
-      <span>모든 상품은 <b>정품 미개봉 외관 검수</b>를 마쳤으며, 뜯긴 번호와 당첨 기록이 실시간으로 남습니다.</span>
+      <span>모든 상품은 <b>정품 미개봉</b>이며, 뜯긴 번호와 당첨 기록이 실시간으로 남습니다.</span>
     </div>
 
     <!-- 상세 하단 고정 바: 스마트스토어 구매 · 코드 입력하고 뽑기 -->
     <div class="dbar" id="dbar" hidden>
       <button class="db-store" id="btnStore" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16l-1.2 11.2a2 2 0 0 1-2 1.8H7.2a2 2 0 0 1-2-1.8Z"/><path d="M8.6 8V6.4a3.4 3.4 0 0 1 6.8 0V8"/></svg>
-        <span>스마트스토어 구매</span>
+        <span>스마트스토어에서 구매하기</span>
       </button>
       <button class="db-code" id="btnOpenCode" type="button">
         <span>코드 입력하고 뽑기</span>
@@ -331,9 +365,8 @@
       <p class="finfo-p">초연 · 대표 조미연 · 사업자등록번호 <span class="nw">396-21-01389</span> <span class="nw">· 통신판매업 신고 제2026-서울마포-1412호</span></p>
       <p class="finfo-p">고객센터 네이버 스마트스토어 톡톡 · <span class="nw">pokokuji.kr@gmail.com</span></p>
       <p class="finfo-p">서울특별시 마포구 마포대로 73, 에스케이허브그린 17층</p>
-      <p class="fnote">결제·배송·환불은 네이버 스마트스토어 주문 내역에서 처리됩니다.</p>
+      <p class="fnote">결제와 배송은 네이버 스마트스토어에서 안전하게 진행돼요. 이 사이트에서는 교환코드로 뽑기 결과를 확인해요.</p>
       <p class="foot-links"><a href="#" data-legal="guide">이용안내</a><span>·</span><a href="#" data-legal="terms">이용약관</a><span>·</span><a href="#" data-legal="privacy">개인정보처리방침</a><span>·</span><a href="#" data-legal="business">사업자정보</a></p>
-      <p class="foot-dim">교환코드 전용 페이지 · v1.1.13</p>
     </footer>
   </section>
 
@@ -354,7 +387,6 @@
       <label for="codeInput">교환코드 <span>입력</span></label>
       <span class="hint">톡톡·문자로 받은 코드</span>
     </div>
-    <p class="code-intro" id="codeIntro">받으신 교환코드를 입력해 주세요.</p>
     <button class="pastebtn" id="btnPasteMsg" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3.5" width="8" height="3.4" rx="1.2"/><path d="M16 5.2h2.2c.7 0 1.3.6 1.3 1.3v12.4c0 .7-.6 1.3-1.3 1.3H5.8c-.7 0-1.3-.6-1.3-1.3V6.5c0-.7.6-1.3 1.3-1.3H8"/><path d="M8.6 12.4h6.8M8.6 16h4.4"/></svg>
       <b>전체 메시지 붙여넣기</b><em>톡톡·문자 내용을 통째로</em>
@@ -373,37 +405,21 @@
     </button>
     <div class="code-msg" id="codeMsg" role="status" hidden></div>
 
-    <!-- 뽑기 직전 동의 1곳(번호판 아래)으로 일원화 — 여기서는 막지 않는다 -->
-    <p class="code-gate" id="codeGateTip">코드를 확인한 뒤 번호를 고르면, 뽑기 직전에 동의를 한 번 받아요.</p>
-
-    <!-- 3순위: 코드 확인하고 시작 -->
-    <button class="cta" id="btnVerify" type="button">
+    <!-- 3순위: 코드 확인하고 시작 — 코드 미입력·형식 오류면 비활성화 -->
+    <button class="cta" id="btnVerify" type="button" disabled>
       <span id="btnVerifyTx">코드 확인하고 뽑기 시작</span>
       <svg class="vgo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg>
       <svg class="vdown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/></svg>
     </button>
 
-    <!-- 배정 방식·포장 상태·오배송 안내는 접어 둔다 -->
-    <details class="code-more" id="codeMore">
-      <summary>
-        <b>꼭 확인해 주세요</b>
-        <span>배정·포장·오배송 안내</span>
-        <svg class="cm-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-      </summary>
-      <div class="cm">
-        <div class="cm-row"><b>상품 배정</b><p>판 시작 전 SHA-256 해시로 잠근 배정표 순서대로 시스템이 배정합니다. 특정 등급·특정 상품을 골라서 뽑을 수 없어요.</p></div>
-        <div class="cm-row"><b>포장 상태</b><p>매장에서 정품 미개봉 상태로 받은 상품만 취급하며, 겉포장 비닐·박스에는 유통 과정의 눌림이나 손상이 있을 수 있어요.</p></div>
-        <div class="cm-row"><b>코드 사용과 확정</b><p>코드를 사용(뽑기)하면 그 자리에서 상품이 확정되어 취소가 어려워요. 단, 코드 확인만 한 상태에서는 아직 상품이 확정되지 않아요.</p></div>
-        <div class="cm-row"><b>오배송·파손 확인 자료</b><p>오배송·파손 확인을 위해 택배 상자 개봉 전부터 촬영한 영상을 함께 보내주시면 빠른 확인에 도움이 됩니다. 영상이 없는 경우에도 상품과 포장 상태를 확인할 수 있는 사진 등 관련 자료로 접수할 수 있습니다.</p></div>
-      </div>
-    </details>
-
-    <p class="code-safe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg><span>코드 확인만으로는 상품이 확정되지 않아요<b class="age">만 19세 이상 이용 가능</b></span></p>
-    <p class="code-help"><b>주문 확인 후</b> 보내드린 코드예요. 주문번호 없이 코드만 넣으면 됩니다. <a href="#" data-legal="terms">이용약관</a> · <a href="#" data-legal="guide">이용안내</a></p>
-    <div class="meta2" id="codeMeta">
-      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>결제·배송은 스마트스토어에서</span>
-      <span id="metaLeft">코드 확인 전</span>
-    </div>
+    <!-- 안내 문구는 버튼 아래 한 곳으로 통일(4차) — 위쪽 #codeGateTip 줄은 삭제 -->
+    <p class="code-safe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg><span><span id="codeSafeTx">코드 확인만으로는 상품이 확정되지 않아요. 뽑기 직전에 동의를 한 번 받아요.</span><b class="age">만 19세 이상 이용 가능</b></span></p>
+    <p class="code-help"><b>주문 확인 후</b> 보내드린 코드예요. 주문번호 없이 코드만 넣으면 됩니다. <a href="#" data-legal="terms">이용약관</a></p>
+    <!-- 코드가 없는 손님을 스마트스토어로 보내는 하단 링크 -->
+    <a class="code-store-link" id="codeStoreLink" href="https://smartstore.naver.com/mongsine/products/13950363070" target="_blank" rel="noopener">
+      <span>코드가 없으신가요? 스마트스토어에서 구매하기</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg>
+    </a>
   </section>
   </div>
   </div>
@@ -570,7 +586,7 @@
       <h2 id="sealTitle">정품 검수 · 공정성 안내</h2>
       <p class="seal-sub">정품 미개봉만 취급합니다. 가품 판정 시 상품가 200% 보상!</p>
       <ul class="seal-list">
-        <li><div><b>정품 미개봉 외관 검수</b><span>공식 매장·공식몰에서 구매한 정품만 취급하며, 내용물을 뜯지 않고 겉포장 상태만 확인한 뒤 그대로 발송합니다.</span></div></li>
+        <li><div><b>정품 미개봉</b><span>공식 매장·공식몰에서 구매한 정품만 취급하며, 내용물을 뜯지 않고 겉포장 상태만 확인한 뒤 그대로 발송합니다.</span></div></li>
         <li><div><b>번호 공개</b><span>이미 뜯긴 번호는 회색으로 표시되며 다시 뽑을 수 없습니다.</span></div></li>
         <li><div><b>서버 배정 방식</b><span>번호는 중복 선택을 막기 위한 자리 번호이며, 상품은 판 시작 전 SHA-256 해시로 잠근 배정표 순서대로만 서버에서 배정됩니다.</span></div></li>
         <li><div><b>기록 즉시 저장</b><span>뽑는 순간 등급·티켓 번호·시각이 서버에 저장되어 나중에 바뀌지 않습니다.</span></div></li>
@@ -794,19 +810,17 @@
       </span>
       <h2 id="noticeTitle">포코코드 이용 전 필독 안내</h2>
       <div class="nt-body" id="noticeBody">
+        <!-- 구매동선 1차 개편: 핵심 4줄로 축약(전문 7줄은 이용안내의 '이용 전 필독 안내'로 이동) -->
         <ul class="nt-list">
-          <li><i>1</i><span>포코코드는 남은 구성 수량 비율(확률)에 따라 실물 굿즈가 배정되는 <b>랜덤 상품</b>입니다.</span></li>
-          <li><i>2</i><span>단 <b>1장</b>만 확인해도 <b>최상위 구성(LAST·A상)</b>이 나올 수 있지만, 반대로 <b>10장</b>을 확인하더라도 <b>모두 하위 구성</b>이 나올 수 있습니다.</span></li>
-          <li><i>3</i><span>교환코드 사용은 고객님의 자발적인 선택에 따라 진행되며, <b class="nt-key">수량과 관계없이 상위 구성 배정은 보장되지 않습니다.</b> 단순히 원하는 상품이 나오지 않았다는 이유로는 교환·환불이 어렵습니다. (상품 하자·오배송 등 법정 환불 사유 제외)</span></li>
-          <li><i>4</i><span>이용 전 반드시 각 시리즈의 전체 구성과 남은 수량을 충분히 확인하신 뒤 신중하게 이용해 주세요.</span></li>
-          <li><i>5</i><span>잔여 <b>10장 이하</b> 구간은 <b>2분 대기열</b>로 진행되며, <b>라스트상(LAST)</b>은 스마트스토어 구매 순서가 아니라 <b>사이트에서 실제 마지막 티켓을 완료한 고객</b>에게 증정됩니다.</span></li>
-          <li><i>6</i><span><b>동시 접속</b> 시 <b>먼저 완료한 분</b>께 해당 번호가 배정되며, <b>이미 완료된 번호</b>는 선택이 불가합니다.</span></li>
-          <li><i>7</i><span>교환코드는 <b>받은 시점부터 72시간</b> 안에 사용해 주세요. <b>판매 가능 수량이 10장 이하</b>일 때 발송되는 코드는 <b>24시간</b>이며, <b>기한이 지나면 코드가 중지되고 미사용 회차가 환불</b>됩니다.</span></li>
+          <li><i>1</i><span>포코코드는 남은 수량 비율(확률)대로 실물 굿즈가 배정되는 <b>랜덤 상품</b>입니다.</span></li>
+          <li><i>2</i><span>1장으로 최상위 구성이 나올 수 있고, 10장을 뽑아도 모두 하위 구성일 수 있습니다. <b class="nt-key">상위 구성 배정은 보장되지 않습니다.</b></span></li>
+          <li><i>3</i><span>교환코드는 받은 시점부터 <b>72시간</b> 안에 사용해 주세요. <span class="nt-sub">(잔여 10장 이하 구간 코드는 24시간)</span></span></li>
+          <li><i>4</i><span>뽑기를 완료하면 상품이 확정되어 <b class="nt-key">단순 변심 취소·환불이 제한</b>됩니다. 만 19세 이상 이용 가능.</span></li>
         </ul>
-        <p class="nt-age">만 19세 이상 이용 가능</p>
+        <p class="nt-line">구매는 스마트스토어에서, 뽑기는 여기서 해요.</p>
       </div>
       <div class="nt-actions">
-        <button class="nt-ghost" id="noticeSkip" type="button">오늘 하루 보지 않기</button>
+        <button class="nt-ghost" id="noticeMore" type="button">자세히 보기</button>
         <button class="nt-main" id="noticeOk" type="button">확인</button>
       </div>
     </div>
@@ -818,7 +832,7 @@
       <button class="inst-x" id="installClose" type="button" aria-label="닫기">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>
       </button>
-      <span class="ibadge"><img src="icons/icon-192.png?v=1.1.13" alt="" width="16" height="16"><b>홈 화면에 추가</b></span>
+      <span class="ibadge"><img src="icons/icon-192.png?v=1.1.14" alt="" width="16" height="16"><b>홈 화면에 추가</b></span>
       <h2 id="installTitle">10초면 끝나요</h2>
       <p class="ilead" id="installLead">홈 화면 아이콘을 누르면 <b>앱처럼 바로 열려</b> 신상 오픈과 실시간 잔여 수량을 확인할 수 있어요.</p>
 
@@ -854,6 +868,50 @@
     </div>
   </div>
 
+  <!-- ========================================== OPEN EVENT DETAIL -->
+  <div class="modal center" id="eventModal" hidden>
+    <div class="sheet event-sheet" role="dialog" aria-modal="true" aria-labelledby="eventTitle">
+      <div class="event-top">
+        <span class="event-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5"/><path d="M12 8.5v12"/><path d="M12 8.5S10.8 4 8 4a2.3 2.3 0 0 0 0 4.5h4Zm0 0s1.2-4.5 4-4.5a2.3 2.3 0 0 1 0 4.5h-4Z"/></svg>
+          <b>오픈 이벤트</b>
+        </span>
+        <button class="icon-btn ev-x" id="eventClose" type="button" aria-label="닫기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <h2 id="eventTitle">🎁 선착순 30명 전원 증정 (소진 시 종료)</h2>
+
+      <ul class="event-rows">
+        <li>
+          <span class="ev-k">1~3번째 구매자</span>
+          <span class="ev-row-tx"><b>치이카와 미니 구름 무드등</b><span>3종 중 랜덤 1종</span></span>
+        </li>
+        <li>
+          <span class="ev-k">4~30번째 구매자</span>
+          <span class="ev-row-tx"><b>먼작귀 오마모리 랜덤 캔뱃지</b><span>랜덤 1종</span></span>
+        </li>
+        <li class="ship">
+          <span class="ev-k ship">15,000원 이상</span>
+          <span class="ev-row-tx"><b>무료배송 (~12월 27일)</b></span>
+        </li>
+      </ul>
+
+      <ul class="event-notes">
+        <li>선착순은 스마트스토어 <b>결제 완료 순서</b> 기준이에요.</li>
+        <li>증정은 <b>1인 1개</b>예요 (여러 번 주문해도 1개)</li>
+        <li>증정품은 주문 상품과 함께 발송돼요.</li>
+      </ul>
+
+      <button class="event-cta" id="eventCta" type="button">
+        <span>시리즈 고르러 가기</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/></svg>
+      </button>
+      <button class="event-later" id="eventLater" type="button">닫기</button>
+    </div>
+  </div>
+
   <!-- 번호 선택 후 화면 하단 고정 바 (동의·뽑기 영역이 보이면 숨김) -->
   <div class="pickbar" id="pickBar" hidden>
     <div class="pb-info">
@@ -868,6 +926,6 @@
 
   <div class="toast" id="toast" hidden></div>
 </div>
-<script src="app.js?v=1.1.13"></script>
+<script src="app.js?v=1.1.14"></script>
 </body>
 </html>

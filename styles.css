@@ -909,6 +909,7 @@ h1 em{font-style:normal;color:var(--blue)}
 }
 .nt-main:active{transform:scale(.99);background:var(--blue-d)}
 /* 작은 화면(카톡 인앱 390×660·360×640)에서는 창을 조금 더 조여 목록이 더 보이게 */
+/* (아래 미디어 규칙은 styles.css 끝의 v1.2 섹션에서 한 번 더 조였다) */
 @media (max-height:700px){
   .modal.notice-modal{padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom))}
   .notice-sheet{padding:13px 14px 0}
@@ -2129,6 +2130,18 @@ h1 em{font-style:normal;color:var(--blue)}
 .scard{border-radius:14px;padding:7px 7px 12px}
 .scard .cv{border-radius:10px}
 .scard .vol{font-size:var(--badge-fs);font-weight:800;padding:2px 6px;background:#eef1f6;color:#475467}
+/* 「입문추천」 배지 — `4탄` 라벨 오른쪽에 붙는 작은 pill(A안: 진한 골드 채움 + 흰 글자).
+   `.stop` 은 space-between 이므로 왼쪽 그룹(.lft = vol+배지)만 묶어 ✓ 가 오른쪽 끝에 남게 한다.
+   390/360 2열 카드 폭에서도 한 줄 고정 — nowrap + flex:0 0 auto */
+.scard .lft{display:flex;align-items:center;gap:4px;min-width:0}
+.scard .recbadge{
+  display:inline-flex;align-items:center;flex:0 0 auto;height:16px;padding:0 5px;
+  border-radius:999px;white-space:nowrap;overflow:hidden;
+  font-size:10px;font-weight:900;letter-spacing:0;line-height:1;
+  color:#fff;background:linear-gradient(180deg,#a5761f,#7d580f);
+  border:1px solid rgba(255,255,255,.3);
+  box-shadow:0 1px 3px -1px rgba(143,101,22,.55);
+}
 .scard .nm{height:auto;min-height:48px;font-size:var(--fs-card)}
 .scard .nm b,.scard .nm .ln2{line-height:1.4}
 .scard .ga{margin-top:7px}
@@ -2822,4 +2835,258 @@ h1 em{font-style:normal;color:var(--blue)}
 @media (max-width:370px){
   .sealp .sp{padding:0 7px;font-size:11.5px;gap:3px}
   .sealp .sp-hash .spi{width:11px;height:11px}
+}
+
+/* ============================================================================
+   v1.2 · 구매동선 1차 개편 (미리보기 · 2026-12-16)
+   ① 홈 히어로 주 버튼(스마트스토어에서 구매하기) + 보조 코드 버튼
+   ② 시리즈 카드 구매하기 버튼 · 「입문추천」 배지 6px
+   ③ 상세 하단 고정 바 위계 반전(기본: 스마트스토어 주 버튼 / #code= 진입: 코드 주 버튼)
+   ④ 코드 입력 모달 하단 구매 링크 · 스마트스토어 링크
+   ⑤ 필독 안내 축약(핵심 4줄 + 한 줄, 1회 확인)
+   ============================================================================ */
+
+/* ---------- ① 홈 히어로 — '시리즈 선택하러 가기' 버튼 삭제(3차). 시리즈 카드가 바로 아래에 있어 불필요한 스텝 ---------- */
+
+/* ---------- ①-2 홈 오픈 이벤트 배너 — 히어로 h1 아래 · 누르면 이벤트 상세 모달 #eventModal ---------- */
+.event-banner{
+  position:relative;z-index:2;
+  display:flex;align-items:center;gap:10px;
+  width:100%;text-align:left;
+  margin:18px 0 0;padding:12px 14px;
+  border-radius:16px;
+  border:1px solid #e5dafb;
+  background:linear-gradient(90deg,#f3ecff 0%,#faf6ff 48%,#fdf5e6 100%);
+  box-shadow:0 8px 18px -16px rgba(109,40,217,.45);
+  color:var(--ink);
+  transition:transform .12s,filter .15s;
+}
+.event-banner:active{transform:scale(.995);filter:brightness(.985)}
+.event-banner .ev-tx{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto}
+.event-banner .ev-main{font-size:17px;font-weight:900;letter-spacing:-.045em;line-height:1.3;color:var(--ink);word-break:keep-all}
+.event-banner .ev-sub{font-size:12.5px;font-weight:700;letter-spacing:-.02em;line-height:1.35;color:#6b6478}
+.event-banner .ev-go{
+  flex:0 0 auto;width:28px;height:28px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:#fff;border:1px solid #e3daf6;color:var(--blue);
+}
+.event-banner .ev-go svg{width:12px;height:12px}
+@media (max-width:374px){
+  .event-banner{padding:11px 12px;gap:8px}
+  .event-banner .ev-main{font-size:15.5px}
+  .event-banner .ev-sub{font-size:11.5px}
+}
+
+/* 홈 보조 버튼 — 기존 '교환코드가 있으신가요?' 카드를 작은 아웃라인 버튼 하나로 */
+.homecode{margin:12px 18px 0;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
+.homecode .hc-open{
+  flex-wrap:nowrap;column-gap:6px;row-gap:0;
+  justify-content:center;width:100%;height:44px;min-height:44px;padding:0 12px;
+  background:#fff;border:1.4px solid #d8c9f5;border-radius:11px;color:var(--blue-d);
+  font-size:14.5px;font-weight:800;letter-spacing:-.025em;
+  transition:background .15s,transform .12s;
+}
+.homecode .hc-open:active{background:var(--blue-soft);transform:scale(.99)}
+.homecode .hc-ic{order:1;width:auto;height:16px;background:transparent;border-radius:0;display:inline-flex;flex:0 0 auto;color:var(--blue)}
+.homecode .hc-ic svg{width:15px;height:15px;color:var(--blue)}
+.homecode .hc-tx{
+  order:2;flex:0 0 auto;display:inline-flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:5px;
+  font-size:14.5px;font-weight:800;color:var(--blue-d);white-space:nowrap;letter-spacing:-.025em;line-height:1;
+}
+.homecode .hc-tx #hcGoTx{font-weight:900;color:var(--blue)}
+.homecode .hc-ar{order:3;width:11px;height:11px;flex:0 0 auto;color:var(--blue)}
+.homecode .hc-sub{display:none}
+.homecode .hc-age{margin:7px 0 0;padding:0;background:transparent;text-align:center;font-size:13px;font-weight:700;color:#6b7889;line-height:1.35}
+@media (max-width:374px){
+  .homecode .hc-open{height:44px;min-height:44px;padding:0 9px;column-gap:4px}
+  .homecode .hc-tx{font-size:13.5px;gap:4px}
+}
+
+/* ---------- ② 시리즈 카드: 구매하기 버튼 · 입문추천 배지 6px ---------- */
+.scard{cursor:pointer}
+.scard:focus-visible{outline:2.5px solid var(--blue);outline-offset:2px}
+.scard .recbadge{border-radius:6px}
+.scard .scbuy{
+  display:flex;align-items:center;justify-content:center;gap:3px;
+  height:38px;margin-top:9px;border-radius:9px;
+  background:var(--blue);color:#fff;
+  font-size:14.5px;font-weight:900;letter-spacing:-.02em;line-height:1;
+  box-shadow:0 10px 18px -14px rgba(109,40,217,.95);
+  transition:transform .12s,background .15s;
+}
+.scard .scbuy svg{width:10px;height:10px;flex:0 0 auto;opacity:.9}
+.scard .scbuy:active{transform:scale(.98);background:var(--blue-d)}
+
+/* ---------- ③ 상세 하단 고정 바: 기본 = 스마트스토어 주 버튼 / #code= 진입 = 코드 주 버튼 ---------- */
+.dbar{align-items:center;gap:7px;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.dbar .db-store{
+  flex:1 1 auto;min-width:0;justify-content:center;gap:5px;height:52px;padding:0 8px;
+  border:0;border-radius:11px;background:var(--blue);color:#fff;
+  font-size:15px;font-weight:900;letter-spacing:-.03em;white-space:nowrap;
+  box-shadow:0 14px 26px -18px rgba(109,40,217,.98);
+}
+.dbar .db-store span{white-space:nowrap}
+.dbar .db-store svg{width:13px;height:13px;color:#fff;opacity:.92;flex:0 0 auto}
+.dbar .db-store:active{background:var(--blue-d)}
+.dbar .db-code{
+  flex:0 0 auto;height:46px;padding:0 10px;
+  background:#fff;color:var(--blue-d);border:1.4px solid #cbb8f5;border-radius:11px;
+  font-size:13px;font-weight:800;letter-spacing:-.03em;white-space:nowrap;box-shadow:none;
+}
+.dbar .db-code:active{background:var(--blue-soft);transform:scale(.98)}
+.dbar .db-code svg{display:none}
+
+/* 코드 링크(#code=) 진입 시 반대 위계: 코드가 주 버튼, 스마트스토어는 보조 */
+.dbar.from-code .db-code{
+  flex:1 1 auto;min-width:0;height:52px;padding:0 8px;
+  background:var(--blue);color:#fff;border:0;
+  font-size:16px;font-weight:900;
+  box-shadow:0 14px 26px -18px rgba(109,40,217,.98);
+}
+.dbar.from-code .db-code:active{background:var(--blue-d)}
+.dbar.from-code .db-store{
+  flex:0 0 auto;height:46px;padding:0 11px;
+  background:#fff;color:var(--blue-d);border:1.4px solid #cbb8f5;box-shadow:none;
+  font-size:13.5px;font-weight:800;
+}
+.dbar.from-code .db-store svg{display:none}
+.dbar.from-code .db-store:active{background:var(--blue-soft);transform:scale(.98)}
+@media (max-width:374px){
+  .dbar{padding-left:11px;padding-right:11px;gap:6px}
+  .dbar .db-store{font-size:14px;gap:4px}
+  .dbar .db-store svg{display:none}
+  .dbar .db-code{padding:0 8px;font-size:12.5px}
+  .dbar.from-code .db-code{font-size:15px}
+  .dbar.from-code .db-store{padding:0 9px;font-size:12.5px}
+}
+
+/* ---------- ④ 코드 입력 모달: 스마트스토어 링크 · 하단 구매 링크 ---------- */
+.code-sheet .meta2 a{display:flex;align-items:center;gap:4px;color:var(--blue);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.code-sheet .meta2 a svg{width:9px;height:9px;color:var(--seal)}
+.code-store-link{
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  margin-top:12px;padding:10px 8px;border-radius:10px;
+  background:#faf8ff;border:1.2px solid #d8c9f5;color:var(--blue-d);
+  font-size:13.5px;font-weight:800;letter-spacing:-.03em;line-height:1.2;text-align:center;
+  white-space:nowrap;
+}
+.code-store-link svg{width:11px;height:11px;flex:0 0 auto}
+.code-store-link:active{background:var(--blue-soft)}
+@media (max-width:374px){
+  .code-store-link{font-size:12.5px;padding:10px 4px;gap:3px}
+  .code-store-link svg{width:10px;height:10px}
+}
+
+/* ---------- ⑤ 필독 안내 축약(핵심 4줄 + 한 줄) · 뽑기 직전 동의 문구 ---------- */
+.nt-list li{font-size:14.5px;line-height:1.62}
+.nt-list li .nt-sub{color:#5c6878;font-weight:600}
+.nt-line{
+  margin:11px 0 0;padding:9px 11px;border-radius:9px;
+  background:var(--blue-soft);border:1px solid #e3d4fb;
+  color:#3b0b6f;font-size:14px;font-weight:800;letter-spacing:-.02em;line-height:1.45;
+  text-align:center;word-break:keep-all;
+}
+.notice-sheet .nt-ghost{flex:0 0 auto;padding:0 14px}
+@media (max-height:700px){
+  .notice-sheet{padding:12px 14px 0}
+  .notice-sheet h2{font-size:18.5px;margin-top:6px}
+  .nt-body{margin-top:8px;padding-bottom:9px}
+  .nt-list{gap:6px}
+  .nt-list li{font-size:13px;line-height:1.55}
+  .nt-line{font-size:13px;margin-top:8px;padding:7px 9px}
+  .nt-actions{padding:8px 14px 10px}
+  .nt-ghost,.nt-main{height:42px}
+}
+.agree-tx .ak{color:#3b0b6f;font-weight:900}
+
+/* ---------- ⑥ 뽑기 직전 체크박스 2개 — 둘 다 체크해야 '티켓 뜯기' 버튼이 열린다 (2차 수정) ---------- */
+.agreebox{display:flex;flex-direction:column;gap:8px;margin-top:12px;border-radius:10px}
+.agreebox .agree{margin-top:0}
+.agreebox .agree-tx b{word-break:keep-all}
+.agreebox .agree-tx b .allc{display:block;margin:1px 0 0;font-size:13px;line-height:1.45}
+.agreebox .agree-note{
+  margin:1px 2px 0;font-size:var(--fs-meta);line-height:1.55;color:var(--ink3);
+  letter-spacing:-.01em;word-break:keep-all;
+}
+
+/* ============================================================================
+   v1.2 · 구매동선 3차 (미리보기 · 2026-12-16)
+   오픈 이벤트 배너(히어로 h1 아래) → 누르면 이벤트 상세 모달 #eventModal
+   ============================================================================ */
+.modal.center#eventModal{
+  align-items:center;justify-content:center;
+  padding:calc(14px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom));
+}
+.event-sheet{
+  max-width:400px;max-height:min(90vh,860px);max-height:min(90dvh,860px);
+  border-radius:20px;padding:15px 16px calc(14px + env(safe-area-inset-bottom));
+}
+.event-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.event-top .ev-x{width:34px;height:34px;border-radius:10px;flex:0 0 auto}
+.event-badge{
+  display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px 0 8px;border-radius:7px;
+  background:#fdf4dd;border:1px solid #efdfb0;
+}
+.event-badge svg{width:13px;height:13px;color:#8a5f11}
+.event-badge b{font-size:12px;font-weight:900;letter-spacing:-.01em;color:#7a531b}
+.event-sheet h2{
+  margin:11px 0 0;font-size:var(--fs-title);font-weight:900;letter-spacing:-.05em;line-height:1.28;
+  color:var(--ink);word-break:keep-all;
+}
+/* 3개 행 — 등급 배지 + 설명 */
+.event-rows{list-style:none;margin:13px 0 0;padding:0;display:flex;flex-direction:column;gap:7px}
+.event-rows li{
+  display:flex;align-items:center;gap:9px;
+  padding:10px 11px;border-radius:12px;
+  background:#fbfaff;border:1px solid #ece6fa;
+}
+.event-rows li.ship{background:#f5fbf8;border-color:#d9f0e7}
+.ev-k{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  min-width:56px;height:23px;padding:0 7px;border-radius:6px;
+  background:var(--ink);color:#fff;
+  font-size:11.5px;font-weight:900;letter-spacing:-.02em;line-height:1;white-space:nowrap;
+}
+.ev-k.ship{background:var(--seal);}
+.ev-row-tx{display:flex;flex-direction:column;gap:1px;min-width:0}
+.ev-row-tx b{
+  font-size:13.5px;font-weight:800;letter-spacing:-.03em;line-height:1.35;color:var(--ink);
+  word-break:keep-all;
+}
+.ev-row-tx span{font-size:11.5px;font-weight:700;letter-spacing:-.02em;line-height:1.4;color:#7d8a9c}
+/* 작은 안내 */
+.event-notes{
+  list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;
+}
+.event-notes li{
+  position:relative;padding-left:9px;
+  font-size:11.5px;font-weight:600;line-height:1.55;letter-spacing:-.02em;color:#8a95a5;
+  word-break:keep-all;
+}
+.event-notes li::before{
+  content:"";position:absolute;left:0;top:7px;width:3px;height:3px;border-radius:50%;background:#c3cbd8;
+}
+.event-notes li b{color:#5f6b7c;font-weight:800}
+/* 하단 버튼 — 주 CTA(진한 퍼플) + 보조 닫기 */
+.event-cta{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  width:100%;height:50px;margin-top:14px;border-radius:13px;
+  background:linear-gradient(180deg,#7c3aed,#6d28d9);color:#fff;
+  font-size:16px;font-weight:900;letter-spacing:-.04em;line-height:1;
+  box-shadow:0 12px 22px -16px rgba(109,40,217,.75);
+  transition:transform .12s,filter .15s;
+}
+.event-cta svg{width:16px;height:16px;flex:0 0 auto}
+.event-cta:active{transform:scale(.99);filter:brightness(.96)}
+.event-later{
+  display:block;width:100%;height:42px;margin-top:6px;border-radius:11px;
+  background:none;color:#7b8798;font-size:13.5px;font-weight:800;letter-spacing:-.03em;
+}
+.event-later:active{background:#f4f6fa}
+@media (max-width:374px){
+  .event-sheet{padding:13px 13px calc(12px + env(safe-area-inset-bottom))}
+  .event-rows li{padding:9px 10px;gap:8px}
+  .ev-k{min-width:52px;font-size:11px}
+  .ev-row-tx b{font-size:13px}
+  .event-cta{height:48px;font-size:15.5px}
 }

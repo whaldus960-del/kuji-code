@@ -7,7 +7,7 @@
 
 const CONFIG = {
   supabaseUrl: "https://upkwqbooknasjqdjmjhb.supabase.co",
-  version: "1.1.13",
+  version: "1.1.14",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
   operator: "포코코드",
   appUrl: "https://code.pokokuji.kr/",
@@ -189,12 +189,15 @@ const state = {
   qExpiring: false,
   qWarn: null,           // 대기열 참여가 거절된 이유 (예: 같은 코드 중복)
   agree: false,
+  agree1: false,          /* [필수] ① 만 19세 이상·이용약관 동의 */
+  agree2: false,          /* [필수] ② 랜덤 배정·취소·환불 제한 확인 — 둘 다 체크해야 state.agree */
   pick: null,
   busy: false,
   /* v1.0.3 — 이번 연속 뽑기(코드 확인 1회)에서 뽑은 결과를 순서대로 쌓는다.
      마지막 회차까지 끝나면 결과 모달의 「이번에 뽑은 N개 모아보기」로 한눈에 보여 준다. */
   sessionBatchDraws: [],
-  loading: {}
+  loading: {},
+  fromCode: false     /* #code= 코드 링크로 들어온 방문 — 상세 하단 바에서 코드가 주 버튼 */
 };
 const params = new URLSearchParams(location.search);
 const seriesOf = sid => state.series.find(s => s.id === sid);
@@ -317,24 +320,23 @@ function openModal(el) {
 }
 function closeModal(el) {
   el.hidden = true;
-  if ($("#resultModal").hidden && $("#sealModal").hidden && $("#legalModal").hidden && $("#prizeModal").hidden && $("#noticeModal").hidden && $("#codeModal").hidden && $("#histModal").hidden && $("#batchModal").hidden && $("#installModal").hidden && $("#fairModal").hidden) {
+  if ($("#resultModal").hidden && $("#sealModal").hidden && $("#legalModal").hidden && $("#prizeModal").hidden && $("#noticeModal").hidden && $("#codeModal").hidden && $("#histModal").hidden && $("#batchModal").hidden && $("#installModal").hidden && $("#fairModal").hidden && $("#eventModal").hidden) {
     lockScroll.release();
   }
   updatePickBar();
   updateDetailBar();
 }
 
-/* ---------------- 첫 진입 필독 안내 ---------------- */
-const NOTICE_SKIP_KEY = "kujicode.notice.skip.v1";
-
-/* KST(Asia/Seoul) 기준 오늘 날짜 YYYY-MM-DD */
-function todayKST() {
-  const d = new Date(Date.now() + 9 * 60 * 60 * 1000);
-  const p = n => String(n).padStart(2, "0");
-  return d.getUTCFullYear() + "-" + p(d.getUTCMonth() + 1) + "-" + p(d.getUTCDate());
+/* ---------------- 필독 안내 (코드 입력 첫 클릭 시 1회) ----------------
+   홈 첫 진입에는 자동으로 띄우지 않는다. 코드 입력 버튼을 처음 눌렀을 때 한 번만 먼저 띄우고,
+   '확인'·'자세히 보기'를 누르면 localStorage에 영구 기록해 다시는 띄우지 않는다.
+   코드 링크(#code=)로 들어온 경우에는 모달을 거치지 않는다. */
+const NOTICE_SEEN_KEY = "kujicode.notice.seen.v2";
+function noticeSeen() {
+  try { return localStorage.getItem(NOTICE_SEEN_KEY) === "1"; } catch (e) { return false; }
 }
-function noticeSkippedToday() {
-  try { return localStorage.getItem(NOTICE_SKIP_KEY) === todayKST(); } catch (e) { return false; }
+function markNoticeSeen() {
+  try { localStorage.setItem(NOTICE_SEEN_KEY, "1"); } catch (e) {}
 }
 function noticeOpen() { return !$("#noticeModal").hidden; }
 
@@ -345,19 +347,24 @@ function runAfterNotice(fn) {
   fn();
   return true;
 }
-function closeNotice(remember) {
-  if (remember) { try { localStorage.setItem(NOTICE_SKIP_KEY, todayKST()); } catch (e) {} }
-  closeModal($("#noticeModal"));
+function flushAfterNotice() {
   const fn = afterNotice;
   afterNotice = null;
   if (fn) setTimeout(fn, 60);
 }
-/* 첫 진입(또는 새로고침) 시 한 번 — '오늘 하루 보지 않기'를 누른 날에는 뜨지 않는다.
-   '확인'만 누른 경우는 이번 페이지 세션 동안만 닫히므로 새로고침하면 다시 뜬다. */
-function showEntryNotice() {
-  if (noticeSkippedToday()) return false;
-  openModal($("#noticeModal"));
-  return true;
+/* keepPending=true(자세히 보기 → 이용안내)면 미뤄 둔 동작을 바로 실행하지 않고
+   이용안내를 닫을 때 이어서 실행한다. */
+function closeNotice(remember, keepPending) {
+  if (remember !== false) markNoticeSeen();
+  closeModal($("#noticeModal"));
+  if (!keepPending) flushAfterNotice();
+}
+/* 코드 입력 버튼을 처음 눌렀을 때 한 번만 필독 안내를 먼저 띄운다.
+   안내가 떠 있는 동안에는 코드 입력창을 함께 열지 않고,
+   확인(또는 자세히 보기 → 이용안내 닫힘)을 누르면 코드 입력창이 이어서 열린다. */
+function queueCodeAfterNotice(opts) {
+  afterNotice = () => openCodeModal(opts, true);
+  if (!noticeOpen()) openModal($("#noticeModal"));
 }
 
 /* ---------------- 홈 화면에 추가 (설치형 웹앱 안내) ----------------
@@ -594,6 +601,11 @@ function fitCardTitles(wrap) {
   });
 }
 
+/* 「입문추천」 배지 — 4탄(우사기천국) 카드의 `4탄` 라벨 바로 옆에만 붙는다 */
+function isEntrySeries(s) {
+  return Number(s.vol) === 4 || String(s.id) === "usagi";
+}
+
 function renderSeries() {
   const wrap = $("#seriesList");
   if (!state.series.length) {
@@ -606,8 +618,10 @@ function renderSeries() {
   wrap.innerHTML = state.series.map(s => {
     const g = seriesGauge(s);
     const [t1, t2] = seriesTitleLines(s);
-    return `<button class="scard${g.left > 0 ? "" : " out"}" data-sid="${esc(s.id)}" type="button">
-      <span class="stop"><span class="vol">${s.vol}탄</span><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5" /></svg></span></span>
+    const surl = seriesStoreUrl(s) || "";
+    /* 카드 몸통(상세 이동)은 div[role=button] — 안에 스마트스토어 구매 링크(a)를 넣기 위해서다 */
+    return `<div class="scard${g.left > 0 ? "" : " out"}" data-sid="${esc(s.id)}" role="button" tabindex="0">
+      <span class="stop"><span class="lft"><span class="vol">${s.vol}탄</span>${isEntrySeries(s) ? '<span class="recbadge">입문추천</span>' : ""}</span><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5" /></svg></span></span>
       <span class="cv"><img src="${esc(s.cover)}" alt="${esc(s.name || s.short)}" loading="lazy"></span>
       <span class="nm"><b class="ln1">${esc(t1)}</b><span class="ln2">${esc(t2)}</span></span>
       <span class="ga">
@@ -615,9 +629,26 @@ function renderSeries() {
         <span class="gauge" aria-hidden="true"${g.pct >= 100 ? ' style="display:none"' : ""}><i style="width:${g.pct}%"></i></span>
       </span>
       <span class="pr">${Number(s.price_krw) > 0 ? `<b>${fmt(s.price_krw)}원</b> / 회` : ""}</span>
-    </button>`;
+      <a class="scbuy" href="${esc(surl)}" target="_blank" rel="noopener" data-sid="${esc(s.id)}">
+        <span>구매하기</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </a>
+    </div>`;
   }).join("");
-  $$(".scard", wrap).forEach(b => b.addEventListener("click", () => openSeries(b.dataset.sid)));
+  $$(".scard", wrap).forEach(b => {
+    b.addEventListener("click", e => {
+      if (e.target.closest(".scbuy")) return;   /* 구매하기 링크는 스마트스토어로만 나간다 */
+      openSeries(b.dataset.sid);
+    });
+    b.addEventListener("keydown", e => {
+      if (e.target !== b) return;                /* 내부 구매 링크의 키보드 조작은 그대로 */
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSeries(b.dataset.sid); }
+    });
+  });
+  $$(".scbuy", wrap).forEach(a => a.addEventListener("click", e => {
+    e.stopPropagation();
+    track("buy_click", a.dataset.sid || null);
+  }));
   fitCardTitles(wrap);
   try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitCardTitles(wrap)); } catch (e) {}
 }
@@ -1107,7 +1138,11 @@ function renderStage() {
   // 동의 박스
   const queued = mode === "queued";
   $("#agreeBox").hidden = queued || mode === "expired" || !(r && (Number(r.left) || 0) > 0 && mode !== "soldout");
-  if (!$("#agreeBox").hidden) $("#agreeChk").checked = state.agree;
+  if (!$("#agreeBox").hidden) {
+    const c1 = $("#agreeChk"), c2 = $("#agreeChk2");
+    if (c1) c1.checked = !!state.agree1;
+    if (c2) c2.checked = !!state.agree2;
+  }
 
   // 라스트 10장 대기열: 번호판·동의·뽑기 버튼은 내 차례에만
   const board = $("#stage .pickhead");
@@ -1215,6 +1250,7 @@ function clearCodeErr() {
 }
 function renderCodeMeta() {
   const el = $("#metaLeft");
+  if (!el) return;   /* #codeMeta(.meta2) 삭제(1차 피드백) — 요소가 없으면 조용히 건너뛴다 */
   if (state.redeemed) {
     const left = Number(state.redeemed.left) || 0;
     el.textContent = left > 0 ? `남은 뽑기 ${left}회` : "코드 사용 완료";
@@ -1589,6 +1625,7 @@ function applyPastedCodes(found) {
   } else {
     setMsg("ok", ICON_OK + `<span>교환코드 <b>${take.length}개</b>를 넣었어요. ${codeMode === "lookup" ? "<b>내 결과 확인하기</b>를 누르면 결과를 보여 드려요." : "아래 버튼을 눌러 코드를 확인해 주세요."}</span>`);
   }
+  renderVerifyBtn();   /* 붙여넣기(버튼·직접 붙여넣기)로 유효한 코드가 들어오면 시작 버튼 활성화 */
 }
 async function pasteFromClipboard() {
   let text = "";
@@ -1676,6 +1713,7 @@ function resetCodeInputs() {
   clearExtraRows();
   const msg = $("#codeMsg");
   if (msg) { msg.hidden = true; msg.innerHTML = ""; }
+  renderVerifyBtn();   /* 빈 입력으로 돌아갔으니 시작 버튼 비활성화 */
 }
 
 /* 문제가 있는 입력칸을 흔들어 표시 */
@@ -1750,6 +1788,12 @@ function codesConfirmed() {
   return now.every((v, k) => v === was[k]);
 }
 
+/* 입력한 코드 중 값이 있는 칸이 모두 유효한 형식(CODE_RE)인가 — 빈 입력이면 false */
+function codeInputsValid() {
+  const filled = codeInputs().map(i => normalize(i.value)).filter(Boolean);
+  return filled.length > 0 && filled.every(v => CODE_RE.test(v));
+}
+
 function renderVerifyBtn() {
   const btn = $("#btnVerify");
   if (!btn) return;
@@ -1761,17 +1805,17 @@ function renderVerifyBtn() {
     : (done ? "티켓 번호 선택하기" : "코드 확인하고 뽑기 시작");
   btn.setAttribute("aria-label", look ? "내 결과 확인하기"
     : (done ? "티켓 번호 선택하기 — 번호판으로 이동" : "코드 확인하고 뽑기 시작"));
-  /* 필수 확인은 번호판의 '뽑기 직전 동의' 한 곳으로 통일했다 (v32) — 제출은 항상 열려 있다 */
-  btn.disabled = !!state.verifying;
-  const tip = $("#codeGateTip");
-  if (tip) tip.hidden = done;
+  /* 코드 미입력·형식 오류면 시작 버튼을 비활성화 — 유효한 형식(POKO-XXXX-XXXX)일 때만 연다 */
+  btn.disabled = !!state.verifying || !(done || codeInputsValid());
 }
 
-/* 동의 상태 한 곳에서 바꾸기 — 저장하지 않는다 */
+/* 동의 상태 한 곳에서 바꾸기 — 저장하지 않는다. 체크박스 2개를 함께 맞춘다 */
 function setAgree(v) {
+  state.agree1 = state.agree2 = !!v;
   state.agree = !!v;
-  const c = $("#agreeChk");
-  if (c) c.checked = state.agree;
+  const c1 = $("#agreeChk"), c2 = $("#agreeChk2");
+  if (c1) c1.checked = state.agree1;
+  if (c2) c2.checked = state.agree2;
 }
 
 /* 번호판(티켓 선택 영역)으로 부드럽게 이동 — 상단 고정 바를 고려한 오프셋 */
@@ -1979,10 +2023,10 @@ async function loadSeries(opts) {
   const silent = !!(opts && opts.silent);
   try {
     const rows = await rpc("ck_series_list");
+    /* v1.1.14 — v1.1.13의 가격 오름차순 정렬을 걷어내고 ck_series_list 가 주는 원순서
+       (sort 1→4 = 1탄 11,900 → 2탄 10,900 → 3탄 12,900 → 4탄 8,500)로 되돌린다 */
     state.series = Array.isArray(rows)
       ? rows.map(r => ({ ...r, remaining: Number(r.remaining) || 0, total: Number(r.total) || 0 }))
-          /* v1.1.13 — 표시 순서만 가격 오름차순(같으면 탄 번호 오름차순). vol·id·DB 는 그대로 */
-          .sort((a, b) => (Number(a.price_krw) || 0) - (Number(b.price_krw) || 0) || (Number(a.vol) || 0) - (Number(b.vol) || 0))
       : [];
     if (!state.series.length) {
       if (!silent) $("#seriesList").innerHTML = `<div class="empty">현재 열린 시리즈가 없습니다.</div>`;
@@ -2208,19 +2252,35 @@ function applyCodeMode() {
   if (sub) sub.textContent = look
     ? "사용한 코드를 넣으면 당첨된 결과를 다시 보여 드려요"
     : "톡톡·문자로 받은 코드를 넣으면 티켓 번호가 열립니다";
-  const intro = $("#codeIntro");
-  if (intro) intro.innerHTML = look
-    ? "사용한 코드를 입력하시면 <b>당첨된 결과를 언제든 다시 확인</b>하실 수 있어요."
-    : "받으신 교환코드를 입력해 주세요.";
-  const gate = $("#codeGateTip");
-  if (gate) gate.textContent = look
-    ? "코드를 다시 입력하면 언제든 내 결과를 볼 수 있으니 코드를 꼭 보관해 주세요."
-    : "코드를 확인한 뒤 번호를 고르면, 뽑기 직전에 동의를 한 번 받아요.";
+  /* 안내 문구 통일(4차): 위쪽 게이트 줄을 없애고 버튼 아래 .code-safe 한 곳에 모았다.
+     결과 다시보기(lookup) 모드에서는 "번호를 고르면 동의" 안내 대신 코드 보관 안내를 보여 준다. */
+  const safeTx = $("#codeSafeTx");
+  if (safeTx) safeTx.textContent = look
+    ? "사용한 코드를 다시 넣으면 언제든 결과를 볼 수 있으니 코드를 꼭 보관해 주세요."
+    : "코드 확인만으로는 상품이 확정되지 않아요. 뽑기 직전에 동의를 한 번 받아요.";
   const add = $("#btnAddCode");
   if (add) add.hidden = look;
+  /* '코드가 없으신가요?' 구매 링크는 코드를 받아 결과를 찾는 모드(lookup)에서는 숨긴다 */
+  const sl = $("#codeStoreLink");
+  if (sl) sl.hidden = look;
   renderVerifyBtn();
 }
-function openCodeModal(opts) {
+/* 코드 입력 모달 하단의 스마트스토어 링크 — 보고 있는 시리즈(없으면 4탄 입문 상품)로 보낸다 */
+function codeStoreUrl() {
+  const cur = state.view === "detail" ? seriesOf(state.sid) : null;
+  return (cur && seriesStoreUrl(cur)) || STORE_URLS[4];
+}
+function syncCodeStoreLinks() {
+  const url = codeStoreUrl();
+  ["#codeStoreLink", "#metaStore"].forEach(sel => {
+    const a = $(sel);
+    if (a) a.setAttribute("href", url);
+  });
+}
+function openCodeModal(opts, skipNotice) {
+  /* 아직 필독 안내를 안 본 기기면 안내를 먼저 한 번 띄우고, 닫으면 이어서 코드 입력창을 연다.
+     (#code= 딥링크 확인 결과처럼 skipNotice=true인 경로는 안내 없이 바로 연다) */
+  if (!skipNotice && !noticeSeen()) { queueCodeAfterNotice(opts); return; }
   /* 이전 시도에서 남은 빨간 오류 문구를 즉시 지운다(검수 4-1) */
   clearCodeErr();
   codeMode = opts && opts.mode === "lookup" ? "lookup" : "use";
@@ -2230,6 +2290,7 @@ function openCodeModal(opts) {
     resetCodeInputs();
   }
   applyCodeMode();
+  syncCodeStoreLinks();
   renderCodeMeta();
   renderVerifyBtn();
   openModal($("#codeModal"));
@@ -2274,6 +2335,23 @@ function seriesStoreUrl(s) {
   if (!s) return null;
   return s.smartstoreUrl || s.smartstore_url || STORE_URLS[s.vol] || null;
 }
+/* 히어로 버튼은 시리즈 선택(#seriesSection)으로 부드럽게 스크롤한다 — 스마트스토어 링크·구매 클릭 추적 없음 */
+function onHeroScroll() {
+  const target = $("#seriesSection");
+  if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+/* 오픈 이벤트 상세 모달 — 히어로 배너(#eventBanner)를 누르면 열린다 */
+function openEventModal() {
+  const el = $("#eventModal");
+  if (!el) return;
+  openModal(el);
+  const sheet = el.querySelector(".event-sheet");
+  if (sheet) sheet.scrollTop = 0;
+}
+function closeEventModal() {
+  const el = $("#eventModal");
+  if (el) closeModal(el);
+}
 function onStoreBuy() {
   const url = seriesStoreUrl(seriesOf(state.sid));
   if (url) {
@@ -2303,6 +2381,11 @@ function updateDetailBar() {
   const sb = $("#btnStore");
   if (sb && sb.hidden) sb.hidden = false;
   bar.classList.remove("solo");
+  /* 구매동선 1차 개편: 기본은 스마트스토어가 주 버튼. #code= 코드 링크로 들어온 경우만 반대.
+     반대(보조)일 때는 짧은 라벨로 바꿔 두 버튼이 한 줄에 꽉 들어가게 한다. */
+  bar.classList.toggle("from-code", !!state.fromCode);
+  const stx = sb && sb.querySelector("span");
+  if (stx) stx.textContent = state.fromCode ? "스마트스토어 구매" : "스마트스토어에서 구매하기";
 }
 
 async function openSeries(sid, opts) {
@@ -3492,6 +3575,18 @@ const LEGAL = {
       <p>포코코드는 네이버 스마트스토어에서 구매한 <b>교환코드 전용 페이지</b>입니다. 이 페이지에서는 결제가 이루어지지 않으며, 결제·배송·환불은 모두 스마트스토어 주문에서 처리됩니다.</p>
       <p>· 본 사이트는 <b>교환코드 확인에만</b> 사용되며, 별도 개인정보 수집이나 현금 결제 유도를 하지 않습니다.</p>
 
+      <h3>이용 전 필독 안내</h3>
+      <ol>
+        <li>포코코드는 남은 구성 수량 비율(확률)에 따라 실물 굿즈가 배정되는 <b>랜덤 상품</b>입니다.</li>
+        <li>단 <b>1장</b>만 확인해도 <b>최상위 구성(LAST·A상)</b>이 나올 수 있지만, 반대로 <b>10장</b>을 확인하더라도 <b>모두 하위 구성</b>이 나올 수 있습니다.</li>
+        <li>교환코드 사용은 고객님의 자발적인 선택에 따라 진행되며, <b>수량과 관계없이 상위 구성 배정은 보장되지 않습니다.</b> 단순히 원하는 상품이 나오지 않았다는 이유로는 교환·환불이 어렵습니다. (상품 하자·오배송 등 법정 환불 사유 제외)</li>
+        <li>이용 전 반드시 각 시리즈의 전체 구성과 남은 수량을 충분히 확인하신 뒤 신중하게 이용해 주세요.</li>
+        <li>잔여 <b>10장 이하</b> 구간은 <b>2분 대기열</b>로 진행되며, <b>라스트상(LAST)</b>은 스마트스토어 구매 순서가 아니라 <b>사이트에서 실제 마지막 티켓을 완료한 고객</b>에게 증정됩니다.</li>
+        <li><b>동시 접속</b> 시 <b>먼저 완료한 분</b>께 해당 번호가 배정되며, <b>이미 완료된 번호</b>는 선택이 불가합니다.</li>
+        <li>교환코드는 <b>받은 시점부터 72시간</b> 안에 사용해 주세요. <b>판매 가능 수량이 10장 이하</b>일 때 발송되는 코드는 <b>24시간</b>이며, <b>기한이 지나면 코드가 중지되고 미사용 회차가 환불</b>됩니다.</li>
+      </ol>
+      <p>· 구매는 스마트스토어에서, 뽑기는 여기서 해요. (만 19세 이상 이용 가능)</p>
+
       <h3>1. 주문부터 수령까지</h3>
       <ol>
         <li>스마트스토어에서 원하는 수량(장)을 결제합니다.</li>
@@ -3516,7 +3611,7 @@ const LEGAL = {
       <p><b>라스트상(LAST) 기준</b> — 스마트스토어 구매 순서나 코드 수령 순서가 아니라, <b>포코코드 사이트에서 실제 마지막 티켓을 완료한 고객</b>에게 증정됩니다.</p>
 
       <h3>3. 배송비 · 배송</h3>
-      <p>· 기본 배송비 <b>4,000원</b>, <b>50,000원 이상 구매 시 무료</b>입니다.<br>
+      <p>· 오픈 이벤트 기간(~12월 27일)에는 <b>15,000원 이상 구매 시 무료배송</b>이며, 12월 28일부터는 스마트스토어 주문 화면 기준으로 <b>기본 4,000원</b>·<b>50,000원 이상 구매 시 무료</b>로 돌아갑니다.<br>
       · 제주·도서산간은 <b>3,000원이 추가</b>됩니다.<br>
       · 결제 화면에 표시되는 금액이 최종 배송비입니다.<br>
       · 한 주문에서 여러 장을 뽑아도 <b>합배송</b>으로 한 번만 발송되며, 주문이 다르면 따로 포장됩니다.</p>
@@ -3567,7 +3662,7 @@ const LEGAL = {
       <p><b>${ISSUE_UNIT_TXT}</b></p>
 
       <h3>Q. 배송비는 얼마인가요?</h3>
-      <p>스마트스토어 주문 화면 기준으로 <b>기본 4,000원</b>, <b>50,000원 이상 구매 시 무료</b>입니다. 제주·도서산간은 3,000원이 추가됩니다. 한 주문에서 여러 장을 뽑아도 <b>합배송</b>으로 한 번만 발송됩니다.</p>
+      <p>오픈 이벤트 기간(~12월 27일)에는 <b>15,000원 이상 구매 시 무료배송</b>이며, 12월 28일부터는 스마트스토어 주문 화면 기준으로 <b>기본 4,000원</b>·<b>50,000원 이상 구매 시 무료</b>로 돌아갑니다. 제주·도서산간은 3,000원이 추가됩니다. 한 주문에서 여러 장을 뽑아도 <b>합배송</b>으로 한 번만 발송됩니다.</p>
 
       <h3>Q. 배송지는 어디로 오나요?</h3>
       <p>스마트스토어 주문서에 입력한 <b>수령인·배송지</b>로 보내드립니다. 확정된 상품은 <b>국내 보유분 기준 영업일 1~3일 내</b>, <b>일본 직수입 품목 최대 3주(통관 포함)</b> 안에 출고됩니다.</p>
@@ -3616,7 +3711,7 @@ const LEGAL = {
 
       <h3>제6조 (배송)</h3>
       <p>① 확정된 상품은 <b>국내 보유분 기준 영업일 1~3일 내</b>, <b>일본 직수입 품목 최대 3주(통관 포함)</b> 안에 주문하신 배송지로 발송됩니다. 직수입 품목은 현지 출고·통관 일정에 따라 달라질 수 있습니다.</p>
-      <p>② 배송비는 스마트스토어 주문 화면에 표시된 금액이 최종이며, 기본 4,000원·50,000원 이상 구매 시 무료·제주·도서산간 3,000원 추가가 적용됩니다.</p>
+      <p>② 배송비는 스마트스토어 주문 화면에 표시된 금액이 최종이며, 기본 4,000원·50,000원 이상 구매 시 무료·제주·도서산간 3,000원 추가가 적용됩니다. (오픈 이벤트 기간(~12월 27일)에는 15,000원 이상 구매 시 무료배송이 적용됩니다.)</p>
       <p>③ 배송지는 <b>스마트스토어 주문서에 입력한 수령인·배송지</b>를 기준으로 합니다. 주소 변경은 출고 전까지 스마트스토어 톡톡으로 요청해 주세요.</p>
       <p>④ 한 주문의 상품은 합배송되며, 주문이 다른 상품은 각각 발송됩니다.</p>
 
@@ -3788,6 +3883,8 @@ function openLegal(kind) {
 }
 function closeLegal() {
   closeModal($("#legalModal"));
+  /* '자세히 보기'로 이용안내를 보고 닫으면, 미뤄 둔 코드 입력창을 이어서 연다 */
+  if (afterNotice) flushAfterNotice();
 }
 
 /* ---------------- admin ---------------- */
@@ -4356,17 +4453,30 @@ function openHomeCodeModal() {
 }
 
 async function bootCustomer() {
+  /* 코드 링크(#code=) 진입 여부는 화면을 그리기 전에 먼저 읽는다 —
+     랜딩 필독 모달을 건너뛰고, 상세 하단 바 위계를 코드 주 버튼으로 바꿘다. */
+  const deepCode = readCodeParam();
+  state.fromCode = !!deepCode;
   /* 동의 체크는 이제 저장하지 않는다 — 새로 열거나 새 코드를 넣을 때마다 직접 동의한다.
      (예전에 저장된 값이 남아 있으면 지워서 항상 미체크로 시작) */
   try { localStorage.removeItem("kujicode.agree.v2"); } catch (e) {}
   setAgree(false);
   state.session = sessionId();
 
-  $("#agreeChk").addEventListener("change", e => {
-    state.agree = e.target.checked;
+  /* [필수] 체크박스 2개 — 둘 다 체크해야 state.agree 가 참이 된다 */
+  const agree1El = $("#agreeChk"), agree2El = $("#agreeChk2");
+  const onAgreeChange = () => {
+    const was = state.agree;
+    state.agree1 = !!(agree1El && agree1El.checked);
+    state.agree2 = !!(agree2El && agree2El.checked);
+    state.agree = state.agree1 && state.agree2;
+    /* 동의 시각을 서버(ck_traffic)에 남긴다 — 같은 체크가 켜진 순간마다 한 번 */
+    if (!was && state.agree) track("agree", state.sid);
     renderStage();
-    if (state.agree && state.redeemed) toast("티켓 번호를 고를 수 있어요");
-  });
+    if (!was && state.agree && state.redeemed) toast("티켓 번호를 고를 수 있어요");
+  };
+  if (agree1El) agree1El.addEventListener("change", onAgreeChange);
+  if (agree2El) agree2El.addEventListener("change", onAgreeChange);
 
   const input = $("#codeInput");
   // 다중 코드 입력칸 — 입력·삭제·엔터를 한 곳에서 위임 처리
@@ -4378,6 +4488,7 @@ async function bootCustomer() {
     clearCodeErr();
     if (state.redeemed) resetRedeem();
     if (inp.id === "codeInput") toggleRowClear();
+    renderVerifyBtn();   /* 유효한 형식(POKO-XXXX-XXXX)이 들어오면 시작 버튼 활성화 */
   });
   $("#codeFields").addEventListener("keydown", e => {
     if (e.key === "Enter" && e.target.closest("input")) { e.preventDefault(); verifyCode(false); }
@@ -4448,6 +4559,24 @@ async function bootCustomer() {
   /* ---------------- 홈 교환코드 바로가기 → 코드 입력 모달 ---------------- */
   const hOpen = $("#btnHomeCode");
   if (hOpen) hOpen.addEventListener("click", openHomeCodeModal);
+
+  /* 구매동선 3차 — 히어로 '시리즈 선택하러 가기' 버튼 삭제. 같은 자리의 오픈 이벤트 배너 → 이벤트 상세 모달 */
+  const evBanner = $("#eventBanner");
+  if (evBanner) evBanner.addEventListener("click", openEventModal);
+  if ($("#eventClose")) $("#eventClose").addEventListener("click", closeEventModal);
+  if ($("#eventLater")) $("#eventLater").addEventListener("click", closeEventModal);
+  if ($("#eventCta")) $("#eventCta").addEventListener("click", () => {
+    closeEventModal();
+    setTimeout(onHeroScroll, 180);   /* 모달이 닫히는 애니메이션 뒤에 시리즈 선택으로 부드럽게 */
+  });
+  if ($("#eventModal")) $("#eventModal").addEventListener("click", e => {
+    if (e.target.id === "eventModal") closeEventModal();
+  });
+  /* 코드 입력 모달 하단 링크 — 결제·배송 문구 · 코드 없음 구매 링크 */
+  $$("#codeStoreLink, #metaStore").forEach(a => a.addEventListener("click", () => {
+    const cur = state.view === "detail" ? seriesOf(state.sid) : null;
+    track("buy_click", cur ? cur.id : ((state.series.find(isEntrySeries) || {}).id || null));
+  }));
 
   // 경품 카드 탭 → PRIZE INFO 상세 모달
   bindPrizeCards();
@@ -4569,9 +4698,9 @@ async function bootCustomer() {
   $("#legalClose").addEventListener("click", closeLegal);
   $("#legalModal").addEventListener("click", e => { if (e.target.id === "legalModal") closeLegal(); });
 
-  // 첫 진입 필독 안내 — 확인(이번 세션만) / 오늘 하루 보지 않기(KST 날짜 저장)
-  $("#noticeOk").addEventListener("click", () => closeNotice(false));
-  $("#noticeSkip").addEventListener("click", () => closeNotice(true));
+  // 첫 진입 필독 안내 — 확인·자세히 보기 모두 localStorage에 영구 기록(다시 안 뜜)
+  $("#noticeOk").addEventListener("click", () => closeNotice(true));
+  $("#noticeMore").addEventListener("click", () => { closeNotice(true, true); openLegal("guide"); });
 
   // 홈 화면에 추가 — 배너(standalone이면 숨김) · 기종별 안내 모달
   if ($("#installBanner")) {
@@ -4601,6 +4730,7 @@ async function bootCustomer() {
     }
     if (!$("#prizeModal").hidden) closePrize();
     else if (!$("#fairModal").hidden) closeFair();
+    else if (!$("#eventModal").hidden) closeEventModal();
     else if (!$("#batchModal").hidden) closeBatchModal();
     else if (!$("#histModal").hidden) closeModal($("#histModal"));
     else if (!$("#installModal").hidden) closeModal($("#installModal"));
@@ -4612,7 +4742,6 @@ async function bootCustomer() {
 
   renderSeries();
   showScreen("home");
-  showEntryNotice();
 
   await loadSeries();
   /* v1.1.12 — 이 기기에 남은 옛 기록을 서버 기준으로 정리(실패하면 아무것도 지우지 않는다) */
@@ -4678,7 +4807,6 @@ async function bootCustomer() {
   // 히스토리 기준점은 항상 홈으로 두고, 시리즈 딥링크만 상세로 진입
   try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
   /* 코드는 주소에서 먼저 읽고 바로 지운다 — 이후 히스토리·주소창·화면 캡처에 남지 않는다 */
-  const deepCode = readCodeParam();
   stripCodeFromUrl();
   try { history.replaceState({ view: "home" }, "", navUrl(null)); } catch (e) {}
   const deepSid = params.get("series");
@@ -4700,8 +4828,9 @@ async function bootCustomer() {
         if (ok) {
           toast("코드가 확인되었습니다");
         } else {
-          /* 만료·형식 오류 등은 화면 아래 티켓 영역에 안 보이므로 입력 모달에 그대로 띄운다 */
-          openCodeModal();
+          /* 만료·형식 오류 등은 화면 아래 티켓 영역에 안 보이므로 입력 모달에 그대로 띄운다
+             (딥링크 유입은 필독 안내를 거치지 않고 코드 입력 모달만 바로 연다) */
+          openCodeModal(undefined, true);
           setTimeout(() => { try { $("#codeMsg").scrollIntoView({ block: "center" }); } catch (e) {} }, 250);
         }
       }, 120);
