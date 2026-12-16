@@ -7,7 +7,7 @@
 
 const CONFIG = {
   supabaseUrl: "https://upkwqbooknasjqdjmjhb.supabase.co",
-  version: "1.1.12",
+  version: "1.1.13",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
   operator: "포코코드",
   appUrl: "https://code.pokokuji.kr/",
@@ -1981,6 +1981,8 @@ async function loadSeries(opts) {
     const rows = await rpc("ck_series_list");
     state.series = Array.isArray(rows)
       ? rows.map(r => ({ ...r, remaining: Number(r.remaining) || 0, total: Number(r.total) || 0 }))
+          /* v1.1.13 — 표시 순서만 가격 오름차순(같으면 탄 번호 오름차순). vol·id·DB 는 그대로 */
+          .sort((a, b) => (Number(a.price_krw) || 0) - (Number(b.price_krw) || 0) || (Number(a.vol) || 0) - (Number(b.vol) || 0))
       : [];
     if (!state.series.length) {
       if (!silent) $("#seriesList").innerHTML = `<div class="empty">현재 열린 시리즈가 없습니다.</div>`;
