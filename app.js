@@ -7,7 +7,7 @@
 
 const CONFIG = {
   supabaseUrl: "https://upkwqbooknasjqdjmjhb.supabase.co",
-  version: "1.1.14",
+  version: "1.1.15",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
   operator: "포코코드",
   appUrl: "https://code.pokokuji.kr/",
@@ -3573,7 +3573,7 @@ const LEGAL = {
     title: "이용 안내",
     body: `
       <p>포코코드는 네이버 스마트스토어에서 구매한 <b>교환코드 전용 페이지</b>입니다. 이 페이지에서는 결제가 이루어지지 않으며, 결제·배송·환불은 모두 스마트스토어 주문에서 처리됩니다.</p>
-      <p>· 본 사이트는 <b>교환코드 확인에만</b> 사용되며, 별도 개인정보 수집이나 현금 결제 유도를 하지 않습니다.</p>
+      <p>· 결제는 <b>네이버 스마트스토어에서만</b> 진행돼요. 다른 링크로 결제를 요구받으시면 사기이니 주의해 주세요.</p>
 
       <h3>이용 전 필독 안내</h3>
       <ol>
@@ -3655,7 +3655,7 @@ const LEGAL = {
       <p>오배송·파손 확인을 위해 <b>택배 상자 개봉 전부터 촬영한 영상</b>을 함께 보내주시면 빠른 확인에 도움이 됩니다. 영상이 없는 경우에도 상품과 포장 상태를 확인할 수 있는 <b>사진 등 관련 자료</b>로 접수할 수 있습니다. 스마트스토어 톡톡으로 알려 주시면 확인 후 교환·환불해 드립니다.</p>
 
       <h3>Q. 회원가입이나 개인정보 입력이 필요한가요?</h3>
-      <p>아니요. 본 사이트는 <b>교환코드 확인에만</b> 사용되며, 별도 개인정보 수집이나 현금 결제 유도를 하지 않습니다. 결제는 스마트스토어에서만 이루어집니다.</p>
+      <p>아니요. 본 사이트는 <b>교환코드 확인에만</b> 사용되며, 이름·연락처·주소를 직접 입력받지 않아요. 결제는 <b>네이버 스마트스토어에서만</b> 진행되고, 다른 링크로 결제를 요구받으시면 사기이니 주의해 주세요.</p>
 
       <h3>Q. 교환코드와 제 주문은 어떻게 연결되나요?</h3>
       <p>주문을 확인한 뒤 <b>교환코드</b>를 톡톡 또는 문자로 보내드립니다. 코드를 받았다면 이미 주문과 연결된 상태라, 이 페이지에는 <b>코드만 입력</b>하면 됩니다. 주문번호나 수령인을 따로 입력하지 않습니다.</p>
