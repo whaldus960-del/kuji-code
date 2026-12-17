@@ -3902,6 +3902,11 @@ let admQty = 1;                             // one 모드 장수
 let lastIssued = null;                      // { mode, codes[], sid, tickets, buyer, order, expiresAt, hours }
 let adminBusy = false;
 let admSeriesInfo = [];                     // ck_admin_stats 의 series — 발급 가능 수량 안내용
+/* 주문 · 자동발송 탭 (2026-12-17 · 7단계) */
+let orderFilter = "all", orderQuery = "";
+let orderData = { rows: [], counts: {} };
+let orderSettings = {}, orderMaps = [];
+let ordBusy = false;
 
 function adminPinLoad() { try { return sessionStorage.getItem(ADMIN_KEY) || null; } catch (e) { return null; } }
 function adminPinSave(p) { try { sessionStorage.setItem(ADMIN_KEY, p); } catch (e) {} }
@@ -4005,13 +4010,31 @@ async function bootAdmin() {
     $("#panelDraws").hidden = adminTab !== "draws";
     $("#panelCodes").hidden = adminTab !== "codes";
     $("#panelExpiry").hidden = adminTab !== "expiry";
+    $("#panelOrders").hidden = adminTab !== "orders";
     if (adminTab === "codes") loadCodes();
     if (adminTab === "expiry") { loadExpiry(); renderStats(); }
+    if (adminTab === "orders") loadOrders();
   });
   $("#btnCodeSearch").addEventListener("click", () => { codeQuery = $("#codeQ").value.trim(); loadCodes(); });
   $("#codeQ").addEventListener("keydown", e => { if (e.key === "Enter") { codeQuery = $("#codeQ").value.trim(); loadCodes(); } });
   $("#drawList").addEventListener("click", onDrawListClick);
   $("#panelExpiry").addEventListener("click", onExpiryClick);
+  /* 주문 · 자동발송 탭 (추가 전용 — 기존 탭 동작과 무관) */
+  if ($("#panelOrders")) {
+    $("#orderFilters").addEventListener("click", e => {
+      const b = e.target.closest(".filter");
+      if (!b) return;
+      orderFilter = b.dataset.f;
+      loadOrders();
+    });
+    $("#btnOrderSearch").addEventListener("click", () => { orderQuery = $("#orderQ").value.trim(); loadOrders(); });
+    $("#orderQ").addEventListener("keydown", e => { if (e.key === "Enter") { orderQuery = $("#orderQ").value.trim(); loadOrders(); } });
+    $("#orderList").addEventListener("click", onOrderListClick);
+    $("#ordAutoBox").addEventListener("click", onOrderAutoClick);
+    $("#btnSaveOrderSettings").addEventListener("click", saveOrderSettings);
+    $("#btnSaveOrderMap").addEventListener("click", saveOrderMap);
+    $("#ordMapList").addEventListener("click", onOrderMapListClick);
+  }
 }
 
 async function tryEnter() {
@@ -4035,6 +4058,7 @@ async function renderAdmin() {
   await Promise.all([renderStats(), renderAdmPickers(), renderDraws()]);
   if (adminTab === "codes") loadCodes();
   if (adminTab === "expiry") loadExpiry();
+  if (adminTab === "orders") loadOrders();
 }
 
 async function renderStats() {
@@ -4417,6 +4441,363 @@ async function onExpiryClick(e) {
     b.disabled = false;
   } finally {
     adminBusy = false;
+  }
+}
+
+/* ---------------- 관리자 — 주문 · 자동발송 (2026-12-17 · 7단계) ---------------- */
+const ORDER_STATUS_LABEL = {
+  pending_issue: "발급 전", issued: "발급됨", send_pending: "승인 대기",
+  sent: "발송 완료", send_failed: "발송 실패", cancelled: "취소", needs_review: "검토 필요"
+};
+const ORDER_REASON_LABEL = {
+  no_mapping: "상품 매핑 없음", over_capacity: "재고 부족", bad_combo: "조합 불가",
+  bad_quantity: "수량 없음", too_many_codes: "코드 50장 초과", issue_failed: "발급 오류",
+  used_code_cancel: "사용된 코드가 있는 취소", partial_claim: "부분 취소",
+  no_phone: "수신번호 없음"
+};
+const ORDER_RESEND_ERR = {
+  no_phone: "수신번호가 없어 재발송할 수 없어요",
+  no_codes: "발급된 코드가 없어요",
+  cancelled: "취소된 주문은 재발송할 수 없어요",
+  revoked: "무효화된 코드는 재발송할 수 없어요",
+  not_found: "주문을 찾지 못했어요"
+};
+
+function ordIsOn() { return String(orderSettings.auto_send_enabled || "").toLowerCase() === "true"; }
+
+async function loadOrders() {
+  const wrap = $("#orderList");
+  if (!wrap) return;
+  if (!orderData.rows.length) wrap.innerHTML = `<div class="empty">불러오는 중…</div>`;
+  try {
+    const [res, st, mp] = await Promise.all([
+      adminCall("ck_admin_orders", { p_filter: orderFilter, p_q: orderQuery || null }),
+      adminCall("ck_admin_order_settings", {}),
+      adminCall("ck_admin_product_map", { p_action: "list" })
+    ]);
+    if (res && res.ok === false) {
+      wrap.innerHTML = `<div class="empty">${esc("주문 목록을 불러오지 못했어요 (" + (res.reason || "error") + ")")}</div>`;
+      return;
+    }
+    orderData = { rows: (res && res.rows) || [], counts: (res && res.counts) || {} };
+    orderSettings = (st && st.settings) || {};
+    orderMaps = (mp && mp.rows) || [];
+    renderOrderStatus();
+    renderOrderFilters();
+    renderOrderList();
+    renderOrderSettings();
+    renderOrderMap();
+    const ct = $("#ordersCt");
+    if (ct) {
+      const n = (Number(orderData.counts.needs_review) || 0) + (Number(orderData.counts.send_failed) || 0);
+      ct.textContent = n ? String(n) : "";
+      ct.hidden = !n;
+    }
+  } catch (e) {
+    if (String(e.message) === "bad_pin") onBadPin();
+    else wrap.innerHTML = `<div class="empty">${esc(errText(e))}</div>`;
+  }
+}
+
+function renderOrderStatus() {
+  const on = ordIsOn();
+  const mode = String(orderSettings.webhook_mode || "shadow").toLowerCase() || "shadow";
+  const badge = $("#ordAutoBadge");
+  if (badge) {
+    badge.textContent = on ? "자동발송 ON" : "자동발송 OFF";
+    badge.className = "ord-auto-badge" + (on ? " on" : "");
+  }
+  const wm = $("#ordWebhookMode");
+  if (wm) wm.textContent = mode;
+  const wbtn = $("#btnWebhookMode");
+  if (wbtn) wbtn.textContent = mode === "live" ? "shadow 로 전환" : "live 로 전환";
+  const toggle = $("#btnAutoToggle");
+  if (toggle) toggle.textContent = on ? "자동발송 끄기" : "자동발송 켜기";
+  const list = String(orderSettings.auto_send_series || "").split(",").map(s => s.trim()).filter(Boolean);
+  const chips = [`<button class="ord-chip${list.length ? "" : " on"}" data-ordact="series" data-sid="" type="button">전체</button>`]
+    .concat(state.series.map(s => `<button class="ord-chip${list.includes(s.id) ? " on" : ""}" data-ordact="series" data-sid="${esc(s.id)}" type="button">${s.vol}탄 ${esc(s.short)}</button>`));
+  const box = $("#ordSeriesChips");
+  if (box) box.innerHTML = chips.join("");
+}
+
+function orderStatusLabel(s) { return ORDER_STATUS_LABEL[s] || s || "—"; }
+
+function renderOrderFilters() {
+  $$("#orderFilters .filter").forEach(b => b.classList.toggle("on", b.dataset.f === orderFilter));
+  const c = orderData.counts || {};
+  const btn = $(`#orderFilters .filter[data-f="${orderFilter}"]`);
+  const label = btn ? btn.textContent : orderFilter;
+  const cnt = Number(c[orderFilter]) || 0;
+  const oc = $("#orderCount");
+  if (oc) oc.textContent = `${label} ${fmt(cnt)}건 · 표시 ${orderData.rows.length}건`;
+}
+
+function renderOrderList() {
+  const wrap = $("#orderList");
+  if (!wrap) return;
+  const rows = orderData.rows || [];
+  if (!rows.length) {
+    wrap.innerHTML = `<div class="empty">${orderQuery || orderFilter !== "all" ? "조건에 맞는 주문이 없습니다." : "아직 수신된 주문이 없습니다. 웹훅이 들어오면 여기에 표시됩니다."}</div>`;
+    return;
+  }
+  wrap.innerHTML = rows.map(o => {
+    const st = o.fulfillment_status || "pending_issue";
+    const s = seriesOf(o.series_id);
+    const seriesTxt = s ? `${s.vol}탄 ${esc(s.short)}` : (o.series_id ? esc(o.series_id) : "시리즈 미정");
+    const codes = Array.isArray(o.codes) ? o.codes : [];
+    const logs = Array.isArray(o.logs) ? o.logs : [];
+    const codeHtml = codes.length
+      ? `<div class="ord-line">${codes.map(c => `<code>${esc(c.code)}</code><span>${c.used}/${c.tickets}회${c.revoked ? " · 무효" : ""}</span>`).join(" ")}`
+        + (codes[0] && codes[0].expires_at ? `<span>기한 ${esc(fmtExpiry(codes[0].expires_at))}</span>` : "") + `</div>`
+      : "";
+    const logHtml = (logs.length || o.outbox_status)
+      ? `<div class="ord-line">`
+        + (o.outbox_status ? `<span class="ord-log">아웃박스 ${esc(o.outbox_kind || "")} · ${esc(o.outbox_status)}${Number(o.outbox_attempts) ? ` · 시도 ${o.outbox_attempts}회` : ""}${o.outbox_next_retry_at && o.outbox_status === "pending" ? ` · 다음 ${esc(timeLabel(o.outbox_next_retry_at))}` : ""}</span>` : "")
+        + logs.slice(0, 3).map(l => `<span class="ord-log">${esc(l.dedupe_key === "auto" ? "자동" : l.dedupe_key)} ${esc(l.status)} · 시도 ${l.attempt_count || 0}회${l.error_code ? ` · ${esc(l.error_code)}` : ""}${l.error_message ? ` · ${esc(String(l.error_message).slice(0, 80))}` : ""} · ${esc(timeLabel(l.updated_at || l.created_at))}</span>`).join("")
+        + `</div>`
+      : "";
+    const errHtml = (o.needs_review_reason || o.last_error)
+      ? `<div class="ord-line"><span class="ord-err">${esc(ORDER_REASON_LABEL[o.needs_review_reason] || o.needs_review_reason || "오류")}${o.last_error ? " · " + esc(String(o.last_error).slice(0, 140)) : ""}</span></div>`
+      : "";
+    const meta = [
+      `주문 ${esc(o.product_order_id)}` + (o.order_id ? ` · 주문번호 ${esc(o.order_id)}` : ""),
+      o.phone_masked ? `전화 ${esc(o.phone_masked)}` : (o.phone_purged ? "전화 파기됨" : "전화 없음"),
+      esc(timeLabel(o.created_at))
+    ].join(" · ");
+    const btns = [];
+    if (o.can_resend) btns.push(`<button class="mini-btn tiny" data-resend="${esc(o.product_order_id)}" type="button">재발송</button>`);
+    if (codes.length) btns.push(`<button class="mini-btn tiny" data-copyordermsg="${esc(o.product_order_id)}" type="button">톡톡 문구</button>`);
+    return `<div class="drawitem ord-item">
+      <div class="d-mid">
+        <div class="d-top">
+          <span class="ordstat ${esc(st)}">${esc(orderStatusLabel(st))}</span>
+          <b>${seriesTxt}</b>
+          <span class="ordqty">${o.quantity == null ? "—" : esc(o.quantity) + "개"} · 총 ${esc(o.total_draws || 0)}회</span>
+        </div>
+        <div class="d-sub"><span>${meta}</span></div>
+        ${codeHtml}${logHtml}${errHtml}
+      </div>
+      ${btns.length ? `<div class="rowbtns">${btns.join("")}</div>` : ""}
+    </div>`;
+  }).join("");
+}
+
+function orderMsgRecord(o) {
+  const all = Array.isArray(o.codes) ? o.codes : [];
+  const live = all.filter(c => !c.revoked);
+  const codes = live.map(c => c.code);
+  const first = live[0] || all[0] || {};
+  let hours = 0;
+  if (o.issued_at && first.expires_at) {
+    const h = Math.round((new Date(first.expires_at).getTime() - new Date(o.issued_at).getTime()) / 3600000);
+    if (h > 0 && h <= 168) hours = h;
+  }
+  return { mode: "one", codes, sid: o.series_id, tickets: 1, expiresAt: first.expires_at || null, hours };
+}
+
+async function onOrderListClick(e) {
+  const rb = e.target.closest("[data-resend]");
+  if (rb) {
+    if (ordBusy) return;
+    const pid = rb.dataset.resend;
+    const o = (orderData.rows || []).find(x => x.product_order_id === pid);
+    const ok = window.confirm("같은 코드를 다시 발송합니다. 새 코드는 만들지 않습니다.\n\n주문 " + pid + (o && o.phone_masked ? "\n수신번호 " + o.phone_masked : "") + "\n\n재발송할까요?");
+    if (!ok) return;
+    ordBusy = true;
+    rb.disabled = true;
+    try {
+      const res = await adminCall("ck_admin_queue_resend", { p_product_order_id: pid });
+      if (!res || !res.ok) {
+        toast(ORDER_RESEND_ERR[(res && res.reason) || ""] || "재발송을 예약하지 못했어요");
+        return;
+      }
+      toast(res.already_queued ? "이미 재발송 대기 중이에요 · 최대 1분 안에 발송" : "재발송을 예약했어요 · 최대 1분 안에 발송됩니다");
+      await loadOrders();
+    } catch (err) {
+      if (String(err.message) === "bad_pin") onBadPin();
+      else toast(errText(err));
+    } finally {
+      ordBusy = false;
+      if (rb.isConnected) rb.disabled = false;
+    }
+    return;
+  }
+  const cb = e.target.closest("[data-copyordermsg]");
+  if (cb) {
+    const o = (orderData.rows || []).find(x => x.product_order_id === cb.dataset.copyordermsg);
+    if (!o) return;
+    const rec = orderMsgRecord(o);
+    if (!rec.codes.length) { toast("복사할 코드가 없어요"); return; }
+    copyText(msgText(rec), `톡톡 문구${rec.codes.length > 1 ? " (링크 " + rec.codes.length + "개)" : ""}를 복사했어요`);
+  }
+}
+
+async function onOrderAutoClick(e) {
+  const b = e.target.closest("[data-ordact]");
+  if (!b || ordBusy) return;
+  const act = b.dataset.ordact;
+  if (act === "toggle") {
+    const on = ordIsOn();
+    if (!on) {
+      const ok = window.confirm("자동발송을 켭니다.\n\n실제 주문의 결제완료 웹훅이 오면 네이버 스마트알림이 자동으로 발송됩니다.\n① 웹훅 모드가 live 인지 ② 톡톡 ID·템플릿 ID ③ 테스트 수신번호로 발송 확인 — 이 세 가지를 확인하셨습니까?");
+      if (!ok) return;
+    }
+    await setOrderSetting("auto_send_enabled", on ? "false" : "true");
+  } else if (act === "webhook") {
+    const next = String(orderSettings.webhook_mode || "shadow").toLowerCase() === "live" ? "shadow" : "live";
+    if (next === "live") {
+      const ok = window.confirm("웹훅 모드를 live 로 바꿉니다.\n\n실제 결제완료 주문이 들어오면 코드가 자동 발급됩니다(자동발송이 켜져 있으면 발송까지).\n그림자 모드로 채널상품번호·상태값을 확인하셨습니까?");
+      if (!ok) return;
+    }
+    await setOrderSetting("webhook_mode", next);
+  } else if (act === "series") {
+    await setOrderSetting("auto_send_series", b.dataset.sid || "");
+  }
+}
+
+async function setOrderSetting(key, value) {
+  if (ordBusy) return;
+  ordBusy = true;
+  try {
+    const res = await adminCall("ck_admin_set_auto_send", { p_key: key, p_value: value });
+    if (!res || !res.ok) {
+      toast("설정을 저장하지 못했어요 (" + String((res && res.reason) || "error") + ")");
+      return;
+    }
+    toast("설정을 저장했어요");
+    await loadOrders();
+  } catch (e) {
+    if (String(e.message) === "bad_pin") onBadPin();
+    else toast(errText(e));
+  } finally { ordBusy = false; }
+}
+
+function renderOrderSettings() {
+  const set = (sel, v) => {
+    const el = $(sel);
+    if (el && document.activeElement !== el) el.value = v == null ? "" : String(v);
+  };
+  set("#ordTalkId", orderSettings.smart_alert_talk_id || "");
+  set("#ordTemplateId", orderSettings.smart_alert_template_id || "");
+  set("#ordSender", orderSettings.sender_number || "");
+  set("#ordRetryMax", orderSettings.send_retry_max || "");
+  set("#ordRetention", orderSettings.phone_retention_days || "");
+}
+
+async function saveOrderSettings() {
+  if (ordBusy) return;
+  const fields = [
+    ["smart_alert_talk_id", $("#ordTalkId").value.trim()],
+    ["smart_alert_template_id", $("#ordTemplateId").value.trim()],
+    ["sender_number", $("#ordSender").value.trim()],
+    ["send_retry_max", $("#ordRetryMax").value.trim()],
+    ["phone_retention_days", $("#ordRetention").value.trim()]
+  ];
+  const changed = fields.filter(([k, v]) => String(orderSettings[k] == null ? "" : orderSettings[k]) !== v);
+  if (!changed.length) { toast("바뀐 설정이 없어요"); return; }
+  ordBusy = true;
+  try {
+    for (const [k, v] of changed) {
+      const res = await adminCall("ck_admin_set_auto_send", { p_key: k, p_value: v });
+      if (!res || !res.ok) {
+        toast("설정을 저장하지 못했어요 (" + String((res && res.reason) || "error") + ") — " + k);
+        await loadOrders();
+        return;
+      }
+    }
+    toast("자동발송 설정을 저장했어요");
+    await loadOrders();
+  } catch (e) {
+    if (String(e.message) === "bad_pin") onBadPin();
+    else toast(errText(e));
+  } finally { ordBusy = false; }
+}
+
+function renderOrderMap() {
+  const grid = $("#ordMapGrid");
+  if (grid) {
+    const base = orderMaps.filter(m => !m.option_id);
+    grid.innerHTML = state.series.map(s => {
+      const cur = base.find(m => m.series_id === s.id);
+      return `<div class="ord-map-row" data-map-row="${esc(s.id)}">
+        <span class="ord-map-name">${s.vol}탄 ${esc(s.short)}</span>
+        <div class="ord-input"><input data-map-input="${esc(s.id)}" type="text" inputmode="numeric" autocomplete="off" placeholder="채널상품번호" value="${esc(cur ? cur.channel_product_id : "")}"></div>
+      </div>`;
+    }).join("");
+  }
+  const list = $("#ordMapList");
+  if (list) {
+    list.innerHTML = orderMaps.length
+      ? orderMaps.map(m => `
+        <div class="drawitem ord-map-item">
+          <div class="d-mid">
+            <div class="d-top"><b>${m.series_vol}탄 ${esc(m.series_short || m.series_id)}</b><span class="ordqty">1개당 ${esc(m.draws_per_unit)}회</span>${m.active ? "" : `<span class="ordstat cancelled">꺼짐</span>`}</div>
+            <div class="d-sub"><span>상품번호 <code>${esc(m.channel_product_id)}</code>${m.option_id ? ` · 옵션 <code>${esc(m.option_id)}</code>` : ""}</span><span>${esc(timeLabel(m.updated_at || m.created_at))}</span></div>
+          </div>
+          <button class="mini-btn tiny" data-mapdel="${esc(m.channel_product_id)}" data-mapopt="${esc(m.option_id || "")}" type="button">삭제</button>
+        </div>`).join("")
+      : `<div class="empty">등록된 상품 매핑이 없습니다. 위 4개 입력칸에 채널상품번호를 넣고 저장하세요.</div>`;
+  }
+}
+
+async function saveOrderMap() {
+  if (ordBusy) return;
+  const inputs = $$("#ordMapGrid [data-map-input]");
+  if (!inputs.length) return;
+  const base = orderMaps.filter(m => !m.option_id);
+  const ops = [];
+  inputs.forEach(inp => {
+    const sid = inp.dataset.mapInput;
+    const val = inp.value.trim();
+    const cur = base.find(m => m.series_id === sid);
+    if (val) {
+      if (!cur || cur.channel_product_id !== val) {
+        ops.push({ action: "upsert", channel_product_id: val, option_id: null, series: sid, draws: (cur && cur.draws_per_unit) || 1, active: true });
+      }
+    } else if (cur) {
+      ops.push({ action: "delete", channel_product_id: cur.channel_product_id, option_id: cur.option_id || null });
+    }
+  });
+  if (!ops.length) { toast("바뀐 매핑이 없어요"); return; }
+  ordBusy = true;
+  try {
+    for (const op of ops) {
+      const res = await adminCall("ck_admin_product_map", {
+        p_action: op.action, p_channel_product_id: op.channel_product_id, p_option_id: op.option_id,
+        p_series: op.series || null, p_draws: op.draws || 1, p_active: op.active !== false
+      });
+      if (!res || !res.ok) {
+        toast("매핑을 저장하지 못했어요 (" + String((res && res.reason) || "error") + ")");
+        await loadOrders();
+        return;
+      }
+    }
+    toast("상품 매핑을 저장했어요");
+    await loadOrders();
+  } catch (e) {
+    if (String(e.message) === "bad_pin") onBadPin();
+    else toast(errText(e));
+  } finally { ordBusy = false; }
+}
+
+async function onOrderMapListClick(e) {
+  const b = e.target.closest("[data-mapdel]");
+  if (!b || ordBusy) return;
+  const ch = b.dataset.mapdel, opt = b.dataset.mapopt || null;
+  if (!window.confirm(`상품 매핑을 삭제할까요?\n\n상품번호 ${ch}${opt ? " · 옵션 " + opt : ""}\n(이미 발급된 주문·코드는 그대로 남습니다)`)) return;
+  ordBusy = true;
+  b.disabled = true;
+  try {
+    const res = await adminCall("ck_admin_product_map", { p_action: "delete", p_channel_product_id: ch, p_option_id: opt });
+    if (!res || !res.ok) { toast("매핑을 삭제하지 못했어요"); return; }
+    toast("상품 매핑을 삭제했어요");
+    await loadOrders();
+  } catch (err) {
+    if (String(err.message) === "bad_pin") onBadPin();
+    else toast(errText(err));
+  } finally {
+    ordBusy = false;
+    if (b.isConnected) b.disabled = false;
   }
 }
 

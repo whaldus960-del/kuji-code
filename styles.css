@@ -1238,6 +1238,45 @@ h1 em{font-style:normal;color:var(--blue)}
 .empty{padding:18px 10px;text-align:center;font-size:11.5px;color:var(--ink3);line-height:1.6}
 .admin-foot{text-align:center;font-size:11px;color:var(--ink3);margin:16px 0 0;line-height:1.6}
 
+/* ---------------- 관리자 — 주문 · 자동발송 탭 (2026-12-17 · 추가만) ---------------- */
+.atab[data-tab="orders"]{font-size:11.5px;padding:0 2px;white-space:nowrap}
+.ord-auto{border:1px solid var(--line);border-radius:11px;padding:10px 11px;background:#fbfcfe}
+.ord-auto-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ord-auto-badge{font-size:12px;font-weight:900;padding:3px 8px;border-radius:999px;background:#fff4f5;color:#b03a48;border:1px solid #fadfe2;letter-spacing:-.02em}
+.ord-auto-badge.on{background:#eef8f4;color:#20705a;border-color:#d9f0e8}
+.ord-auto-badge.other{background:#f5f0ff;color:#5b21b6;border-color:#e7d9ff}
+.ord-auto-sub{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:11px;color:var(--ink3);flex-wrap:wrap}
+.ord-auto-sub b{font-size:11.5px;color:var(--ink2);font-weight:800}
+.ord-chips{display:flex;gap:5px;flex-wrap:wrap}
+.ord-chip{height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:11px;font-weight:700;color:var(--ink3)}
+.ord-chip.on{background:var(--blue-soft);border-color:#ded0ff;color:var(--blue-d)}
+.ord-filters{flex-wrap:wrap;margin-top:10px}
+.ord-list{margin-top:8px}
+.ord-item{align-items:flex-start}
+.ord-item .rowbtns{gap:5px}
+.ordstat{font-size:10.5px;font-weight:800;padding:2px 5px;border-radius:5px;white-space:nowrap;background:#f1f4f9;color:var(--ink2);border:1px solid var(--line)}
+.ordstat.sent{background:#eef8f4;color:#20705a;border-color:#d9f0e8}
+.ordstat.send_failed{background:#fff2f3;color:#b03a48;border-color:#fadfe2}
+.ordstat.needs_review{background:#fff8ec;color:#b26b1e;border-color:#f6e2c4}
+.ordstat.send_pending{background:#f5f0ff;color:#5b21b6;border-color:#e7d9ff}
+.ordstat.pending_issue{background:#eef4ff;color:#2f5fb8;border-color:#d9e4fb}
+.ordqty{font-size:11px;font-weight:700;color:var(--ink3);white-space:nowrap}
+.ord-line{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:4px;font-size:11px;color:var(--ink3);word-break:break-all}
+.ord-line code{font-family:inherit;font-size:11px;font-weight:800;color:var(--ink2);letter-spacing:.03em}
+.ord-log{font-size:10.5px;color:var(--ink3)}
+.ord-err{font-size:10.5px;color:#b03a48;font-weight:700;word-break:break-all}
+.ord-sec-head{margin-top:16px}
+.ord-two{margin-top:0}
+.ord-col{flex:1;min-width:0}
+.ord-input{display:flex;align-items:center;height:38px;border:1px solid var(--line);border-radius:9px;padding:0 10px;background:#fbfcfe}
+.ord-input input{width:100%;height:100%;font-size:13px;font-weight:600;letter-spacing:0;text-transform:none}
+.ord-save{margin-top:10px;height:40px}
+.ord-map-grid{display:flex;flex-direction:column;gap:6px}
+.ord-map-row{display:flex;align-items:center;gap:6px}
+.ord-map-name{flex:0 0 92px;font-size:11.5px;font-weight:800;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ord-map-row .ord-input{flex:1;min-width:0}
+.ord-map-list{margin-top:10px}
+
 /* ----------------------------------------------------------- keyframes */
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(18,185,140,.35)}70%{box-shadow:0 0 0 5px rgba(18,185,140,0)}100%{box-shadow:0 0 0 0 rgba(18,185,140,0)}}
 @keyframes tear{0%{transform:none;opacity:1}55%{transform:translateX(14%) rotate(9deg) scale(.9);opacity:.7}100%{transform:translateX(26%) rotate(16deg) scale(.72);opacity:0}}

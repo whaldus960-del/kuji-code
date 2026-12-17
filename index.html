@@ -687,6 +687,7 @@
         <button class="atab on" data-tab="draws" type="button">당첨 · 발송</button>
         <button class="atab" data-tab="codes" type="button">코드 내역</button>
         <button class="atab" data-tab="expiry" type="button">만료 · 환불<span class="atab-badge" id="expiryCt" hidden></span></button>
+        <button class="atab" data-tab="orders" type="button">주문·자동발송<span class="atab-badge" id="ordersCt" hidden></span></button>
       </div>
 
       <section class="panel" id="panelDraws">
@@ -735,6 +736,75 @@
           <span class="panel-sub" id="refundCt">—</span>
         </div>
         <div class="drawlist" id="refundList"></div>
+      </section>
+
+      <!-- 주문 · 자동발송 (2026-12-17 · 포코코드 주문 자동화 7단계) — 기존 탭과 별개 패널, 추가만 -->
+      <section class="panel" id="panelOrders" hidden>
+        <div class="panel-head">
+          <h2>주문 · 자동발송</h2>
+          <span class="panel-sub" id="orderCount">—</span>
+        </div>
+
+        <div class="ord-auto" id="ordAutoBox">
+          <div class="ord-auto-row">
+            <span class="ord-auto-badge" id="ordAutoBadge">자동발송 확인 중…</span>
+            <button class="mini-btn tiny" id="btnAutoToggle" data-ordact="toggle" type="button">자동발송 켜기/끄기</button>
+          </div>
+          <div class="ord-auto-sub">
+            <span>웹훅 모드 <b id="ordWebhookMode">—</b></span>
+            <button class="mini-btn tiny" id="btnWebhookMode" data-ordact="webhook" type="button">모드 전환</button>
+          </div>
+          <div class="field-label">자동발송 시리즈</div>
+          <div class="ord-chips" id="ordSeriesChips"></div>
+          <p class="adm-note">자동발송을 끄면 발급까지만 하고 <b>승인 대기</b>로 남습니다. <b>재발송</b>은 같은 코드를 다시 보낼 뿐 새 코드를 만들지 않습니다. 재발송은 최대 1분 안에 발송됩니다.</p>
+        </div>
+
+        <div class="filters ord-filters" id="orderFilters">
+          <button class="filter on" data-f="all" type="button">전체</button>
+          <button class="filter" data-f="pending_issue" type="button">발급 전</button>
+          <button class="filter" data-f="needs_review" type="button">검토 필요</button>
+          <button class="filter" data-f="send_pending" type="button">승인 대기</button>
+          <button class="filter" data-f="send_failed" type="button">발송 실패</button>
+          <button class="filter" data-f="sent" type="button">발송 완료</button>
+          <button class="filter" data-f="cancelled" type="button">취소</button>
+        </div>
+        <div class="two-col">
+          <div class="field slim"><input id="orderQ" type="text" autocomplete="off" placeholder="상품주문번호 · 주문번호 · 전화 뒷4자리"></div>
+          <button class="mini-btn wide" id="btnOrderSearch" type="button">검색</button>
+        </div>
+        <div class="drawlist ord-list" id="orderList"></div>
+
+        <div class="panel-head ord-sec-head">
+          <h2>자동발송 설정</h2>
+          <span class="panel-sub">솔라피 · 네이버 스마트알림(NSA)</span>
+        </div>
+        <p class="adm-note">값은 DB(<b>ck_settings</b>)에만 저장됩니다. 솔라피 API 키·시크릿은 Supabase Edge Function 시크릿에만 넣으세요.</p>
+        <div class="field-label">톡톡 ID (naverOptions.talkId)</div>
+        <div class="ord-input"><input id="ordTalkId" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="솔라피에 등록된 톡톡 ID"></div>
+        <div class="field-label">템플릿 ID (naverOptions.templateId)</div>
+        <div class="ord-input"><input id="ordTemplateId" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="승인된 네이버 스마트알림 템플릿 ID"></div>
+        <div class="two-col ord-two">
+          <div class="ord-col">
+            <div class="field-label">발신번호 (선택)</div>
+            <div class="ord-input"><input id="ordSender" type="text" inputmode="numeric" autocomplete="off" placeholder="숫자만"></div>
+          </div>
+          <div class="ord-col">
+            <div class="field-label">재시도 최대 (1~10)</div>
+            <div class="ord-input"><input id="ordRetryMax" type="text" inputmode="numeric" autocomplete="off" placeholder="5"></div>
+          </div>
+        </div>
+        <div class="field-label">수신번호 보관일 (1~365)</div>
+        <div class="ord-input"><input id="ordRetention" type="text" inputmode="numeric" autocomplete="off" placeholder="30"></div>
+        <button class="cta ord-save" id="btnSaveOrderSettings" type="button">설정 저장</button>
+
+        <div class="panel-head ord-sec-head">
+          <h2>상품 → 시리즈 매핑</h2>
+          <span class="panel-sub">채널상품번호 기준</span>
+        </div>
+        <p class="adm-note">상품명이 아니라 <b>채널상품번호</b>로 시리즈를 찾습니다. 매핑이 없는 주문은 발급하지 않고 <b>검토 필요</b>로 남습니다. 비우고 저장하면 그 시리즈의 매핑이 해제됩니다.</p>
+        <div class="ord-map-grid" id="ordMapGrid"></div>
+        <button class="cta ord-save" id="btnSaveOrderMap" type="button">매핑 저장</button>
+        <div class="drawlist ord-map-list" id="ordMapList"></div>
       </section>
 
       <p class="admin-foot">실제 DB에 바로 저장됩니다 · 발송은 스마트스토어 주문 기준으로 처리하세요.</p>
