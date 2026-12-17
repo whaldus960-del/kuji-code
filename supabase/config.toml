@@ -1,0 +1,18 @@
+# ============================================================================
+# 포코코드 주문 자동화 — Supabase 설정 (2026-12-17)
+#   새로 추가한 Edge Functions 2개만 정의한다. 기존 정적 사이트(GitHub Pages)는 그대로다.
+#   배포:
+#     supabase functions deploy solapi-webhook --no-verify-jwt
+#     supabase functions deploy send-outbox    --no-verify-jwt
+#   (verify_jwt = false 인 이유: 솔라피 웹훅·pg_cron 은 Supabase JWT 를 보낼 수 없어서
+#    각 함수가 자기 방식(SOLAPI_WEBHOOK_SECRET / CRON_SECRET)으로 검증한다.)
+# ============================================================================
+project_id = "upkwqbooknasjqdjmjhb"
+
+[functions.solapi-webhook]
+enabled = true
+verify_jwt = false
+
+[functions.send-outbox]
+enabled = true
+verify_jwt = false
