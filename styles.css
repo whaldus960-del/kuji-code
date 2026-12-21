@@ -3118,3 +3118,22 @@ h1 em{font-style:normal;color:var(--blue)}
   .ev-th{width:44px;height:44px;border-radius:8px}
   .ev-th.ship svg{width:22px;height:22px}
 }
+
+/* ---------- v1.1.17 · 2탄 클리닉 크리스마스 특가 — 취소선 정가 + 빨간 '특가' 배지 (시안 2) ----------
+   · 특가 배지 — 「입문추천」 배지와 같은 형상(18px · radius 6px · 11px 900)에 레드 톤
+   · 홈 카드 — 취소선 정가가 현재가 앞에 한 줄로 들어간다 (카드 높이 변화 0)
+   · 상세 화면 — 탄 라벨 옆 「특가」 배지 · 금액 앞 취소선 정가 */
+.salebadge{
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  height:18px;padding:0 5px;border-radius:6px;border:1px solid rgba(255,255,255,.32);
+  font-size:11px;font-weight:900;letter-spacing:0;line-height:1;color:#fff;white-space:nowrap;
+  background:linear-gradient(180deg,#f4453a,#c92a22);
+  box-shadow:0 1px 3px -1px rgba(176,36,28,.55);
+}
+.scard .pr .was{font-size:12px;font-weight:700;color:#98a2b3;letter-spacing:-.02em;
+  text-decoration:line-through;text-decoration-thickness:1.5px;text-decoration-color:#b4bcc9;
+  margin-right:4px;vertical-align:1px;white-space:nowrap}
+.d-sale{margin-left:4px;vertical-align:middle}
+.dstats .dwas{font-size:14px;font-weight:700;color:#98a2b3;letter-spacing:-.02em;
+  text-decoration:line-through;text-decoration-thickness:1.5px;text-decoration-color:#b4bcc9;white-space:nowrap}
+.dstats{flex-wrap:wrap;row-gap:3px}
