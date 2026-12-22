@@ -3137,3 +3137,29 @@ h1 em{font-style:normal;color:var(--blue)}
 .dstats .dwas{font-size:14px;font-weight:700;color:#98a2b3;letter-spacing:-.02em;
   text-decoration:line-through;text-decoration-thickness:1.5px;text-decoration-color:#b4bcc9;white-space:nowrap}
 .dstats{flex-wrap:wrap;row-gap:3px}
+
+/* ---------- v1.1.18 · 2탄 클리닉 특가 UI 보완 (동그리모 님 비서 모바일 검수 피드백 3건) ----------
+   ① 좁은 화면(320~360px) 줄바꿈 방지 — 홈 카드 「…원 / 회」 · 상세 「…원 / 회 | 남은 N장」을 한 줄로 묶는다
+   ② 취소선 10,900원 색상 대비 상향 — #98a2b3(2.58:1) → #6f7a8c(약 4.3:1)
+   ③ 취소선과 현재가 사이 간격 4px → 6px (홈 카드 · 상세 360 이하도 6px 유지) */
+.scard .pr{white-space:nowrap}
+.scard .pr .was{color:#6f7a8c;margin-right:6px}
+.dstats{flex-wrap:nowrap;white-space:nowrap}
+.dstats .dwas{color:#6f7a8c}
+/* 374px 이하 — 상세 헤더 한 줄 유지용 미세 조정 (360px 가로 여유 0.6px → 약 29px) */
+@media (max-width:374px){
+  .dstats{font-size:13px;gap:6px}
+  .dstats .dwas{font-size:12.5px}
+  .dstats b{font-size:17px}
+  .dstats i{font-size:12.5px}
+}
+/* 359px 이하(320px 포함) — 홈 카드·상세 모두 한 줄에 들어가도록 한 단계 더 축소 */
+@media (max-width:359px){
+  .scard .pr{font-size:13px}
+  .scard .pr b{font-size:17px}
+  .scard .pr .was{font-size:11px;margin-right:6px}
+  .dstats{font-size:11.5px;gap:6px}
+  .dstats .dwas{font-size:11px}
+  .dstats b{font-size:15px}
+  .dstats i{font-size:11.5px}
+}

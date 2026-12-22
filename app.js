@@ -7,7 +7,7 @@
 
 const CONFIG = {
   supabaseUrl: "https://upkwqbooknasjqdjmjhb.supabase.co",
-  version: "1.1.17",
+  version: "1.1.18",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
   operator: "포코코드",
   appUrl: "https://code.pokokuji.kr/",
@@ -15,9 +15,15 @@ const CONFIG = {
   shipText: "1~3일 · 직수입 최대 3주"
 };
 
-/* 2탄 클리닉 크리스마스 특가 — 정가(취소선 표시용) 10,900원. 현재 판매가 9,900원은 DB ck_series.price_krw 가 정한다 */
+/* 2탄 클리닉 크리스마스 특가 — 정가(취소선 표시용) 10,900원. 현재 판매가 9,900원은 DB ck_series.price_krw 가 정한다
+   v1.1.18 특가 종료 가드 — 현재 판매가(price_krw)가 정가보다 낮을 때만 정가 취소선·「특가」 배지를 그린다.
+   DB 가 10,900원(정가)으로 원복되면 was=0 이 되어 `~~10,900원~~ 10,900원` 같은 표기가 남지 않는다 */
 const SALE_WAS = { clinic: 10900 };
-const saleWasOf = s => (s && SALE_WAS[s.id]) ? SALE_WAS[s.id] : 0;
+const saleWasOf = s => {
+  const was = (s && Number(SALE_WAS[s.id])) || 0;
+  const now = s ? (Number(s.price_krw) || 0) : 0;
+  return (was > 0 && now > 0 && now < was) ? was : 0;
+};
 
 const GRADE_COLOR = {
   last: "#a97c22",
