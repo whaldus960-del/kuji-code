@@ -7,22 +7,12 @@
 
 const CONFIG = {
   supabaseUrl: "https://upkwqbooknasjqdjmjhb.supabase.co",
-  version: "1.1.18",
+  version: "1.1.19",
   anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwa3dxYm9va25hc2pxZGptamhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTkzMTIsImV4cCI6MjExMTM3NTMxMn0.-pjM_D-mCs7JP88f2v-diApkl33GMHErG6l4JGPu0zQ",
   operator: "포코코드",
   appUrl: "https://code.pokokuji.kr/",
   shipDays: "1~3영업일",
   shipText: "1~3일 · 직수입 최대 3주"
-};
-
-/* 2탄 클리닉 크리스마스 특가 — 정가(취소선 표시용) 10,900원. 현재 판매가 9,900원은 DB ck_series.price_krw 가 정한다
-   v1.1.18 특가 종료 가드 — 현재 판매가(price_krw)가 정가보다 낮을 때만 정가 취소선·「특가」 배지를 그린다.
-   DB 가 10,900원(정가)으로 원복되면 was=0 이 되어 `~~10,900원~~ 10,900원` 같은 표기가 남지 않는다 */
-const SALE_WAS = { clinic: 10900 };
-const saleWasOf = s => {
-  const was = (s && Number(SALE_WAS[s.id])) || 0;
-  const now = s ? (Number(s.price_krw) || 0) : 0;
-  return (was > 0 && now > 0 && now < was) ? was : 0;
 };
 
 const GRADE_COLOR = {
@@ -629,21 +619,16 @@ function renderSeries() {
     const g = seriesGauge(s);
     const [t1, t2] = seriesTitleLines(s);
     const surl = seriesStoreUrl(s) || "";
-    const was = saleWasOf(s);
-    const prc = s ? Number(s.price_krw) : 0;
-    const prHtml = prc > 0
-      ? `${was ? `<s class="was">${fmt(was)}원</s>` : ""}<b>${fmt(prc)}원</b> / 회`
-      : "";
     /* 카드 몸통(상세 이동)은 div[role=button] — 안에 스마트스토어 구매 링크(a)를 넣기 위해서다 */
     return `<div class="scard${g.left > 0 ? "" : " out"}" data-sid="${esc(s.id)}" role="button" tabindex="0">
-      <span class="stop"><span class="lft"><span class="vol">${s.vol}탄</span>${isEntrySeries(s) ? '<span class="recbadge">입문추천</span>' : ""}${was ? '<span class="salebadge">특가</span>' : ""}</span><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5" /></svg></span></span>
+      <span class="stop"><span class="lft"><span class="vol">${s.vol}탄</span>${isEntrySeries(s) ? '<span class="recbadge">입문추천</span>' : ""}</span><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5" /></svg></span></span>
       <span class="cv"><img src="${esc(s.cover)}" alt="${esc(s.name || s.short)}" loading="lazy"></span>
       <span class="nm"><b class="ln1">${esc(t1)}</b><span class="ln2">${esc(t2)}</span></span>
       <span class="ga">
         <span class="ga-h"><span class="ga-k">잔여 수량</span><span class="ga-v">${leftValueHtml(g)}</span></span>
         <span class="gauge" aria-hidden="true"${g.pct >= 100 ? ' style="display:none"' : ""}><i style="width:${g.pct}%"></i></span>
       </span>
-      <span class="pr">${prHtml}</span>
+      <span class="pr">${Number(s.price_krw) > 0 ? `<b>${fmt(s.price_krw)}원</b> / 회` : ""}</span>
       <a class="scbuy" href="${esc(surl)}" target="_blank" rel="noopener" data-sid="${esc(s.id)}">
         <span>구매하기</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
@@ -733,11 +718,6 @@ function renderPrizes() {
     $("#dVol").textContent = s.vol + "탄";
     $("#dName").textContent = s.name || s.short;
     $("#dPrice").textContent = Number(s.price_krw) > 0 ? fmt(s.price_krw) : "—";
-    const was = saleWasOf(s);
-    const dWas = $("#dWas");
-    if (dWas) { dWas.hidden = !was; dWas.textContent = was ? fmt(was) + "원" : ""; }
-    const dSale = $("#dSale");
-    if (dSale) dSale.hidden = !was;
     $("#dLeft").textContent = fmt(Number(s.remaining) || 0);
     const cover = $("#dCover");
     if (cover.getAttribute("data-cover") !== s.cover) {
